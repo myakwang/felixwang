@@ -592,7 +592,8 @@ function updateProj(){for(const p of G.proj){if(p.tg.dead){p.life=0;continue;}
   G.proj=G.proj.filter(p=>p.life>0);}
 function pickMix(mix){let tot=0;for(const k in mix)tot+=mix[k];let r=Math.random()*tot;for(const k in mix){r-=mix[k];if(r<=0)return k;}return 'bug';}
 function defendFull(){return 60*(G.mode==='story'?80-Math.min(30,stageIdx*3):50);}   // seconds of hiding on Defend until the bugs are at full courage (longer on the first stages)
-function spawner(){const s=G.s;if(s.lab){if(G.test&&G.time%300===1&&G.units.filter(u=>u.team<0&&!u.dead).length<4)for(let i=0;i<3;i++)spawnEnemy('bug',i*30);return;}
+function spawner(){const s=G.s;if(s.lab){if(G.test){if(!G.units.some(u=>u.team<0&&!u.dead)){if(++G.testWait>50){G.testWait=0;spawnEnemy('bug',0);spawnEnemy('beetle',70);}}else G.testWait=0;
+      if(G.testKind==='bolt'&&G.time%240===120&&G.units.some(u=>u.team<0&&!u.dead)){boltCd2OK=0;lightning();}}return;}
   /* Defend is safe, so the longer you only defend, the braver the bugs get (more, faster, tougher). Attacking cools them down. */
   if(G.cmd==='defend')G.defendT=(G.defendT||0)+1;else G.defendT=Math.max(0,(G.defendT||0)-4);
   const hp=hidePower();
@@ -728,16 +729,17 @@ function showArmory(back){armReturn=back;renderArmory();$('armMsg').innerHTML='&
 
 /* ---------- Armory TEST: try any armor or skin in a practice arena (nothing is spent or saved) ---------- */
 const TEST_STAGE={n:0,name:'Test Arena',short:'Test',lab:true,baseHp:1e9,int:1e9,mix:{bug:1},beetle:[1e9,1e9],start:999,mul:1,pmul:1,bmul:1,boss:null,towerHp:1e7};
-let testBackup=null;
-const TEST_ARMY={armor:['sword','sword','thrower','bubble','titan'],sword:['sword','sword','sword'],bow:['thrower','thrower','thrower'],giant:['titan','sword'],miner:['miner','miner','sword'],cannon:['wallcannon','sword','sword'],bubble:['bubble','sword','sword'],bolt:['sword','sword','thrower']};
+let testBackup=null,boltCd2OK=0;
+const TEST_ARMY={armor:['sword'],sword:['sword'],bow:['thrower'],giant:['titan'],miner:['miner','sword'],cannon:['wallcannon','sword'],bubble:['bubble','sword'],bolt:['sword']};
 function armoryTest(kind,it){unlockAudio();testBackup={armor:save.armor,sword:save.sword,skin:Object.assign({},save.skin)};
   if(kind==='armor')save.armor=it.k;else if(kind==='sword')save.sword=it.k;else save.skin[kind]=it.k;
   hideAll();stageIdx=0;finishMode.paid=false;startBattle(TEST_STAGE,'story','story');G.test=it.name;G.units=G.units.filter(u=>u.team>0);state='play';G.bannerText='Testing: '+it.name;G.banner=150;
   for(const k of TEST_ARMY[kind]||['sword'])deploy(k);
-  for(let i=0;i<4;i++)spawnEnemy('bug',i*34);spawnEnemy('beetle',140);testBar(it.name,kind);}
-function testBar(name,kind){let el=document.getElementById('testBar');if(!el){el=document.createElement('div');el.id='testBar';el.style.cssText='position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:9;background:rgba(251,248,238,.96);border:3px solid #222;border-radius:10px;padding:4px 6px;font:12px sans-serif;color:#222;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:92vw';document.body.appendChild(el);}
+  spawnEnemy('bug',0);spawnEnemy('beetle',70);G.testKind=kind;testBar(it.name,kind);}
+function testBar(name,kind){if(G)G.testWait=0;let el=document.getElementById('testBar');if(!el){el=document.createElement('div');el.id='testBar';el.style.cssText='position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:9;background:rgba(251,248,238,.96);border:3px solid #222;border-radius:10px;padding:4px 6px;font:12px sans-serif;color:#222;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:92vw';document.body.appendChild(el);}
   el.style.display='flex';el.innerHTML='<b style="align-self:center">🧪 '+name+'</b>';
   const add=(t,f,st)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='font:bold 13px sans-serif;border:2px solid #222;border-radius:7px;background:#fff;padding:4px 8px;'+(st||'');b.onclick=e=>{e.stopPropagation();f();};el.appendChild(b);};
+  add('🔁 Again',()=>{if(G&&G.test){for(const u of G.units)if(u.team<0&&!u.dead){u.dead=true;burst(u.x,u.y-20,6);}}});
   add('🐛 Bugs ×5',()=>{if(G&&G.test)for(let i=0;i<5;i++)spawnEnemy('bug',i*30);});
   add('🪲 Beetle',()=>{if(G&&G.test)spawnEnemy('beetle',0);});
   add('👑 Boss',()=>{if(G&&G.test){const u=spawnEnemy('golem',0);if(!bossAlive())G.boss=u;}});
