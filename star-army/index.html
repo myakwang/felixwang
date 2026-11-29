@@ -458,10 +458,12 @@ function findTarget(u){const d=u.team;let best=null,bg=1e9;
   const b=d>0?G.ebase:G.pbase;if(!(d>0&&G.mode==='night')){const g=(b.x-u.x)*d-(b.w+u.def.w)/2;if(g<bg){bg=g;best=b;}}
   return [best,bg];}
 function aimY(o){return o.isBase?GROUND-120:o.y-o.def.h/2-(o.def.fly?20:0);}
+function blood(tg){const y=aimY(tg);burst(tg.x,y,10,'#c0182f');burst(tg.x+(Math.random()*16-8),y-6,5,'#8e0f22');}
 function onHit(u,tg,m){if(G.mode==='vs'||tg.isBase)return;
   if(u.team>0){const a=aK(),sw=unitSkin(u);
     if(a==='fire'||sw==='fire'){tg.burn=240;}
     if(a==='ice'){tg.slow=150;}
+    if(sw==='vamp')blood(tg);
     if(sw==='vamp'&&!u.dead){u.hp=Math.min(u.max,u.hp+u.dmg*m*0.35);if(G.time%3===0)floater(u.x,u.y-u.def.h-8,'+♥');}
     if(sw==='volt'){let o=null,bd=140;for(const e of G.units)if(e.team<0&&!e.dead&&e!==tg){const d=Math.abs(e.x-tg.x);if(d<bd){bd=d;o=e;}}
       if(o){dmg(o,u.dmg*m*0.6);burst(o.x,aimY(o),5);G.zaps=G.zaps||[];G.zaps.push({x1:tg.x,y1:aimY(tg),x2:o.x,y2:aimY(o),t:10});}}
@@ -913,6 +915,18 @@ function drawZombie(x,y,f,sc,col,walk,atk,kind){ctx.save();ctx.translate(x,y);ct
   if(kind==='giant'){ctx.strokeStyle='rgba(0,0,0,.45)';sline(lean-6,-24,lean+8,-18,0.3);sline(lean-6,-18,lean+8,-24,0.3);ctx.strokeStyle=col;
     ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(lean-6,-46);ctx.lineTo(lean-6,-52);ctx.lineTo(lean-2,-48);ctx.lineTo(lean+3,-54);ctx.lineTo(lean+8,-48);ctx.lineTo(lean+12,-52);ctx.lineTo(lean+12,-46);ctx.closePath();ctx.fill();ctx.stroke();}
   ctx.restore();}
+/* burning bugs wear flames, frozen/slowed bugs wear ice */
+function drawStatus(u){if(u.dead||(!(u.burn>0)&&!(u.slow>0)))return;const w=Math.max(20,u.def.w),h=Math.max(30,u.def.h),cy=aimY(u),t=G.time;ctx.save();
+  if(u.slow>0){const a=Math.min(1,u.slow/40);ctx.globalAlpha=0.38*a;ctx.fillStyle='#8fd3f4';ctx.beginPath();ctx.ellipse(u.x,cy,w/2+4,h/2+4,0,0,7);ctx.fill();
+    ctx.globalAlpha=0.9*a;ctx.strokeStyle='#e9f7ff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(u.x,cy,w/2+4,h/2+4,0,0,7);ctx.stroke();
+    ctx.fillStyle='#bfe8fb';ctx.strokeStyle='#5aa9d6';ctx.lineWidth=1.4;
+    for(let i=0;i<5;i++){const ix=u.x-w/2+(i+0.5)*w/5,iy=cy-h/2-3+((i*7)%5);ctx.beginPath();ctx.moveTo(ix-4,iy);ctx.lineTo(ix+4,iy);ctx.lineTo(ix,iy+9+(i%2)*5);ctx.closePath();ctx.fill();ctx.stroke();}
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.6;for(let i=0;i<2;i++){const sx=u.x+(i?w*0.25:-w*0.28),sy=cy+(i?-4:6);ctx.beginPath();ctx.moveTo(sx-4,sy);ctx.lineTo(sx+4,sy);ctx.moveTo(sx,sy-4);ctx.lineTo(sx,sy+4);ctx.stroke();}}
+  if(u.burn>0){const a=Math.min(1,u.burn/40);ctx.globalAlpha=0.9*a;seed(u.id+((t/4)|0));
+    for(let i=0;i<5;i++){const fx=u.x-w/2+(i+0.5)*w/5,fh=12+((t*3+i*11)%14)+h*0.12;
+      ctx.strokeStyle='#ff6a1a';ctx.lineWidth=3.2;zigzag(fx,cy+h*0.3,fx+((i%2)?4:-4),cy+h*0.3-fh,3,4);
+      ctx.strokeStyle='#ffd21e';ctx.lineWidth=1.8;zigzag(fx,cy+h*0.3,fx+((i%2)?2:-2),cy+h*0.3-fh*0.6,3,3);}}
+  ctx.restore();}
 function drawUnit(u){seed(u.id);{const a=PREVIEW&&!u.preview&&u.team>0&&G.mode!=='vs'?ARMORS.find(q=>q.k===save.armor):null;armorCol=a&&a.col&&u.type!=='miner'?a.col:null;const sw=u.team>0&&u.type==='sword'&&G.mode!=='vs'?SWORDS.find(q=>q.k===save.sword):null;bladeCol=sw&&sw.col?sw.col:null;partyHat=partyMode&&u.team>0&&u.type!=='miner'?u.id%5:-1;{const it=skinItem(u),c=it&&it.col?it.col:null;bladeCol=u.type==='sword'?c:null;bowCol=u.type==='thrower'?c:null;penCol=u.type==='titan'?c:null;pickCol=u.type==='miner'?c:null;bubCol=u.type==='bubble'?c:null;bubSkin=u.type==='bubble'&&it?it.k:'plain';}}
   const col=u.flash>0?RED:INK,f=u.team*(u.back?-1:1),k=u.atk>0?1-u.atk/16:0;
   switch(u.type){
@@ -1078,7 +1092,7 @@ function draw(){const sc=cv.width/W;ctx.setTransform(sc,0,0,cv.height/H,0,0);ctx
   if(G.mode==='story'&&STAGE_TINTS[stageIdx]){ctx.fillStyle=STAGE_TINTS[stageIdx];ctx.fillRect(0,0,W,GROUND+30);}
   if(G.mode==='night')drawNight();else if(G.mode==='zombie'&&G.theme!==GRAVE_THEME){ctx.fillStyle='rgba(40,30,70,.22)';ctx.fillRect(0,0,W,GROUND+30);}
   drawTower(G.pbase);if(G.ebase.kind==='grave')drawGrave(G.ebase);else drawCrack(G.ebase);for(const o of G.ores)drawOre(o);for(const c of G.cannons)drawWallCannon(c);hpBar(G.pbase,'STAR TOWER');if(G.mode!=='night')hpBar(G.ebase,G.ebase.kind==='grave'?'GRAVEYARD':'THE CRACK');
-  const list=G.units.slice().sort((a,b)=>a.y-b.y);for(const u of list)drawUnit(u);armorCol=bladeCol=bowCol=penCol=pickCol=bubCol=null;bubSkin='plain';partyHat=-1;   // clear the skin colors so the cards and other drawings do not borrow the last soldier's armor (that made them flicker)
+  const list=G.units.slice().sort((a,b)=>a.y-b.y);for(const u of list){drawUnit(u);drawStatus(u);}armorCol=bladeCol=bowCol=penCol=pickCol=bubCol=null;bubSkin='plain';partyHat=-1;   // clear the skin colors so the cards and other drawings do not borrow the last soldier's armor (that made them flicker)
   for(const p of G.proj){seed(9);ctx.strokeStyle=INK;ctx.lineWidth=2;
     if(p.kind==='arrow'){const a=p.ang||0,c=Math.cos(a),n=Math.sin(a);ctx.lineWidth=2;sline(p.x-c*11,p.y-n*11,p.x+c*9,p.y+n*9,0.2);ctx.beginPath();ctx.moveTo(p.x+c*13,p.y+n*13);ctx.lineTo(p.x+c*7-n*3.5,p.y+n*7+c*3.5);ctx.lineTo(p.x+c*7+n*3.5,p.y+n*7-c*3.5);ctx.closePath();ctx.fillStyle=p.skinCol||INK;ctx.fill();
       sline(p.x-c*11,p.y-n*11,p.x-c*15-n*4,p.y-n*15+c*4,0.2);sline(p.x-c*11,p.y-n*11,p.x-c*15+n*4,p.y-n*15-c*4,0.2);}
