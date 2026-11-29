@@ -1037,7 +1037,7 @@ function draw(){const sc=cv.width/W;ctx.setTransform(sc,0,0,cv.height/H,0,0);ctx
   if(G.mode==='story'&&STAGE_TINTS[stageIdx]){ctx.fillStyle=STAGE_TINTS[stageIdx];ctx.fillRect(0,0,W,GROUND+30);}
   if(G.mode==='night')drawNight();else if(G.mode==='zombie'&&G.theme!==GRAVE_THEME){ctx.fillStyle='rgba(40,30,70,.22)';ctx.fillRect(0,0,W,GROUND+30);}
   drawTower(G.pbase);if(G.ebase.kind==='grave')drawGrave(G.ebase);else drawCrack(G.ebase);for(const o of G.ores)drawOre(o);for(const c of G.cannons)drawWallCannon(c);hpBar(G.pbase,'STAR TOWER');if(G.mode!=='night')hpBar(G.ebase,G.ebase.kind==='grave'?'GRAVEYARD':'THE CRACK');
-  const list=G.units.slice().sort((a,b)=>a.y-b.y);for(const u of list)drawUnit(u);
+  const list=G.units.slice().sort((a,b)=>a.y-b.y);for(const u of list)drawUnit(u);armorCol=bladeCol=bowCol=penCol=pickCol=null;partyHat=-1;   // clear the skin colors so the cards and other drawings do not borrow the last soldier's armor (that made them flicker)
   for(const p of G.proj){seed(9);ctx.strokeStyle=INK;ctx.lineWidth=2;
     if(p.kind==='arrow'){const a=p.ang||0,c=Math.cos(a),n=Math.sin(a);ctx.lineWidth=2;sline(p.x-c*11,p.y-n*11,p.x+c*9,p.y+n*9,0.2);ctx.beginPath();ctx.moveTo(p.x+c*13,p.y+n*13);ctx.lineTo(p.x+c*7-n*3.5,p.y+n*7+c*3.5);ctx.lineTo(p.x+c*7+n*3.5,p.y+n*7-c*3.5);ctx.closePath();ctx.fillStyle=p.skinCol||INK;ctx.fill();
       sline(p.x-c*11,p.y-n*11,p.x-c*15-n*4,p.y-n*15+c*4,0.2);sline(p.x-c*11,p.y-n*11,p.x-c*15+n*4,p.y-n*15-c*4,0.2);}
