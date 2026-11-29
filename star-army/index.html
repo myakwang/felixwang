@@ -346,7 +346,7 @@ const UNLOCK_AT={miner:0,sword:0,mine:0,bolt:1,thrower:1,bubble:2,wallcannon:3,t
 const CARD_NAMES={miner:'Miner',sword:'Swordy',thrower:'Archer',bubble:'Bubble Guard',wallcannon:'Wall Cannon',titan:'Giant',bolt:'Lightning',mine:'Star Mine'};
 function beaten(){return save.unlocked-1;}
 function lockedStory(k){return beaten()<(UNLOCK_AT[k]||0);}
-function locked(k){if(G&&G.mode!=='story')return false;return lockedStory(k);}
+function locked(k){if(G&&(G.mode!=='story'||G.test))return false;return lockedStory(k);}
 const BOLT_LV=[null,{n:1,d:30},{n:2,d:45},{n:3,d:65},{n:5,d:80},{n:99,d:100}];
 const UPGRADES=[
   {k:'bolt',ic:'ϟ',name:'Lightning',max:5,cost:[0,0,2,3,4,6],need:'bolt',
@@ -455,7 +455,7 @@ function tip(m){G.tipText=m;G.tipT=70;sfx('no');}
 
 /* ---------- combat ---------- */
 function spawnBoss(){const s=G.s;G.bossSpawned=true;G.boss=spawnEnemy(s.boss,0);if(s.boss2)spawnEnemy(s.boss2,70);G.bannerText='BOSS: '+G.boss.def.name+' comes out of '+(G.ebase.kind==='grave'?'the Graveyard':'The Crack')+'!';G.banner=170;sfx('boom');G.flash=8;}
-function bossAlive(){return G.boss&&!G.boss.dead;}
+function bossAlive(){if(G.boss&&!G.boss.dead)return true;const b=G.units.find(u=>u.team<0&&!u.dead&&u.def.boss);if(b){G.boss=b;return true;}return false;}
 function heroFell(e){if(G.ctl===e){G.ctl=null;G.bannerText='Your hero fell! Tap another soldier.';G.banner=100;}}
 function dmg(e,n){if(e.hp<=0)return;if(e.isBase&&e.team<0&&G.mode==='night')return;if(e.isBase&&e.team<0&&bossAlive()){if(G.shieldMsg<=0){floater(e.x-60,GROUND-200,'Shielded! Beat the boss first!');G.shieldMsg=90;}return;}if(e.team<0&&!e.isBase&&e.ice>0){e.ice-=n;e.flash=6;if(e.ice<=0)shatter(e,true);else if(G.time%3===0)burst(e.x,aimY(e),2,'#bfe8fb');return;}
   if(e.team<0&&!e.isBase&&e.slow>0)n*=1.1+Math.random()*0.2;
@@ -466,7 +466,7 @@ function dmg(e,n){if(e.hp<=0)return;if(e.isBase&&e.team<0&&G.mode==='night')retu
     else{e.dead=true;heroFell(e);burst(e.x,e.y-e.def.h/2-(e.def.fly?20:0),14,e.team<0?INK:RED);
       if(e.team>0&&G.mode!=='vs'&&aK()==='undead'&&!e.free&&e.type!=='miner'){const z=makeUnit(1,'zfriend',ZFRIEND,e.x,armyMul());z.free=true;z.life=600;z.hp=z.max=70+e.max*0.25;z.back=false;G.units.push(z);floater(e.x,e.y-e.def.h-30,'It rises!');}
       if(e.team>0&&G.mode==='vs'){const r=Math.round(((UNITS[e.type]||{}).cost||10)*0.3);G.stars2+=r;}
-      if(e.team<0){if(partyMode)for(const c of HAT_COLS)burst(e.x,e.y-e.def.h/2,4,c);const rw=e.reward*(aK()==='gold'?2:1);G.stars=Math.min(cap(),G.stars+rw);floater(e.x,e.y-e.def.h-20,'+'+rw+' ★');if(e===G.boss){G.bannerText=G.boss.def.name+' defeated!'+(G.mode==='story'?' Now seal The Crack!':G.mode==='zombie'?' Now smash the Graveyard!':'');G.banner=170;sfx('win');}sfx('pop');}}}}
+      if(e.team<0){if(partyMode)for(const c of HAT_COLS)burst(e.x,e.y-e.def.h/2,4,c);const rw=e.reward*(aK()==='gold'?2:1);G.stars=Math.min(cap(),G.stars+rw);floater(e.x,e.y-e.def.h-20,'+'+rw+' ★');if(e.def.boss&&!bossAlive()){G.bannerText=e.def.name+' defeated!'+(G.mode==='story'?' Now seal The Crack!':G.mode==='zombie'?' Now smash the Graveyard!':'');G.banner=170;sfx('win');}sfx('pop');}}}}
 function splash(px,team,r,n){for(const o of G.units)if(o.team!==team&&!o.dead&&Math.abs(o.x-px)<r+o.def.w/2)dmg(o,n);
   const b=team>0?G.ebase:G.pbase;if(Math.abs(b.x-px)<r+b.w/2)dmg(b,n);
   burst(px,GROUND-20,8);}
@@ -555,7 +555,7 @@ function updateProj(){for(const p of G.proj){if(p.tg.dead){p.life=0;continue;}
   G.proj=G.proj.filter(p=>p.life>0);}
 function pickMix(mix){let tot=0;for(const k in mix)tot+=mix[k];let r=Math.random()*tot;for(const k in mix){r-=mix[k];if(r<=0)return k;}return 'bug';}
 function defendFull(){return 60*(G.mode==='story'?80-Math.min(30,stageIdx*3):50);}   // seconds of hiding on Defend until the bugs are at full courage (longer on the first stages)
-function spawner(){const s=G.s;
+function spawner(){const s=G.s;if(s.lab){if(G.test&&G.time%300===1&&G.units.filter(u=>u.team<0&&!u.dead).length<4)for(let i=0;i<3;i++)spawnEnemy('bug',i*30);return;}
   /* Defend is safe, so the longer you only defend, the braver the bugs get (more, faster, tougher). Attacking cools them down. */
   if(G.cmd==='defend')G.defendT=(G.defendT||0)+1;else G.defendT=Math.max(0,(G.defendT||0)-4);
   const hp=hidePower();
@@ -574,7 +574,7 @@ function floater(x,y,txt){G.floats.push({x,y,txt,life:55});}
 
 function endBattle(won){if(G.ending)return;G.ending={won,t:0};if(!G.net)jingle(won);sfx(won?'win':'hurt');
   if(G.mode==='night'&&won){for(const u of G.units)if(u.team<0&&!u.dead){u.dead=true;burst(u.x,u.y-20,10);}G.bannerText='☀ The sun is up! ☀';G.banner=130;}}
-function update(){G.time++;
+function update(){G.time++;if(G.test){G.stars=cap();for(const k in G.cards)G.cards[k]=0;G.boltCd=0;}
   for(const q of G.parts){q.x+=q.vx;q.y+=q.vy;q.vy+=0.15;q.life--;q.a+=0.2;}G.parts=G.parts.filter(q=>q.life>0);
   for(const f of G.floats){f.y-=0.7;f.life--;}G.floats=G.floats.filter(f=>f.life>0);
   for(const b of G.bolts)b.life--;G.bolts=G.bolts.filter(b=>b.life>0);
@@ -687,6 +687,26 @@ function armorPic(kind,it){const c=document.createElement('canvas');c.width=180;
 if(!PREVIEW){for(const id of ['modeArm','selArm'])$(id).style.display='none';}
 let armReturn=null;
 function showArmory(back){armReturn=back;renderArmory();$('armMsg').innerHTML='&nbsp;';hideAll();$('armOv').classList.add('on');}
+
+/* ---------- Armory TEST: try any armor or skin in a practice arena (nothing is spent or saved) ---------- */
+const TEST_STAGE={n:0,name:'Test Arena',short:'Test',lab:true,baseHp:1e9,int:1e9,mix:{bug:1},beetle:[1e9,1e9],start:999,mul:1,pmul:1,bmul:1,boss:null,towerHp:1e7};
+let testBackup=null;
+const TEST_ARMY={armor:['sword','sword','thrower','bubble','titan'],sword:['sword','sword','sword'],bow:['thrower','thrower','thrower'],giant:['titan','sword'],miner:['miner','miner','sword'],cannon:['wallcannon','sword','sword'],bubble:['bubble','sword','sword'],bolt:['sword','sword','thrower']};
+function armoryTest(kind,it){unlockAudio();testBackup={armor:save.armor,sword:save.sword,skin:Object.assign({},save.skin)};
+  if(kind==='armor')save.armor=it.k;else if(kind==='sword')save.sword=it.k;else save.skin[kind]=it.k;
+  hideAll();stageIdx=0;finishMode.paid=false;startBattle(TEST_STAGE,'story','story');G.test=it.name;G.units=G.units.filter(u=>u.team>0);state='play';G.bannerText='Testing: '+it.name;G.banner=150;
+  for(const k of TEST_ARMY[kind]||['sword'])deploy(k);
+  for(let i=0;i<4;i++)spawnEnemy('bug',i*34);spawnEnemy('beetle',140);testBar(it.name,kind);}
+function testBar(name,kind){let el=document.getElementById('testBar');if(!el){el=document.createElement('div');el.id='testBar';el.style.cssText='position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:9;background:rgba(251,248,238,.96);border:3px solid #222;border-radius:10px;padding:4px 6px;font:12px sans-serif;color:#222;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:92vw';document.body.appendChild(el);}
+  el.style.display='flex';el.innerHTML='<b style="align-self:center">🧪 '+name+'</b>';
+  const add=(t,f,st)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='font:bold 13px sans-serif;border:2px solid #222;border-radius:7px;background:#fff;padding:4px 8px;'+(st||'');b.onclick=e=>{e.stopPropagation();f();};el.appendChild(b);};
+  add('🐛 Bugs ×5',()=>{if(G&&G.test)for(let i=0;i<5;i++)spawnEnemy('bug',i*30);});
+  add('🪲 Beetle',()=>{if(G&&G.test)spawnEnemy('beetle',0);});
+  add('👑 Boss',()=>{if(G&&G.test){const u=spawnEnemy('golem',0);if(!bossAlive())G.boss=u;}});
+  add('🧹 Clear',()=>{if(G&&G.test)for(const u of G.units)if(u.team<0&&!u.dead){u.dead=true;burst(u.x,u.y-20,10);}});
+  add('✔ Done',endTest,'border-color:#c0392b');}
+function endTest(){if(!testBackup)return;save.armor=testBackup.armor;save.sword=testBackup.sword;save.skin=testBackup.skin;testBackup=null;
+  const el=document.getElementById('testBar');if(el)el.style.display='none';G=null;state='title';hideAll();showArmory(()=>{state='title';$('title').classList.add('on');});}
 function renderArmory(){$('coinCount').textContent=save.coins||0;
   const fill=(listId,items,own,get,set,kind)=>{const list=$(listId);list.innerHTML='';
     items.forEach(it=>{const has=!!own[it.k],on=get()===it.k;const row=document.createElement('div');row.className='up';
@@ -696,7 +716,7 @@ function renderArmory(){$('coinCount').textContent=save.coins||0;
         if(!has){if((save.coins||0)<it.cost){$('armMsg').textContent='You need '+(it.cost-(save.coins||0))+' more 🪙 coins. Win more games!';return;}
           save.coins-=it.cost;own[it.k]=1;}
         set(it.k);persist();sfx('buy');renderArmory();$('armMsg').textContent=it.name+' is on!';};
-      row.appendChild(b);list.appendChild(row);});};
+      const tb=document.createElement('button');tb.textContent='🧪 Test';tb.onclick=()=>armoryTest(kind,it);const col=document.createElement('div');col.style.cssText='display:flex;flex-direction:column;gap:5px';col.appendChild(b);col.appendChild(tb);row.appendChild(col);list.appendChild(row);});};
   fill('armList',ARMORS,save.ownA,()=>save.armor,v=>{save.armor=v;},'armor');
   fill('swList',SWORDS,save.ownS,()=>save.sword,v=>{save.sword=v;},'sword');
   fill('bowList',BOWS,save.own2.bow,()=>save.skin.bow,v=>{save.skin.bow=v;},'bow');
@@ -1338,7 +1358,7 @@ function musicTick(){const want=musicWanted();if(!AC)return;
   if(want!==MUSIC.cur){MUSIC.cur=want;MUSIC.step=0;MUSIC.next=AC.currentTime+0.06;}
   if(!want)return;const tr=TRACKS[want],st=60/tr.bpm/2;
   if(MUSIC.next<AC.currentTime-0.3)MUSIC.next=AC.currentTime+0.05;
-  while(MUSIC.next<AC.currentTime+0.15){try{musicStep(tr,MUSIC.step,MUSIC.next,st);}catch(e){}MUSIC.next+=st;MUSIC.step++;}}
+  while(MUSIC.next<AC.currentTime+0.4){try{musicStep(tr,MUSIC.step,MUSIC.next,st);}catch(e){}MUSIC.next+=st;MUSIC.step++;}}
 function jingle(won){if(!MUSIC.on||!AC)return;try{const t=AC.currentTime+0.05;
   const notes=won?['C5','E5','G5','C6','G5','C6']:['G4','F#4','F4','E4'],d=won?[0.12,0.12,0.12,0.25,0.12,0.6]:[0.3,0.3,0.3,0.8];let x=t;
   notes.forEach((n,i)=>{mTone(won?'square':'triangle',nHz(n),x,d[i]*0.95,won?0.06:0.08);x+=d[i];});
@@ -1375,6 +1395,7 @@ let last=performance.now(),acc=0;
 function frame(now){acc+=Math.min(100,now-last);last=now;boil=Math.floor(now/140)%4;
   while(acc>=1000/60){t++;if(state==='play')for(let i=0;i<speed;i++)update();acc-=1000/60;}
   draw();musicTick();requestAnimationFrame(frame);}
+setInterval(()=>{try{musicTick();}catch(e){}},40);   // the music runs on its own timer, so it keeps playing when the game is busy
 startStage(0);requestAnimationFrame(frame);
 try{document.fonts.load('bold 20px Stickman').then(()=>{bgKey='';});}catch(e){}
 </script>
