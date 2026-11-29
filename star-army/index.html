@@ -821,6 +821,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();if(state!
   if(G.ctl&&!G.ctl.dead){for(const b of ctlBtns())if(Math.hypot(b.x-x,b.y-y)<b.r+6){if(b.k==='atk')ctlAtk=8;else if(b.k==='off')releaseControl();else{ctlPtr[e.pointerId]=b.k;syncCtl();}return;}}
   for(const c of G.cannons)if(Math.hypot(c.x-x,c.y-y)<36){clickCannon(c);return;}
   for(const b of G.cmdBtns)if(x>=b.x-4&&x<=b.x+b.w+4&&y>=b.y-6&&y<=b.y+b.h+6){setCmd(b.k,b.team);return;}
+  if(G.test&&y>=CARD_Y-6){return;}
   if(y>=CARD_Y-6&&y<=CARD_Y+CARD_H+6){for(const sl of G.tray)if(x>=sl.x-3&&x<=sl.x+sl.w+3){useSlot(sl);return;}return;}
   const h=heroAt(x,y);if(h&&h!==G.ctl){takeControl(h);return;}
   if(y>110&&y<CARD_Y-10&&ctlMode==='mouse'&&G.ctl&&!G.ctl.dead&&state==='play'){ctlGo(x,y);}});
@@ -839,7 +840,7 @@ addEventListener('keydown',e=>{if(state==='title'&&e.code==='Enter'){$('playBtn'
     if(e.code.startsWith('Arrow'))e.preventDefault();}
   if(e.code==='KeyA')setCmd('attack',1);if(e.code==='KeyD')setCmd('defend',1);
   if(G&&G.mode==='vs'){if(e.code==='ArrowLeft')setCmd('attack',-1);if(e.code==='ArrowRight')setCmd('defend',-1);}
-  const n=parseInt(e.key,10);if(G&&state==='play'&&n>=0&&n<=9){const i=n===0?9:n-1;if(G.tray[i])useSlot(G.tray[i]);}});
+  const n=parseInt(e.key,10);if(G&&state==='play'&&n>=0&&n<=9){const i=n===0?9:n-1;if(G.tray[i]&&!G.test)useSlot(G.tray[i]);}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 addEventListener('keyup',e=>{if(e.code==='KeyZ'||e.code==='ArrowLeft')ctlIn.kl=false;if(e.code==='KeyX'||e.code==='ArrowRight')ctlIn.kr=false;});
 
@@ -1198,7 +1199,7 @@ function draw(){const sc=cv.width/W;ctx.setTransform(sc,0,0,cv.height/H,0,0);ctx
   seed(78);ctx.strokeStyle=INK;ctx.lineWidth=2.4;sline(0,GROUND,W/2,GROUND,1.5);sline(W/2,GROUND,W,GROUND,1.5);
   if(G.mode==='story'&&STAGE_TINTS[stageIdx]){ctx.fillStyle=STAGE_TINTS[stageIdx];ctx.fillRect(0,0,W,GROUND+30);}
   if(G.mode==='night')drawNight();else if(G.mode==='zombie'&&G.theme!==GRAVE_THEME){ctx.fillStyle='rgba(40,30,70,.22)';ctx.fillRect(0,0,W,GROUND+30);}
-  drawTower(G.pbase);if(G.ebase.kind==='grave')drawGrave(G.ebase);else drawCrack(G.ebase);for(const o of G.ores)drawOre(o);for(const c of G.cannons)drawWallCannon(c);hpBar(G.pbase,'STAR TOWER');if(G.mode!=='night')hpBar(G.ebase,G.ebase.kind==='grave'?'GRAVEYARD':'THE CRACK');
+  drawTower(G.pbase);if(G.ebase.kind==='grave')drawGrave(G.ebase);else drawCrack(G.ebase);for(const o of G.ores)drawOre(o);for(const c of G.cannons)drawWallCannon(c);if(!G.test)hpBar(G.pbase,'STAR TOWER');if(G.mode!=='night'&&!G.test)hpBar(G.ebase,G.ebase.kind==='grave'?'GRAVEYARD':'THE CRACK');
   const list=G.units.slice().sort((a,b)=>a.y-b.y);for(const u of list){drawUnit(u);drawStatus(u);}armorCol=bladeCol=bowCol=penCol=pickCol=bubCol=null;bubSkin='plain';partyHat=-1;   // clear the skin colors so the cards and other drawings do not borrow the last soldier's armor (that made them flicker)
   for(const p of G.proj){seed(9);ctx.strokeStyle=INK;ctx.lineWidth=2;
     if(p.kind==='arrow'){const a=p.ang||0,c=Math.cos(a),n=Math.sin(a);ctx.lineWidth=2;sline(p.x-c*11,p.y-n*11,p.x+c*9,p.y+n*9,0.2);ctx.beginPath();ctx.moveTo(p.x+c*13,p.y+n*13);ctx.lineTo(p.x+c*7-n*3.5,p.y+n*7+c*3.5);ctx.lineTo(p.x+c*7+n*3.5,p.y+n*7-c*3.5);ctx.closePath();ctx.fillStyle=p.skinCol||INK;ctx.fill();
@@ -1233,10 +1234,9 @@ function draw(){const sc=cv.width/W;ctx.setTransform(sc,0,0,cv.height/H,0,0);ctx
       continue;}ctx.strokeStyle=q.col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+Math.cos(q.a)*q.len,q.y+Math.sin(q.a)*q.len);ctx.stroke();}
   ctx.globalAlpha=1;for(const f of G.floats){ctx.globalAlpha=Math.min(1,f.life/25);text(f.txt,f.x,f.y,15,INK);}ctx.globalAlpha=1;
   if(G.flash>0){ctx.fillStyle='rgba(255,255,255,'+(G.flash/20)+')';ctx.fillRect(0,0,W,H);}
-  drawControls();drawModeBtn();
-  G.tray.forEach((sl,i)=>drawCard(i,sl));
+  if(!G.test){drawControls();drawModeBtn();G.tray.forEach((sl,i)=>drawCard(i,sl));}
   if(G.mode==='vs'&&!G.net){seed(61);ctx.strokeStyle=INK;ctx.lineWidth=2;sline(482,CARD_Y-4,482,H-4,1);}
-  drawHUD();}
+  if(!G.test)drawHUD();}
 
 /* ---------- stage backgrounds ---------- */
 const L_=INK;
