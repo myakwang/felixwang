@@ -443,9 +443,11 @@ function clickCannon(c){if(state!=='play'||G.ending)return;if(c.clickCd>0){tip('
 function tip(m){G.tipText=m;G.tipT=70;sfx('no');}
 
 /* ---------- combat ---------- */
+function spawnBoss(){const s=G.s;G.bossSpawned=true;G.boss=spawnEnemy(s.boss,0);if(s.boss2)spawnEnemy(s.boss2,70);G.bannerText='BOSS: '+G.boss.def.name+' comes out of '+(G.ebase.kind==='grave'?'the Graveyard':'The Crack')+'!';G.banner=170;sfx('boom');G.flash=8;}
 function bossAlive(){return G.boss&&!G.boss.dead;}
 function heroFell(e){if(G.ctl===e){G.ctl=null;G.bannerText='Your hero fell! Tap another soldier.';G.banner=100;}}
 function dmg(e,n){if(e.hp<=0)return;if(e.isBase&&e.team<0&&G.mode==='night')return;if(e.isBase&&e.team<0&&bossAlive()){if(G.shieldMsg<=0){floater(e.x-60,GROUND-200,'Shielded! Beat the boss first!');G.shieldMsg=90;}return;}e.hp-=n;e.flash=6;
+  if(e.hp<=0&&e.isBase&&e.team<0&&G.s.boss&&!G.bossSpawned&&G.mode!=='night'&&G.mode!=='vs'){e.hp=1;spawnBoss();return;}
   if(e.hp<=0){e.hp=0;
     if(e.isBase){endBattle(e.team<0);}
     else{e.dead=true;heroFell(e);burst(e.x,e.y-e.def.h/2-(e.def.fly?20:0),14,e.team<0?INK:RED);
@@ -535,7 +537,7 @@ function spawner(){const s=G.s;
   if(s.giant){G.giantT=(G.giantT??s.giant[0])-1;if(G.giantT<=0){spawnEnemy('giantbug',0);G.giantT=s.giant[1]/(1+0.6*hp);if(!G.giantSeen){G.giantSeen=true;G.bannerText='A GIANT BUG is coming!';G.banner=120;}}}
   G.swarmT=(G.swarmT??600)-1;if(hp>=1&&G.swarmT<=0){G.swarmT=600;const n=2+Math.min(4,(G.mode==='story'?stageIdx/8:2)|0);for(let i=0;i<n;i++)spawnEnemy(pickMix(s.mix),i*30);}
   if(!G.panic&&G.ebase.hp<G.ebase.max*0.7){G.panic=true;for(let i=0;i<3;i++)spawnEnemy(s.small||'bug',i*36);G.bannerText=G.mode==='zombie'?'The zombies are angry!':'The bugs are angry!';G.banner=120;}
-  if(s.boss&&!G.bossSpawned&&(G.mode==='zombie'?G.ebase.hp<G.ebase.max*(s.bossAt||0.6):G.time>2700)){G.bossSpawned=true;G.boss=spawnEnemy(s.boss,0);if(s.boss2)spawnEnemy(s.boss2,70);G.bannerText='BOSS: '+G.boss.def.name+'!';G.banner=170;sfx('boom');G.flash=8;}
+  if(s.boss&&!G.bossSpawned&&(G.mode==='zombie'?G.ebase.hp<G.ebase.max*(s.bossAt||0.6):G.time>2700)){spawnBoss();}
   if(!G.kingDone&&G.ebase.hp<G.ebase.max*0.5){G.kingDone=true;for(let i=0;i<Math.min(3,1+(G.mode==='story'?stageIdx/6|0:1));i++)spawnEnemy(s.big||'beetle',i*50);spawnEnemy(s.mid||'err',20);G.bannerText=s.angry||'The Crack is getting ANGRY!';G.banner=150;sfx('boom');}}
 
 function burst(x,y,n,col){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=1.5+Math.random()*3.5;G.parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,life:24+Math.random()*14,a:Math.random()*6,len:4+Math.random()*7,col:col||INK});}}
