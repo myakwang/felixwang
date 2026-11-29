@@ -491,7 +491,7 @@ function spawner(){const s=G.s;
   /* Defend is safe, so the longer you only defend, the braver the bugs get (more, faster, tougher). Attacking cools them down. */
   if(G.cmd==='defend')G.defendT=(G.defendT||0)+1;else G.defendT=Math.max(0,(G.defendT||0)-4);
   const hp=hidePower();
-  if(hp>0.45&&!G.hideWarn){G.hideWarn=true;G.bannerText='The bugs are getting BRAVE! Hiding too long makes them swarm!';G.banner=130;}
+  if(hp>0.45&&!G.hideWarn){G.hideWarn=true;}   // no warning banner: the stronger bugs are a surprise
   if(G.defendT===0)G.hideWarn=false;
   if(--G.spawnT<=0){spawnEnemy(pickMix(s.mix),0);const k=Math.max(0.55,1-G.time/(60*180));G.spawnT=s.int*k*(0.7+Math.random()*0.6)/(1+0.9*hp);}
   if(--G.beetleT<=0){spawnEnemy(s.big||'beetle',0);G.beetleT=s.beetle[1]/(1+0.6*hp);}
