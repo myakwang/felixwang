@@ -534,17 +534,7 @@ function heroAt(x,y){let best=null,bd=1e9;for(const u of G.units){if(u.team<0||u
   if(Math.abs(x-u.x)<hw&&y>u.y-u.def.h-18&&y<u.y+10){const d=Math.abs(x-u.x);if(d<bd){bd=d;best=u;}}}return best;}
 function rallyX(u){return ({thrower:195,sword:250,bubble:285,titan:275})[u.type]||240;}
 function setCmd(c,team){if(!G||state!=='play')return;team=team||1;const key=team>0?'cmd':'cmd2';if(G[key]!==c){G[key]=c;sfx('deploy');G.bannerText=(G.mode==='vs'?(team>0?'P1: ':'P2: '):'')+(c==='attack'?'ATTACK! Charge!':'DEFEND!');G.banner=60;}}
-/* the Crack's giant ORB: it reloads, charges up, then shoots a laser (hits the 3 closest soldiers) or throws a big rock */
-function orbThink(b){if(G.ending)return;const front=b.x-b.w/2;b.orbMax=b.hp<b.max/2?300:420;if(b.orbT===undefined){b.orbT=b.orbMax*0.7;b.orbN=0;}
-  if(b.orbCh>0){if(--b.orbCh===0){orbFire(b,front);b.orbT=b.orbMax;b.orbN++;}return;}
-  if(b.orbT>0){b.orbT--;return;}
-  if(G.units.some(o=>o.team>0&&!o.dead&&front-o.x<560&&front-o.x>-40)){b.orbCh=48;sfx('boom');}}
-function orbFire(b,front){const foes=G.units.filter(o=>o.team>0&&!o.dead&&front-o.x<600).sort((a,c)=>a.x>c.x?-1:1);if(!foes.length)return;
-  if(b.orbN%2===0){G.lasers=G.lasers||[];G.flash=6;sfx('bolt');for(const o of foes.slice(0,3)){G.lasers.push({x1:b.x-6,y1:150,x2:o.x,y2:aimY(o),t:20});dmg(o,22*G.s.mul);burst(o.x,aimY(o),8,RED);}}
-  else{const o=foes[0];G.rocks=G.rocks||[];G.rocks.push({sx:b.x-20,sy:150,tx:o.x,k:0,dur:75});sfx('deploy');}}
-function updateOrb(){if(G.rocks){for(const r of G.rocks){r.k+=1/r.dur;if(r.k>=1){r.done=true;splash(r.tx,-1,75,28*G.s.mul);burst(r.tx,GROUND-10,16,INK);G.flash=5;sfx('boom');}}G.rocks=G.rocks.filter(r=>!r.done);}
-  if(G.lasers){for(const l of G.lasers)l.t--;G.lasers=G.lasers.filter(l=>l.t>0);}}
-function baseDefense(b){if(b.flash>0)b.flash--;if(b.team<0&&b.kind==='crack'&&G.mode==='story')orbThink(b);if(--b.cd>0)return;const front=b.x+b.team*b.w/2;let foe=null,fd=260;
+function baseDefense(b){if(b.flash>0)b.flash--;if(--b.cd>0)return;const front=b.x+b.team*b.w/2;let foe=null,fd=260;
   for(const o of G.units){if(o.team===b.team||o.dead)continue;const d=(o.x-front)*b.team;if(d>=-20&&d<fd){fd=d;foe=o;}}
   if(foe){G.proj.push({kind:b.team>0?'star':(b.kind==='grave'?'goo':'zap'),team:b.team,x:front,y:b.team>0?170:200+Math.random()*120,tg:foe,dmg:b.team>0?12*armyMul():(G.mode==='vs'?12:20*G.s.mul),splash:0,sp:b.team>0?6:7,d0:0,prog:0,life:1});b.cd=b.team>0?80:(b.hp<b.max/2?48:70);}else b.cd=20;}
 function updateProj(){for(const p of G.proj){if(p.tg.dead){p.life=0;continue;}
@@ -584,7 +574,6 @@ function update(){G.time++;
   G.stars=Math.min(cap(),G.stars+rate()/60);
   for(const k of UNIT_KEYS)if(G.cards[k]>0)G.cards[k]--;
   if(G.boltCd>0)G.boltCd--;
-  updateOrb();
   if(G.zaps){for(const z of G.zaps)z.t--;G.zaps=G.zaps.filter(z=>z.t>0);}
   if(G.mode==='vs'){G.stars2+=(G.vsCpu?VS_RATE*0.95:VS_RATE)/60;for(const k of VS2K)if(G.cards2[k]>0)G.cards2[k]--;if(G.boltCd2>0)G.boltCd2--;if(G.vsCpu)cpuThink();}
   else if(G.mode==='night'){nightSpawner();if(G.time>=NIGHT_LEN){endBattle(true);}}
@@ -1042,23 +1031,13 @@ function drawCrackInner(b){seed(b.id);const col=b.flash>0?RED:INK,x0=b.x-b.w/2,t
   for(let r=0,y=top;y<GROUND;y+=23,r++){ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(W,y);ctx.stroke();for(let x=x0+(r%2?20:0);x<W;x+=40){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,Math.min(GROUND,y+23));ctx.stroke();}}
   ctx.strokeStyle=col;ctx.lineWidth=3;sline(x0,top,x0,GROUND,1.5);sline(x0,top,W,top,1.5);
   const n=9,pts=[];for(let i=0;i<=n;i++)pts.push([b.x+(i%2?16:-12),top+12+i*(GROUND-top-12)/n]);
-  const wid=9+26*frac+(rage?Math.sin(t*0.3)*3:0),ww=i=>wid*Math.sin(Math.PI*(0.12+0.76*i/n));
+  const wid=3+20*frac+(rage?Math.sin(t*0.3)*3:0),ww=i=>wid*Math.sin(Math.PI*(0.12+0.76*i/n));
   ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0]-ww(i),p[1]):ctx.moveTo(p[0],p[1]));for(let i=n;i>=0;i--)ctx.lineTo(pts[i][0]+ww(i),pts[i][1]);ctx.closePath();
   ctx.fillStyle='#1a1a1a';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.stroke();
   ctx.save();ctx.clip();ctx.fillStyle=rage?'#ff5a4a':RED;
   [[2,0],[5,40],[7,80]].forEach(([i,o])=>{if((t+o)%130<110){const p=pts[i];ctx.fillRect(p[0]-5,p[1]-2,3,3);ctx.fillRect(p[0]+2,p[1]-2,3,3);}});ctx.restore();
   ctx.strokeStyle=col;ctx.lineWidth=2;zigzag(pts[3][0],pts[3][1],pts[3][0]+50,pts[3][1]-30,4,6);zigzag(pts[6][0],pts[6][1],pts[6][0]-50,pts[6][1]+18,4,6);
-  if(rage){ctx.strokeStyle=RED;zigzag(pts[2][0],pts[2][1],pts[2][0]-55,pts[2][1]-30,5,8);zigzag(pts[7][0],pts[7][1],W,pts[7][1]-30,5,8);zigzag(pts[4][0],pts[4][1],x0,pts[4][1]+10,5,7);}
-  /* glowing red fissures, spikes and rubble make the Crack look much stronger */
-  ctx.save();ctx.globalAlpha=0.55+0.25*Math.sin(t*0.12);ctx.strokeStyle='#ff4a3a';ctx.lineWidth=3;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0]+(i%2?-3:3),p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();ctx.restore();
-  ctx.fillStyle='#1a1a1a';ctx.strokeStyle=col;ctx.lineWidth=2;for(let i=0;i<5;i++){const sx=b.x-34+i*17,sh=18+((i*13)%3)*9;ctx.beginPath();ctx.moveTo(sx-7,top+14);ctx.lineTo(sx,top+14-sh);ctx.lineTo(sx+7,top+14);ctx.closePath();ctx.fill();ctx.stroke();}
-  for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(b.x-58+i*38,GROUND-5,7+(i%2)*3,Math.PI,0);ctx.fill();ctx.stroke();}
-  if(G.mode==='story')drawOrb(b,top);}
-function drawOrb(b,top){const ch=b.orbCh>0,prog=ch?1-b.orbCh/48:(b.orbT>0?1-b.orbT/b.orbMax:1),cx=b.x-4,cy=top+34+Math.sin(t*0.06)*4,r=30+(ch?prog*8:prog*3);ctx.save();
-  ctx.globalAlpha=0.28+0.4*prog;ctx.fillStyle='#ff4a3a';ctx.beginPath();ctx.arc(cx,cy,r+10+(ch?Math.sin(t*0.9)*4:0),0,7);ctx.fill();ctx.globalAlpha=1;
-  ctx.fillStyle='#1a1a1a';ctx.strokeStyle=b.flash>0?RED:INK;ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.stroke();
-  ctx.fillStyle=prog>=1?'#fff':'#ff5a4a';ctx.beginPath();ctx.arc(cx,cy,10+prog*9,0,7);ctx.fill();
-  ctx.strokeStyle='#ff5a4a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,cy,r+7,-Math.PI/2,-Math.PI/2+Math.PI*2*prog);ctx.stroke();ctx.restore();}
+  if(rage){ctx.strokeStyle=RED;zigzag(pts[2][0],pts[2][1],pts[2][0]-55,pts[2][1]-30,5,8);zigzag(pts[7][0],pts[7][1],W,pts[7][1]-30,5,8);zigzag(pts[4][0],pts[4][1],x0,pts[4][1]+10,5,7);}}
 function drawScreen(b){seed(b.id);const col=b.flash>0?RED:INK,x=b.x-b.w/2,h=240,y=GROUND-h,rage=b.hp<b.max/2;
   ctx.fillStyle='#fff';ctx.fillRect(x,y,b.w,h);ctx.strokeStyle=col;ctx.lineWidth=3;srect(x,y,b.w,h,2);
   ctx.lineWidth=2.2;ctx.fillStyle='#fff';ctx.fillRect(x+6,y-38,b.w-12,28);srect(x+6,y-38,b.w-12,28,1.2);text('MEGA SCREEN',b.x,y-24,14,col);sline(b.x,y-10,b.x,y,1);
@@ -1157,8 +1136,6 @@ function draw(){const sc=cv.width/W;ctx.setTransform(sc,0,0,cv.height/H,0,0);ctx
   for(const sh of G.shells){const k=sh.k,x=sh.sx+(sh.tx-sh.sx)*k,y=sh.sy+(sh.ty-sh.sy)*k-Math.sin(Math.PI*k)*sh.h;seed(11);ctx.strokeStyle=INK;ctx.lineWidth=2;cpath(x,y,sh.big?11:8,0.6);ctx.fillStyle=sh.col||'#333';ctx.fill();ctx.stroke();
     if(sh.big){ctx.strokeStyle='rgba(192,57,43,.6)';zigzag(x-4,y,x-26,y+6,3,4);}}
   for(const f of G.fires||[]){seed(f.x|0);const fl=Math.min(1,f.t/40);ctx.globalAlpha=0.85*fl;ctx.strokeStyle='#ff6a1a';ctx.lineWidth=3;for(let i=-3;i<=3;i++){const fx=f.x+i*f.r/3.2,hh=18+((G.time+i*7)%14);zigzag(fx,GROUND,fx+((i%2)?4:-4),GROUND-hh,3,4);}ctx.strokeStyle='#ffd21e';ctx.lineWidth=2;zigzag(f.x,GROUND,f.x+3,GROUND-14,3,3);ctx.globalAlpha=1;}
-  for(const l of G.lasers||[]){ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(255,60,60,.35)';ctx.lineWidth=16*l.t/20+4;ctx.beginPath();ctx.moveTo(l.x1,l.y1);ctx.lineTo(l.x2,l.y2);ctx.stroke();ctx.strokeStyle='#ff3030';ctx.lineWidth=6*l.t/20+1;ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.restore();}
-  for(const r of G.rocks||[]){const x=r.sx+(r.tx-r.sx)*r.k,y=r.sy+(GROUND-10-r.sy)*r.k-Math.sin(r.k*Math.PI)*150;ctx.save();ctx.translate(x,y);ctx.rotate(r.k*9);ctx.fillStyle='#8a8a8a';ctx.strokeStyle=INK;ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-14,-6);ctx.lineTo(-4,-15);ctx.lineTo(12,-9);ctx.lineTo(15,6);ctx.lineTo(2,14);ctx.lineTo(-12,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(r.tx,GROUND-4,16+r.k*18,5,0,0,7);ctx.fill();}
   for(const z of G.zaps||[]){ctx.strokeStyle='#ffd21e';ctx.lineWidth=3;seed(z.t);zigzag(z.x1,z.y1,z.x2,z.y2,4,6);}
   for(const b of G.bolts){seed(b.x|0);ctx.strokeStyle=b.life%4<2?'#333':(b.red?RED:(b.col||'#f1c40f'));ctx.lineWidth=4;zigzag(b.x+10,0,b.x,b.y,9,12);}
   for(const q of G.parts){ctx.globalAlpha=Math.min(1,q.life/20);if(q.star){starPath(q.x,q.y,7);ctx.fillStyle='#1d1d1d';ctx.fill();continue;}ctx.strokeStyle=q.col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+Math.cos(q.a)*q.len,q.y+Math.sin(q.a)*q.len);ctx.stroke();}
