@@ -21,6 +21,7 @@ html,body{margin:0;height:100%;background:#3a3a3a;overflow:hidden;touch-action:n
 canvas{display:block;background:var(--paper);box-shadow:0 8px 40px rgba(0,0,0,.55);touch-action:none}
 .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,20,20,.5);z-index:10;padding:12px}
 .ov.on{display:flex}
+.armTop{position:sticky;top:-16px;z-index:2;text-align:left;padding:8px 0 6px;margin:-16px 0 0;background:var(--paper)}
 .card{background:var(--paper);border:3px solid var(--ink);border-radius:10px 18px 12px 16px;box-shadow:5px 6px 0 var(--ink);padding:16px 22px;width:min(640px,94vw);max-height:92vh;overflow:auto;text-align:center;touch-action:pan-y}
 h1{margin:0 0 4px;font-size:clamp(26px,5.5vw,44px);letter-spacing:1px}
 h2{margin:0 0 6px;font-size:clamp(22px,4.5vw,32px)}
@@ -105,6 +106,7 @@ ul{text-align:left;margin:6px auto;padding-left:22px;max-width:480px;font-size:1
   <button class="btn" id="selUp">◆ Upgrades</button><button class="btn" id="selArm">🪙 Armory</button><button class="btn" id="selBack">Back</button>
 </div></div>
 <div id="armOv" class="ov"><div class="card">
+  <div class="armTop"><button class="btn" id="armBack2">← Back</button></div>
   <h2>🪙 Armory</h2>
   <p>You have <b id="coinCount">0</b> 🪙 coins. Win games to earn 1 to 3 coins each!</p>
   <h3>Armor <span class="small">(helps your whole army)</span></h3>
@@ -671,7 +673,7 @@ function renderArmory(){$('coinCount').textContent=save.coins||0;
   fill('canList',CANNONS,save.own2.cannon,()=>save.skin.cannon,v=>{save.skin.cannon=v;},'cannon');
   fill('bubList',BUBBLES,save.own2.bubble,()=>save.skin.bubble,v=>{save.skin.bubble=v;},'bubble');
   fill('boltList',BOLTS,save.own2.bolt,()=>save.skin.bolt,v=>{save.skin.bolt=v;},'bolt');}
-$('armBack').onclick=()=>{hideAll();if(armReturn)armReturn();};
+$('armBack').onclick=$('armBack2').onclick=()=>{hideAll();if(armReturn)armReturn();};
 $('selArm').onclick=()=>showArmory(()=>{$('selOv').classList.add('on');});
 $('modeArm').onclick=()=>showArmory(()=>{$('modeOv').classList.add('on');});
 function finish(won){if(G.mode!=='story'){finishMode(won);return;}state='over';const st=STAGES[stageIdx];
