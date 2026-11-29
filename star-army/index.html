@@ -267,7 +267,8 @@ const ARMORS=[
  {k:'none',name:'No Armor',cost:0,ic:'🧍',col:null,desc:'Plain stick soldiers.'},
  {k:'iron',name:'Iron Armor',cost:5,ic:'🛡',col:'#9aa5b1',desc:'Your whole army has +25% health.'},
  {k:'thorn',name:'Thorn Armor',cost:8,ic:'🌵',col:'#4a9a52',desc:'Bugs that hit your soldiers get hurt back (30% of their hit).'},
- {k:'ice',name:'Ice Armor',cost:10,ic:'❄',col:'#8fd3f4',desc:'Your hits freeze bugs and slow them down.'},
+ {k:'ice',name:'Ice Armor',cost:10,ic:'❄',col:'#8fd3f4',desc:'Your hits slow bugs down a lot, and slowed bugs take 10% to 30% MORE damage.'},
+ {k:'glacier',name:'Glacier Armor',cost:18,ic:'🧊',col:'#4a90e2',desc:'STRONG ICE! Your hits freeze bugs solid. They can\'t move until the ice cracks and shatters.'},
  {k:'fire',name:'Fire Armor',cost:12,ic:'🔥',col:'#e8643a',desc:'Your hits set bugs on fire so they keep burning.'},
  {k:'heal',name:'Healing Armor',cost:15,ic:'💚',col:'#58c27a',desc:'Your whole army slowly heals while it fights.'},
  {k:'gold',name:'Golden Armor',cost:20,ic:'👑',col:'#e0b020',desc:'+10% damage, and every bug you squash gives DOUBLE stars.'},
@@ -277,18 +278,24 @@ const SWORDS=[
  {k:'fire',name:'Fire Sword',cost:6,ic:'🔥',col:'#ff9a3c',desc:'Every swing sets the bug on fire.'},
  {k:'vamp',name:'Vampire Sword',cost:8,ic:'🩸',col:'#d8506a',desc:'Swordy heals when he hits (35% of his damage).'},
  {k:'volt',name:'Lightning Sword',cost:8,ic:'⚡',col:'#ffe74a',desc:'Each hit jumps to another bug nearby for 60% damage.'},
+ {k:'ice',name:'Ice Sword',cost:6,ic:'❄',col:'#8fd3f4',desc:'Slows the bug a lot, and it takes 10% to 30% more damage.'},
+ {k:'glacier',name:'Glacier Sword',cost:12,ic:'🧊',col:'#4a90e2',desc:'STRONG ICE! Freezes the bug solid until the ice shatters.'},
  {k:'big',name:'Giant Sword',cost:10,ic:'⚔',col:'#9ad0ff',desc:'A bigger sword: +35% damage and it smashes all bugs close to the target.'}];
 const BOWS=[
  {k:'plain',name:'Plain Bow',cost:0,ic:'🏹',col:null,desc:'The classic wooden bow.'},
  {k:'fire',name:'Fire Bow',cost:6,ic:'🔥',col:'#ff9a3c',desc:'Arrows set the bug on fire.'},
  {k:'vamp',name:'Vampire Bow',cost:8,ic:'🩸',col:'#d8506a',desc:'The Archer heals when his arrows hit (35% of the damage).'},
  {k:'volt',name:'Lightning Bow',cost:8,ic:'⚡',col:'#ffe74a',desc:'Each arrow jumps to another bug nearby for 60% damage.'},
+ {k:'ice',name:'Ice Bow',cost:6,ic:'❄',col:'#8fd3f4',desc:'Arrows slow the bug a lot, and it takes 10% to 30% more damage.'},
+ {k:'glacier',name:'Glacier Bow',cost:12,ic:'🧊',col:'#4a90e2',desc:'STRONG ICE! Arrows freeze the bug solid until the ice shatters.'},
  {k:'big',name:'Power Bow',cost:10,ic:'💥',col:'#9ad0ff',desc:'+35% damage, and arrows smash all bugs close to the target.'}];
 const PENCILS=[
  {k:'plain',name:'Yellow Pencil',cost:0,ic:'✏',col:null,desc:'The Giant\'s normal pencil.'},
  {k:'fire',name:'Fire Pencil',cost:10,ic:'🔥',col:'#ff9a3c',desc:'Thrown doodles set bugs on fire.'},
  {k:'vamp',name:'Vampire Pencil',cost:12,ic:'🩸',col:'#d8506a',desc:'The Giant heals when his doodles hit (35% of the damage).'},
  {k:'volt',name:'Lightning Pencil',cost:12,ic:'⚡',col:'#ffe74a',desc:'Each doodle jumps to another bug nearby for 60% damage.'},
+ {k:'ice',name:'Ice Pencil',cost:8,ic:'❄',col:'#8fd3f4',desc:'Doodles slow the bug a lot, and it takes 10% to 30% more damage.'},
+ {k:'glacier',name:'Glacier Pencil',cost:14,ic:'🧊',col:'#4a90e2',desc:'STRONG ICE! Doodles freeze the bug solid until the ice shatters.'},
  {k:'big',name:'Mega Pencil',cost:15,ic:'💥',col:'#9ad0ff',desc:'+35% damage, and doodles smash all bugs close to the target.'}];
 const PICKS=[
  {k:'plain',name:'Plain Pickaxe',cost:0,ic:'⛏',col:null,desc:'The normal Miner pickaxe.'},
@@ -298,19 +305,22 @@ const PICKS=[
 const CANNONS=[
  {k:'plain',name:'Plain Cannon',cost:0,ic:'💣',col:null,desc:'The normal wall cannon.'},
  {k:'lava',name:'Lava Cannon',cost:8,ic:'🌋',col:'#ff6a1a',desc:'Shoots lava! Where it lands, the ground burns for 5 seconds and burns every bug on it.'},
- {k:'ice',name:'Ice Cannon',cost:8,ic:'❄',col:'#8fd3f4',desc:'Freezing cannonballs slow down every bug they hit.'},
+ {k:'ice',name:'Ice Cannon',cost:8,ic:'❄',col:'#8fd3f4',desc:'Freezing cannonballs slow every bug they hit a lot, and they take 10% to 30% more damage.'},
+ {k:'glacier',name:'Glacier Cannon',cost:14,ic:'🧊',col:'#4a90e2',desc:'STRONG ICE! Every bug the cannonball hits is frozen solid until the ice shatters.'},
  {k:'big',name:'Mega Cannon',cost:12,ic:'💥',col:'#9ad0ff',desc:'+35% damage and a bigger boom.'},
  {k:'undead',name:'Undead Cannon',cost:15,ic:'💀',col:'#6b8f5a',desc:'Undead cannonballs! They do damage first, then a ZOMBIE rises where they land and fights for you.'}];
 const BUBBLES=[
  {k:'plain',name:'Plain Bubble',cost:0,ic:'🫧',col:null,desc:'The normal Bubble Guard.'},
  {k:'spike',name:'Spiky Bubble',cost:6,ic:'🌵',col:'#4a9a52',desc:'Spikes! Bugs that hit the Bubble Guard get hurt back (40% of their hit).'},
- {k:'frost',name:'Frost Bubble',cost:8,ic:'❄',col:'#8fd3f4',desc:'Bugs that hit it freeze and slow down.'},
+ {k:'frost',name:'Frost Bubble',cost:8,ic:'❄',col:'#8fd3f4',desc:'Bugs that hit it slow down a lot and take 10% to 30% more damage.'},
+ {k:'glacier',name:'Glacier Bubble',cost:14,ic:'🧊',col:'#4a90e2',desc:'STRONG ICE! Bugs that hit the bubble freeze solid until the ice shatters.'},
  {k:'heal',name:'Healing Bubble',cost:10,ic:'💚',col:'#58c27a',desc:'It slowly heals your soldiers standing near it.'},
  {k:'gold',name:'Golden Bubble',cost:12,ic:'👑',col:'#e0b020',desc:'+50% health, a very tough bubble.'}];
 const BOLTS=[
  {k:'plain',name:'Plain Lightning',cost:0,ic:'⚡',col:null,desc:'The normal lightning.'},
  {k:'fire',name:'Fire Lightning',cost:8,ic:'🔥',col:'#ff6a1a',desc:'Zapped bugs catch fire.'},
- {k:'ice',name:'Ice Lightning',cost:8,ic:'❄',col:'#8fd3f4',desc:'Zapped bugs freeze and slow down.'},
+ {k:'ice',name:'Ice Lightning',cost:8,ic:'❄',col:'#8fd3f4',desc:'Zapped bugs slow down a lot and take 10% to 30% more damage.'},
+ {k:'glacier',name:'Glacier Lightning',cost:14,ic:'🧊',col:'#4a90e2',desc:'STRONG ICE! Zapped bugs are frozen solid until the ice shatters.'},
  {k:'chain',name:'Chain Lightning',cost:12,ic:'⛓',col:'#c58bff',desc:'Zaps one extra bug (70% damage).'},
  {k:'big',name:'Mega Lightning',cost:15,ic:'💥',col:'#9ad0ff',desc:'+40% damage.'}];
 const SKIN_SETS={sword:SWORDS,bow:BOWS,giant:PENCILS,miner:PICKS,cannon:CANNONS,bubble:BUBBLES,bolt:BOLTS};
@@ -384,7 +394,7 @@ function lightning(){if(state!=='play'||G.ending)return;G.press.bolt=8;
   if(!foes.length)floater(500,200,'Nothing to zap!');
   const bs=G.mode==='vs'?{k:'plain',col:null}:skinSel('bolt');let list=foes;
   if(bs.k==='chain'){const extra=G.units.filter(u=>u.team<0&&!u.dead&&!foes.includes(u)).sort((a,b)=>a.x-b.x)[0];if(extra)list=foes.concat([extra]);}
-  for(const u of list){const d=bs.k==='big'?lv.d*1.4:(bs.k==='chain'&&u===list[list.length-1]&&list.length>foes.length)?lv.d*0.7:lv.d;G.bolts.push({x:u.x,y:u.y-u.def.h/2-(u.def.fly?20:0),life:22,col:bs.col});dmg(u,d);if(bs.k==='fire')u.burn=240;else if(bs.k==='ice')u.slow=240;}}
+  for(const u of list){const d=bs.k==='big'?lv.d*1.4:(bs.k==='chain'&&u===list[list.length-1]&&list.length>foes.length)?lv.d*0.7:lv.d;G.bolts.push({x:u.x,y:u.y-u.def.h/2-(u.def.fly?20:0),life:22,col:bs.col});dmg(u,d);if(bs.k==='fire')u.burn=240;else if(bs.k==='ice')u.slow=240;else if(bs.k==='glacier')freeze(u);}}
 function deploy2(k){if(state!=='play'||G.ending)return;if(k==='zap'){zap2();return;}const c=VS2[k];
   if(G.cards2[k]>0)return;if(G.stars2<c.cost){tip('P2 needs more stars!');return;}if(G.units.filter(u=>u.team<0&&!u.dead).length>=MAX_ARMY){tip('Bug Army is full!');return;}
   G.stars2-=c.cost;G.cards2[k]=c.cool;G.press['p2'+k]=8;const def=vsDef(k);const u=makeUnit(-1,k,def,G.ebase.x-G.ebase.w/2-def.w/2,VS_MUL);u.reward=Math.round(c.cost*0.3);G.units.push(u);sfx('deploy');}
@@ -432,6 +442,7 @@ function updateCannons(){for(const c of G.cannons){if(c.clickCd>0)c.clickCd--;if
     else if(Math.random()<0.012)c.want=-0.15-Math.random()*1.0;}
   for(const sh of G.shells){sh.k+=1/sh.dur;if(sh.k>=1){sh.done=true;splash(sh.tx,1,sh.splash,sh.dmg);burst(sh.tx,sh.ty-10,sh.big?18:9,sh.col||undefined);
       if(sh.skin==='lava'){G.fires=G.fires||[];G.fires.push({x:sh.tx,r:sh.splash+15,t:300});}
+      else if(sh.skin==='glacier'){for(const e of G.units)if(e.team<0&&!e.dead&&Math.abs(e.x-sh.tx)<sh.splash+10)freeze(e);}
       else if(sh.skin==='ice'){for(const e of G.units)if(e.team<0&&!e.dead&&Math.abs(e.x-sh.tx)<sh.splash+10)e.slow=180;}
       else if(sh.skin==='undead'&&G.units.filter(z=>z.free).length<8){const z=makeUnit(1,'zfriend',ZFRIEND,sh.tx,armyMul());z.free=true;z.life=480;z.hp=z.max=80;G.units.push(z);floater(sh.tx,GROUND-60,'It rises!');}}}
   if(G.fires){for(const f of G.fires){f.t--;if(f.t%30===0)for(const e of G.units)if(e.team<0&&!e.dead&&Math.abs(e.x-f.x)<f.r){dmg(e,5*G.s.pmul*cannonMul());e.burn=Math.max(e.burn||0,90);}}G.fires=G.fires.filter(f=>f.t>0);}
@@ -446,7 +457,9 @@ function tip(m){G.tipText=m;G.tipT=70;sfx('no');}
 function spawnBoss(){const s=G.s;G.bossSpawned=true;G.boss=spawnEnemy(s.boss,0);if(s.boss2)spawnEnemy(s.boss2,70);G.bannerText='BOSS: '+G.boss.def.name+' comes out of '+(G.ebase.kind==='grave'?'the Graveyard':'The Crack')+'!';G.banner=170;sfx('boom');G.flash=8;}
 function bossAlive(){return G.boss&&!G.boss.dead;}
 function heroFell(e){if(G.ctl===e){G.ctl=null;G.bannerText='Your hero fell! Tap another soldier.';G.banner=100;}}
-function dmg(e,n){if(e.hp<=0)return;if(e.isBase&&e.team<0&&G.mode==='night')return;if(e.isBase&&e.team<0&&bossAlive()){if(G.shieldMsg<=0){floater(e.x-60,GROUND-200,'Shielded! Beat the boss first!');G.shieldMsg=90;}return;}e.hp-=n;e.flash=6;
+function dmg(e,n){if(e.hp<=0)return;if(e.isBase&&e.team<0&&G.mode==='night')return;if(e.isBase&&e.team<0&&bossAlive()){if(G.shieldMsg<=0){floater(e.x-60,GROUND-200,'Shielded! Beat the boss first!');G.shieldMsg=90;}return;}if(e.team<0&&!e.isBase&&e.ice>0){e.ice-=n;e.flash=6;if(e.ice<=0)shatter(e,true);else if(G.time%3===0)burst(e.x,aimY(e),2,'#bfe8fb');return;}
+  if(e.team<0&&!e.isBase&&e.slow>0)n*=1.1+Math.random()*0.2;
+  e.hp-=n;e.flash=6;
   if(e.hp<=0&&e.isBase&&e.team<0&&G.s.boss&&!G.bossSpawned&&G.mode!=='night'&&G.mode!=='vs'){e.hp=1;spawnBoss();return;}
   if(e.hp<=0){e.hp=0;
     if(e.isBase){endBattle(e.team<0);}
@@ -463,17 +476,21 @@ function findTarget(u){const d=u.team;let best=null,bg=1e9;
   return [best,bg];}
 function aimY(o){return o.isBase?GROUND-120:o.y-o.def.h/2-(o.def.fly?20:0);}
 function blood(tg){const y=aimY(tg);burst(tg.x,y,10,'#c0182f');burst(tg.x+(Math.random()*16-8),y-6,5,'#8e0f22');}
+/* STRONG ICE: the bug is stuck in an ice block until the block takes enough hits and shatters (bosses only get slowed) */
+function freeze(tg){if(tg.dead||tg.isBase||tg.team>0)return;if(tg.def.boss){tg.slow=Math.max(tg.slow||0,180);return;}if(tg.ice>0||tg.iceImm>0)return;tg.iceMax=tg.ice=Math.max(60,Math.min(240,30+tg.max*0.5));tg.iceT=300;tg.slow=0;burst(tg.x,aimY(tg),8,'#bfe8fb');}
+function shatter(tg,hit){tg.ice=0;tg.iceImm=180;tg.slow=hit?120:0;burst(tg.x,aimY(tg),22,'#bfe8fb');burst(tg.x,aimY(tg),8,'#4a90e2');if(hit)floater(tg.x,tg.y-tg.def.h-14,'Shatter!');sfx('pop');}
 function onHit(u,tg,m){if(G.mode==='vs'||tg.isBase)return;
   if(u.team>0){const a=aK(),sw=unitSkin(u);
     if(a==='fire'||sw==='fire'){tg.burn=240;}
-    if(a==='ice'){tg.slow=150;}
+    if(a==='ice'||sw==='ice'){tg.slow=150;}
+    if(a==='glacier'||sw==='glacier')freeze(tg);
     if(sw==='vamp')blood(tg);
     if(sw==='vamp'&&!u.dead){u.hp=Math.min(u.max,u.hp+u.dmg*m*0.35);if(G.time%3===0)floater(u.x,u.y-u.def.h-8,'+♥');}
     if(sw==='volt'){let o=null,bd=140;for(const e of G.units)if(e.team<0&&!e.dead&&e!==tg){const d=Math.abs(e.x-tg.x);if(d<bd){bd=d;o=e;}}
       if(o){dmg(o,u.dmg*m*0.6);burst(o.x,aimY(o),5);G.zaps=G.zaps||[];G.zaps.push({x1:tg.x,y1:aimY(tg),x2:o.x,y2:aimY(o),t:10});}}
     if(sw==='big')splash(tg.x,1,50,u.dmg*m*0.5);}
   else if(tg.team>0&&!u.dead&&!u.def.boss){if(aK()==='thorn')dmg(u,u.dmg*m*0.3);
-    if(tg.type==='bubble'){const bs=unitSkin(tg);if(bs==='spike'&&!u.dead)dmg(u,u.dmg*m*0.4);else if(bs==='frost')u.slow=120;}}}
+    if(tg.type==='bubble'){const bs=unitSkin(tg);if(bs==='spike'&&!u.dead)dmg(u,u.dmg*m*0.4);else if(bs==='frost')u.slow=120;else if(bs==='glacier')freeze(u);}}}
 function attack(u,tg,m){m=m||1;
   if(u.def.proj){G.proj.push({kind:u.def.proj,team:u.team,x:u.x+u.team*u.def.w/2,y:u.y-u.def.h*0.7,tg,dmg:u.dmg*m,splash:u.def.splash||0,sp:u.def.proj==='ball'||u.def.proj==='doodle'?5:7,d0:0,prog:0,life:1,id:u.id,src:u,skinCol:(()=>{const it=skinItem(u);return it&&it.col?it.col:null;})()});
     if(u.type==='titan')u.slamX=tg.x;
@@ -486,7 +503,8 @@ function updateUnit(u){if(u.dead)return;if(u.type==='miner'){updateMiner(u);retu
   if(u.burn>0){u.burn--;if(u.burn%30===0){dmg(u,Math.max(2,u.max*0.012));burst(u.x,u.y-u.def.h,2,'#e8643a');if(u.dead)return;}}
   if(u.type==='bubble'&&u.team>0&&G.time%30===0&&unitSkin(u)==='heal')for(const o of G.units)if(o.team>0&&!o.dead&&o!==u&&Math.abs(o.x-u.x)<150&&o.hp<o.max)o.hp=Math.min(o.max,o.hp+o.max*0.03);
   if(u.team>0&&aK()==='heal'&&G.time%30===0&&u.hp<u.max)u.hp=Math.min(u.max,u.hp+u.max*0.02);
-  if(u.slow>0){u.slow--;if(G.time%5<2)return;}
+  if(u.ice>0){if(--u.iceT<=0)shatter(u,false);return;}if(u.iceImm>0)u.iceImm--;
+  if(u.slow>0){u.slow--;if(G.time%5>1)return;}
   const [tg,gap]=findTarget(u);
   if(u.def.summon&&--u.spawnT<=0){u.spawnT=260;const sk=u.def.summon;for(let i=0;i<2;i++){const b=makeUnit(-1,sk,ENEMIES[sk],u.x-u.def.w/2-10-i*30,G.s.mul);G.units.push(b);}burst(u.x,u.y-40,10);}
   if(u===G.ctl){controlHero(u,tg,gap);return;}
@@ -920,7 +938,10 @@ function drawZombie(x,y,f,sc,col,walk,atk,kind){ctx.save();ctx.translate(x,y);ct
     ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(lean-6,-46);ctx.lineTo(lean-6,-52);ctx.lineTo(lean-2,-48);ctx.lineTo(lean+3,-54);ctx.lineTo(lean+8,-48);ctx.lineTo(lean+12,-52);ctx.lineTo(lean+12,-46);ctx.closePath();ctx.fill();ctx.stroke();}
   ctx.restore();}
 /* burning bugs wear flames, frozen/slowed bugs wear ice */
-function drawStatus(u){if(u.dead||(!(u.burn>0)&&!(u.slow>0)))return;const w=Math.max(20,u.def.w),h=Math.max(30,u.def.h),cy=aimY(u),t=G.time;ctx.save();
+function drawStatus(u){if(u.dead||(!(u.burn>0)&&!(u.slow>0)&&!(u.ice>0)))return;const w=Math.max(20,u.def.w),h=Math.max(30,u.def.h),cy=aimY(u),t=G.time;ctx.save();
+  if(u.ice>0){const fr=Math.max(0,u.ice/u.iceMax),x0=u.x-w/2-6,y0=cy-h/2-6,ww=w+12,hh=h+12;ctx.globalAlpha=0.5;ctx.fillStyle='#7fc4ff';ctx.beginPath();ctx.moveTo(x0+6,y0);ctx.lineTo(x0+ww-4,y0+3);ctx.lineTo(x0+ww,y0+hh-5);ctx.lineTo(x0+ww-7,y0+hh);ctx.lineTo(x0+3,y0+hh-3);ctx.lineTo(x0,y0+6);ctx.closePath();ctx.fill();
+    ctx.globalAlpha=1;ctx.strokeStyle='#e9f7ff';ctx.lineWidth=2.6;ctx.stroke();ctx.strokeStyle='#2b6cb0';ctx.lineWidth=1.8;
+    const cr=Math.min(6,Math.ceil((1-fr)*7));for(let i=0;i<cr;i++){const cx=x0+ww*(0.15+0.7*((i*37%10)/10)),cy2=y0+hh*0.15;ctx.beginPath();ctx.moveTo(cx,cy2);ctx.lineTo(cx+(i%2?6:-6),cy2+hh*0.35);ctx.lineTo(cx+(i%2?-4:5),cy2+hh*0.7);ctx.stroke();}}
   if(u.slow>0){const a=Math.min(1,u.slow/40);ctx.globalAlpha=0.38*a;ctx.fillStyle='#8fd3f4';ctx.beginPath();ctx.ellipse(u.x,cy,w/2+4,h/2+4,0,0,7);ctx.fill();
     ctx.globalAlpha=0.9*a;ctx.strokeStyle='#e9f7ff';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(u.x,cy,w/2+4,h/2+4,0,0,7);ctx.stroke();
     ctx.fillStyle='#bfe8fb';ctx.strokeStyle='#5aa9d6';ctx.lineWidth=1.4;
