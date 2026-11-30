@@ -728,7 +728,7 @@ function showArmory(back){armReturn=back;renderArmory();$('armMsg').innerHTML='&
 
 
 /* ---------- bigger battlefield: the view is zoomed in; hold the two arrows at the sides to look left or right ---------- */
-const CAMZ=1.25;
+const CAMZ=1.5;
 function camOn(){const ok=!!(G&&G.mode!=='vs'&&!G.net&&state!=='title');if(ok&&G.camX===undefined){G.camX=W/2;G.camT=W/2;G.camDir=0;}return ok;}
 function camMin(){return W/(2*CAMZ);}function camMax(){return W-W/(2*CAMZ);}
 function camWX(x){return camOn()?(x-W/2)/CAMZ+G.camX:x;}
