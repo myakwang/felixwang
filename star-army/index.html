@@ -1167,6 +1167,8 @@ function drawCard(i,sl){const k=sl.k,x=sl.x,y=CARD_Y,CW=sl.w,p2=sl.team<0,pr=G.p
 function starBox(x,y,w,val,sub,red){seed(x|0);ctx.fillStyle='rgba(248,246,240,.92)';ctx.fillRect(x,y,w,44);ctx.strokeStyle=red?RED:INK;ctx.lineWidth=2;srect(x,y,w,44,1);
   starPath(x+24,y+22,15);ctx.fillStyle=red?RED:'#1d1d1d';ctx.fill();text(String(Math.floor(val)),x+48,y+16,22,INK,'left');text(sub,x+48,y+35,11,'rgba(0,0,0,.6)','left',false);}
 function drawHUD(){seed(3);
+  if(camOn()){const hb=(bb,label,x,y)=>{const bw=150;seed(bb.id+5);ctx.fillStyle='#fff';ctx.fillRect(x,y,bw,14);hatch(x,y,bw*Math.max(0,bb.hp)/bb.max,14,4,bb.team>0?'#333':RED,2);ctx.strokeStyle=INK;ctx.lineWidth=2;srect(x,y,bw,14,0.8);text(label+'  '+Math.ceil(Math.max(0,bb.hp))+' / '+bb.max,x+bw/2,y+28,11,INK,'center',true);};
+    hb(G.pbase,'STAR TOWER',10,66);if(G.mode!=='night')hb(G.ebase,G.ebase.kind==='grave'?'GRAVEYARD':'THE CRACK',W-160,66);}
   if(G.mode==='vs'){starBox(10,8,200,G.stars,'Player 1 · Star Army');starBox(W-210,46,200,G.stars2,G.vsCpu?'Computer · Bug Army':'Player 2 · Bug Army',true);}
   else starBox(10,8,250,G.stars,'Miners '+miners()+'/'+MAX_MINERS+'   ◆ '+save.gems+' gems');
   text(G.s.name,W/2,20,15,'rgba(0,0,0,.6)');
@@ -1196,7 +1198,7 @@ function draw(){const sc=cv.width/W;ctx.setTransform(sc,0,0,cv.height/H,0,0);ctx
   seed(78);ctx.strokeStyle=INK;ctx.lineWidth=2.4;sline(0,GROUND,W/2,GROUND,1.5);sline(W/2,GROUND,W,GROUND,1.5);
   if(G.mode==='story'&&STAGE_TINTS[stageIdx]){ctx.fillStyle=STAGE_TINTS[stageIdx];ctx.fillRect(0,0,W,GROUND+30);}
   if(G.mode==='night')drawNight();else if(G.mode==='zombie'&&G.theme!==GRAVE_THEME){ctx.fillStyle='rgba(40,30,70,.22)';ctx.fillRect(0,0,W,GROUND+30);}
-  drawTower(G.pbase);if(G.ebase.kind==='grave')drawGrave(G.ebase);else drawCrack(G.ebase);for(const o of G.ores)drawOre(o);for(const c of G.cannons)drawWallCannon(c);hpBar(G.pbase,'STAR TOWER');if(G.mode!=='night')hpBar(G.ebase,G.ebase.kind==='grave'?'GRAVEYARD':'THE CRACK');
+  drawTower(G.pbase);if(G.ebase.kind==='grave')drawGrave(G.ebase);else drawCrack(G.ebase);for(const o of G.ores)drawOre(o);for(const c of G.cannons)drawWallCannon(c);if(!camOn()){hpBar(G.pbase,'STAR TOWER');if(G.mode!=='night')hpBar(G.ebase,G.ebase.kind==='grave'?'GRAVEYARD':'THE CRACK');}
   const list=G.units.slice().sort((a,b)=>a.y-b.y);for(const u of list){drawUnit(u);drawStatus(u);}armorCol=bladeCol=bowCol=penCol=pickCol=bubCol=null;bubSkin='plain';partyHat=-1;   // clear the skin colors so the cards and other drawings do not borrow the last soldier's armor (that made them flicker)
   for(const p of G.proj){seed(9);ctx.strokeStyle=INK;ctx.lineWidth=2;
     if(p.kind==='arrow'){const a=p.ang||0,c=Math.cos(a),n=Math.sin(a);ctx.lineWidth=2;sline(p.x-c*11,p.y-n*11,p.x+c*9,p.y+n*9,0.2);ctx.beginPath();ctx.moveTo(p.x+c*13,p.y+n*13);ctx.lineTo(p.x+c*7-n*3.5,p.y+n*7+c*3.5);ctx.lineTo(p.x+c*7+n*3.5,p.y+n*7-c*3.5);ctx.closePath();ctx.fillStyle=p.skinCol||INK;ctx.fill();
