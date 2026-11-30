@@ -346,7 +346,7 @@ const UNLOCK_AT={miner:0,sword:0,mine:0,bolt:1,thrower:1,bubble:2,wallcannon:3,t
 const CARD_NAMES={miner:'Miner',sword:'Swordy',thrower:'Archer',bubble:'Bubble Guard',wallcannon:'Wall Cannon',titan:'Giant',bolt:'Lightning',mine:'Star Mine'};
 function beaten(){return save.unlocked-1;}
 function lockedStory(k){return beaten()<(UNLOCK_AT[k]||0);}
-function locked(k){if(G&&(G.mode!=='story'||G.test))return false;return lockedStory(k);}
+function locked(k){if(G&&G.mode!=='story')return false;return lockedStory(k);}
 const BOLT_LV=[null,{n:1,d:30},{n:2,d:45},{n:3,d:65},{n:5,d:80},{n:99,d:100}];
 const UPGRADES=[
   {k:'bolt',ic:'ϟ',name:'Lightning',max:5,cost:[0,0,2,3,4,6],need:'bolt',
@@ -592,8 +592,7 @@ function updateProj(){for(const p of G.proj){if(p.tg.dead){p.life=0;continue;}
   G.proj=G.proj.filter(p=>p.life>0);}
 function pickMix(mix){let tot=0;for(const k in mix)tot+=mix[k];let r=Math.random()*tot;for(const k in mix){r-=mix[k];if(r<=0)return k;}return 'bug';}
 function defendFull(){return 60*(G.mode==='story'?80-Math.min(30,stageIdx*3):50);}   // seconds of hiding on Defend until the bugs are at full courage (longer on the first stages)
-function spawner(){const s=G.s;if(s.lab){if(G.test){if(!G.units.some(u=>u.team<0&&!u.dead)){if(++G.testWait>50){G.testWait=0;spawnEnemy('bug',0);spawnEnemy('beetle',70);}}else G.testWait=0;
-      if(G.testKind==='bolt'&&G.time%240===120&&G.units.some(u=>u.team<0&&!u.dead)){boltCd2OK=0;lightning();}}return;}
+function spawner(){const s=G.s;
   /* Defend is safe, so the longer you only defend, the braver the bugs get (more, faster, tougher). Attacking cools them down. */
   if(G.cmd==='defend')G.defendT=(G.defendT||0)+1;else G.defendT=Math.max(0,(G.defendT||0)-4);
   const hp=hidePower();
@@ -612,11 +611,7 @@ function floater(x,y,txt){G.floats.push({x,y,txt,life:55});}
 
 function endBattle(won){if(G.ending)return;G.ending={won,t:0};if(!G.net)jingle(won);sfx(won?'win':'hurt');
   if(G.mode==='night'&&won){for(const u of G.units)if(u.team<0&&!u.dead){u.dead=true;burst(u.x,u.y-20,10);}G.bannerText='☀ The sun is up! ☀';G.banner=130;}}
-function update(){G.time++;if(G.test){G.stars=cap();for(const k in G.cards)G.cards[k]=0;G.boltCd=0;
-  /* the test camera follows the fight so you see both sides; tap the left or right edge to look around */
-  if(G.camHold>0){G.camHold--;}else{const my=G.units.filter(u=>u.team>0&&!u.dead),bg=G.units.filter(u=>u.team<0&&!u.dead);
-    const hx=my.length?my.reduce((a,u)=>a+u.x,0)/my.length:300,bx=bg.length?Math.min(...bg.map(u=>u.x)):hx+200;G.camT=(hx+bx)/2;}
-  G.camT=Math.max(300,Math.min(660,G.camT===undefined?450:G.camT));G.camX=(G.camX===undefined?450:G.camX)+(G.camT-(G.camX===undefined?450:G.camX))*0.07;}
+function update(){G.time++;camStep();
   for(const q of G.parts){q.x+=q.vx;q.y+=q.vy;q.vy+=(q.g===undefined?0.15:q.g);q.life--;if(!q.rest)q.a+=0.2;
     if(q.land&&!q.rest&&q.vy>0&&q.y>=q.fy){if(q.vy>3&&!q.bounced){q.y=q.fy;q.vy*=-0.35;q.vx*=0.6;q.bounced=true;}else{q.y=q.fy;q.rest=true;q.vx=0;q.vy=0;q.g=0;}}}G.parts=G.parts.filter(q=>q.life>0);
   for(const f of G.floats){f.y-=0.7;f.life--;}G.floats=G.floats.filter(f=>f.life>0);
@@ -731,26 +726,22 @@ if(!PREVIEW){for(const id of ['modeArm','selArm'])$(id).style.display='none';}
 let armReturn=null;
 function showArmory(back){armReturn=back;renderArmory();$('armMsg').innerHTML='&nbsp;';hideAll();$('armOv').classList.add('on');}
 
-/* ---------- Armory TEST: try any armor or skin in a practice arena (nothing is spent or saved) ---------- */
-const TEST_STAGE={n:0,name:'Test Arena',short:'Test',lab:true,baseHp:1e9,int:1e9,mix:{bug:1},beetle:[1e9,1e9],start:999,mul:1,pmul:1,bmul:1,boss:null,towerHp:1e7};
-let testBackup=null,boltCd2OK=0;
-const TEST_ARMY={armor:['sword'],sword:['sword'],bow:['thrower'],giant:['titan'],miner:['miner','sword'],cannon:['wallcannon','sword'],bubble:['bubble','sword'],bolt:['sword']};
-function armoryTest(kind,it){unlockAudio();testBackup={armor:save.armor,sword:save.sword,skin:Object.assign({},save.skin)};
-  if(kind==='armor')save.armor=it.k;else if(kind==='sword')save.sword=it.k;else save.skin[kind]=it.k;
-  hideAll();stageIdx=0;finishMode.paid=false;startBattle(TEST_STAGE,'story','story');G.test=it.name;G.units=G.units.filter(u=>u.team>0);state='play';G.bannerText='Testing: '+it.name;G.banner=150;
-  for(const k of TEST_ARMY[kind]||['sword'])deploy(k);
-  spawnEnemy('bug',0);spawnEnemy('beetle',70);G.testKind=kind;testBar(it.name,kind);}
-function testBar(name,kind){if(G)G.testWait=0;let el=document.getElementById('testBar');if(!el){el=document.createElement('div');el.id='testBar';el.style.cssText='position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:9;background:rgba(251,248,238,.96);border:3px solid #222;border-radius:10px;padding:4px 6px;font:12px sans-serif;color:#222;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:92vw';document.body.appendChild(el);}
-  el.style.display='flex';el.innerHTML='<b style="align-self:center">🧪 '+name+'</b>';
-  const add=(t,f,st)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText='font:bold 13px sans-serif;border:2px solid #222;border-radius:7px;background:#fff;padding:4px 8px;'+(st||'');b.onclick=e=>{e.stopPropagation();f();};el.appendChild(b);};
-  add('🔁 Again',()=>{if(G&&G.test){for(const u of G.units)if(u.team<0&&!u.dead){u.dead=true;burst(u.x,u.y-20,6);}}});
-  add('🐛 Bugs ×5',()=>{if(G&&G.test)for(let i=0;i<5;i++)spawnEnemy('bug',i*30);});
-  add('🪲 Beetle',()=>{if(G&&G.test)spawnEnemy('beetle',0);});
-  add('👑 Boss',()=>{if(G&&G.test){const u=spawnEnemy('golem',0);if(!bossAlive())G.boss=u;}});
-  add('🧹 Clear',()=>{if(G&&G.test)for(const u of G.units)if(u.team<0&&!u.dead){u.dead=true;burst(u.x,u.y-20,10);}});
-  add('✔ Done',endTest,'border-color:#c0392b');}
-function endTest(){if(!testBackup)return;save.armor=testBackup.armor;save.sword=testBackup.sword;save.skin=testBackup.skin;testBackup=null;
-  const el=document.getElementById('testBar');if(el)el.style.display='none';G=null;state='title';hideAll();showArmory(()=>{state='title';$('title').classList.add('on');});}
+
+/* ---------- bigger battlefield: the view is zoomed in; hold the two arrows at the sides to look left or right ---------- */
+const CAMZ=1.25;
+function camOn(){const ok=!!(G&&G.mode!=='vs'&&!G.net&&state!=='title');if(ok&&G.camX===undefined){G.camX=W/2;G.camT=W/2;G.camDir=0;}return ok;}
+function camMin(){return W/(2*CAMZ);}function camMax(){return W-W/(2*CAMZ);}
+function camWX(x){return camOn()?(x-W/2)/CAMZ+G.camX:x;}
+function camWY(y){return camOn()?(y-GROUND)/CAMZ+GROUND:y;}
+function camStep(){if(!G||G.mode==='vs')return;if(G.camX===undefined){G.camX=W/2;G.camT=W/2;G.camDir=0;}
+  if(G.camDir){G.camHeld=(G.camHeld||0)+1;if(G.camHeld>8)G.camT+=G.camDir*9;}
+  else if(G.ctl&&!G.ctl.dead&&!G.camFree)G.camT=G.ctl.x;   // while you control a soldier the view follows him
+  G.camT=Math.max(camMin(),Math.min(camMax(),G.camT));G.camX+=(G.camT-G.camX)*0.14;}
+function camPress(e,x,y){if(!camOn()||y<150||y>CARD_Y-40)return false;const d=x<64?-1:x>W-64?1:0;if(!d)return false;
+  G.camDir=d;G.camHeld=0;G.camPtr=e.pointerId;G.camFree=true;G.camT=Math.max(camMin(),Math.min(camMax(),G.camT+d*130));return true;}
+function drawCamArrows(){if(!camOn())return;for(const d of [-1,1]){const x=d<0?30:W-30,y=262,off=d<0?G.camT<=camMin()+1:G.camT>=camMax()-1;
+  ctx.save();ctx.globalAlpha=off?0.18:0.62;ctx.fillStyle='#fff';ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,24,0,7);ctx.fill();ctx.stroke();
+  ctx.fillStyle=INK;ctx.beginPath();ctx.moveTo(x+d*9,y);ctx.lineTo(x-d*7,y-13);ctx.lineTo(x-d*7,y+13);ctx.closePath();ctx.fill();ctx.restore();}}
 function renderArmory(){$('coinCount').textContent=save.coins||0;
   const fill=(listId,items,own,get,set,kind)=>{const list=$(listId);list.innerHTML='';
     items.forEach(it=>{const has=!!own[it.k],on=get()===it.k;const row=document.createElement('div');row.className='up';
@@ -760,7 +751,7 @@ function renderArmory(){$('coinCount').textContent=save.coins||0;
         if(!has){if((save.coins||0)<it.cost){$('armMsg').textContent='You need '+(it.cost-(save.coins||0))+' more 🪙 coins. Win more games!';return;}
           save.coins-=it.cost;own[it.k]=1;}
         set(it.k);persist();sfx('buy');renderArmory();$('armMsg').textContent=it.name+' is on!';};
-      const tb=document.createElement('button');tb.textContent='🧪 Test';tb.onclick=()=>armoryTest(kind,it);const col=document.createElement('div');col.style.cssText='display:flex;flex-direction:column;gap:5px';col.appendChild(b);col.appendChild(tb);row.appendChild(col);list.appendChild(row);});};
+      row.appendChild(b);list.appendChild(row);});};
   fill('armList',ARMORS,save.ownA,()=>save.armor,v=>{save.armor=v;},'armor');
   fill('swList',SWORDS,save.ownS,()=>save.sword,v=>{save.sword=v;},'sword');
   fill('bowList',BOWS,save.own2.bow,()=>save.skin.bow,v=>{save.skin.bow=v;},'bow');
@@ -823,15 +814,16 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();if(state!
   const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
   if(PREVIEW&&G.mode!=='vs'&&Math.hypot(MODE_BTN.x-x,MODE_BTN.y-y)<MODE_BTN.r+8){ctlMode=ctlMode==='keys'?'mouse':'keys';try{localStorage.setItem('starArmyCtlMode',ctlMode);}catch(e){}ctlIn.l=ctlIn.r=false;for(const k in ctlPtr)delete ctlPtr[k];if(G.ctl)G.ctl.goX=null;G.bannerText=ctlMode==='mouse'?'MOUSE: click to walk':'KEYS: use ◀ ▶ or Z / X';G.banner=110;sfx('buy');return;}
   if(G.ctl&&!G.ctl.dead){for(const b of ctlBtns())if(Math.hypot(b.x-x,b.y-y)<b.r+6){if(b.k==='atk')ctlAtk=8;else if(b.k==='off')releaseControl();else{ctlPtr[e.pointerId]=b.k;syncCtl();}return;}}
-  for(const c of G.cannons)if(Math.hypot(c.x-x,c.y-y)<36){clickCannon(c);return;}
+  if(camPress(e,x,y))return;
+  const wx=camWX(x),wy=camWY(y);
+  for(const c of G.cannons)if(Math.hypot(c.x-wx,c.y-wy)<36){clickCannon(c);return;}
   for(const b of G.cmdBtns)if(x>=b.x-4&&x<=b.x+b.w+4&&y>=b.y-6&&y<=b.y+b.h+6){setCmd(b.k,b.team);return;}
-  if(G.test){if(x<W*0.2){G.camT=(G.camT||450)-240;G.camHold=360;}else if(x>W*0.8){G.camT=(G.camT||450)+240;G.camHold=360;}return;}
   if(y>=CARD_Y-6&&y<=CARD_Y+CARD_H+6){for(const sl of G.tray)if(x>=sl.x-3&&x<=sl.x+sl.w+3){useSlot(sl);return;}return;}
-  const h=heroAt(x,y);if(h&&h!==G.ctl){takeControl(h);return;}
-  if(y>110&&y<CARD_Y-10&&ctlMode==='mouse'&&G.ctl&&!G.ctl.dead&&state==='play'){ctlGo(x,y);}});
+  const h=heroAt(wx,wy);if(h&&h!==G.ctl){takeControl(h);return;}
+  if(y>110&&y<CARD_Y-10&&ctlMode==='mouse'&&G.ctl&&!G.ctl.dead&&state==='play'){ctlGo(wx,wy);}});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 function syncCtl(){ctlIn.l=Object.values(ctlPtr).includes('l');ctlIn.r=Object.values(ctlPtr).includes('r');}
-['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,e=>{if(e.pointerId in ctlPtr){delete ctlPtr[e.pointerId];syncCtl();}}));
+['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,e=>{if(G&&G.camPtr===e.pointerId){G.camDir=0;G.camPtr=null;}if(e.pointerId in ctlPtr){delete ctlPtr[e.pointerId];syncCtl();}}));
 cv.addEventListener('pointermove',e=>{if(!(e.pointerId in ctlPtr))return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;ctlPtr[e.pointerId]=x<214?'l':'r';syncCtl();});
 function useSlot(sl){if(sl.team<0)deploy2(sl.k);else useCard(sl.k);}
 function useCard(k){if(k==='wallcannon')buyCannon();else if(k==='bolt')lightning();else if(k==='mine')upgradeMine();else deploy(k);}
@@ -844,7 +836,7 @@ addEventListener('keydown',e=>{if(state==='title'&&e.code==='Enter'){$('playBtn'
     if(e.code.startsWith('Arrow'))e.preventDefault();}
   if(e.code==='KeyA')setCmd('attack',1);if(e.code==='KeyD')setCmd('defend',1);
   if(G&&G.mode==='vs'){if(e.code==='ArrowLeft')setCmd('attack',-1);if(e.code==='ArrowRight')setCmd('defend',-1);}
-  const n=parseInt(e.key,10);if(G&&state==='play'&&n>=0&&n<=9){const i=n===0?9:n-1;if(G.tray[i]&&!G.test)useSlot(G.tray[i]);}});
+  const n=parseInt(e.key,10);if(G&&state==='play'&&n>=0&&n<=9){const i=n===0?9:n-1;if(G.tray[i])useSlot(G.tray[i]);}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 addEventListener('keyup',e=>{if(e.code==='KeyZ'||e.code==='ArrowLeft')ctlIn.kl=false;if(e.code==='KeyX'||e.code==='ArrowRight')ctlIn.kr=false;});
 
@@ -1198,13 +1190,13 @@ function drawModeBtn(){if(!PREVIEW||G.mode==='vs')return;{const b=MODE_BTN;ctx.s
 function draw(){const sc=cv.width/W;ctx.setTransform(sc,0,0,cv.height/H,0,0);ctx.lineCap='round';ctx.lineJoin='round';
   ctx.fillStyle=PAPER;ctx.fillRect(0,0,W,H);
   if(!G)return;
-  if(G.test){ctx.save();const Z=1.7;if(G.camX===undefined)G.camX=450;ctx.translate(W/2,420);ctx.scale(Z,Z);ctx.translate(-G.camX,-GROUND);ctx.drawImage(getBG(),0,0,W,H);}
+  if(camOn()){ctx.save();ctx.translate(W/2,GROUND);ctx.scale(CAMZ,CAMZ);ctx.translate(-G.camX,-GROUND);ctx.drawImage(getBG(),0,0,W,H);}
   else{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(getBG(),0,0);ctx.restore();}
   hatch(0,GROUND,W,10,4,'rgba(0,0,0,.6)',1.5);hatch(0,GROUND+10,W,CARD_Y-GROUND-18,10,'rgba(0,0,0,.08)',1);
   seed(78);ctx.strokeStyle=INK;ctx.lineWidth=2.4;sline(0,GROUND,W/2,GROUND,1.5);sline(W/2,GROUND,W,GROUND,1.5);
   if(G.mode==='story'&&STAGE_TINTS[stageIdx]){ctx.fillStyle=STAGE_TINTS[stageIdx];ctx.fillRect(0,0,W,GROUND+30);}
   if(G.mode==='night')drawNight();else if(G.mode==='zombie'&&G.theme!==GRAVE_THEME){ctx.fillStyle='rgba(40,30,70,.22)';ctx.fillRect(0,0,W,GROUND+30);}
-  drawTower(G.pbase);if(G.ebase.kind==='grave')drawGrave(G.ebase);else drawCrack(G.ebase);for(const o of G.ores)drawOre(o);for(const c of G.cannons)drawWallCannon(c);if(!G.test)hpBar(G.pbase,'STAR TOWER');if(G.mode!=='night'&&!G.test)hpBar(G.ebase,G.ebase.kind==='grave'?'GRAVEYARD':'THE CRACK');
+  drawTower(G.pbase);if(G.ebase.kind==='grave')drawGrave(G.ebase);else drawCrack(G.ebase);for(const o of G.ores)drawOre(o);for(const c of G.cannons)drawWallCannon(c);hpBar(G.pbase,'STAR TOWER');if(G.mode!=='night')hpBar(G.ebase,G.ebase.kind==='grave'?'GRAVEYARD':'THE CRACK');
   const list=G.units.slice().sort((a,b)=>a.y-b.y);for(const u of list){drawUnit(u);drawStatus(u);}armorCol=bladeCol=bowCol=penCol=pickCol=bubCol=null;bubSkin='plain';partyHat=-1;   // clear the skin colors so the cards and other drawings do not borrow the last soldier's armor (that made them flicker)
   for(const p of G.proj){seed(9);ctx.strokeStyle=INK;ctx.lineWidth=2;
     if(p.kind==='arrow'){const a=p.ang||0,c=Math.cos(a),n=Math.sin(a);ctx.lineWidth=2;sline(p.x-c*11,p.y-n*11,p.x+c*9,p.y+n*9,0.2);ctx.beginPath();ctx.moveTo(p.x+c*13,p.y+n*13);ctx.lineTo(p.x+c*7-n*3.5,p.y+n*7+c*3.5);ctx.lineTo(p.x+c*7+n*3.5,p.y+n*7-c*3.5);ctx.closePath();ctx.fillStyle=p.skinCol||INK;ctx.fill();
@@ -1239,11 +1231,11 @@ function draw(){const sc=cv.width/W;ctx.setTransform(sc,0,0,cv.height/H,0,0);ctx
       continue;}ctx.strokeStyle=q.col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+Math.cos(q.a)*q.len,q.y+Math.sin(q.a)*q.len);ctx.stroke();}
   ctx.globalAlpha=1;for(const f of G.floats){ctx.globalAlpha=Math.min(1,f.life/25);text(f.txt,f.x,f.y,15,INK);}ctx.globalAlpha=1;
   if(G.flash>0){ctx.fillStyle='rgba(255,255,255,'+(G.flash/20)+')';ctx.fillRect(0,0,W,H);}
-  if(!G.test){drawControls();drawModeBtn();G.tray.forEach((sl,i)=>drawCard(i,sl));}
+  if(camOn())ctx.restore();
+  drawControls();drawModeBtn();
+  G.tray.forEach((sl,i)=>drawCard(i,sl));
   if(G.mode==='vs'&&!G.net){seed(61);ctx.strokeStyle=INK;ctx.lineWidth=2;sline(482,CARD_Y-4,482,H-4,1);}
-  if(!G.test)drawHUD();
-  else{ctx.restore();ctx.globalAlpha=1;ctx.strokeStyle=INK;ctx.lineWidth=7;ctx.strokeRect(3,3,W-6,H-6);
-    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.moveTo(14,H/2);ctx.lineTo(30,H/2-14);ctx.lineTo(30,H/2+14);ctx.fill();ctx.beginPath();ctx.moveTo(W-14,H/2);ctx.lineTo(W-30,H/2-14);ctx.lineTo(W-30,H/2+14);ctx.fill();}}
+  drawHUD();drawCamArrows();}
 
 /* ---------- stage backgrounds ---------- */
 const L_=INK;
