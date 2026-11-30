@@ -190,15 +190,15 @@ const ENEMIES={
   runner: {name:'Runner Zombie',hp:28,dmg:6, range:12, rate:35,speed:1.4, w:20,h:42,reward:5},
   spitter:{name:'Spitter',    hp:38,  dmg:7, range:140,rate:75,speed:0.5, w:22,h:46,reward:8,proj:'goo'},
   brute:  {name:'Brute Zombie',hp:240,dmg:18,range:18, rate:60,speed:0.35,w:44,h:70,reward:30},
-  giant:  {name:'Giant Zombie',hp:1500,dmg:30,range:24,rate:70,speed:0.25,w:84,h:124,reward:200,splash:40,boss:true},
-  spider: {name:'Mega Spider',summon:'bug',hp:2600,dmg:30,range:20,rate:60,speed:0.34,w:120,h:62,reward:300,splash:40,boss:true},
-  bugemperor:{name:'Bug Emperor',summon:'bug',hp:6500,dmg:48,range:30,rate:75,speed:0.24,w:150,h:96,reward:800,splash:60,boss:true},
-  crackking:{name:'Crack King',summon:'err',hp:3400,dmg:42,range:24,rate:70,speed:0.24,w:104,h:118,reward:500,splash:50,boss:true},
-  zking:  {name:'Zombie King',hp:4500,dmg:34,range:24,rate:70,speed:0.22,w:90,h:134,reward:300,splash:45,boss:true,summon:'zombie'},
-  king:   {name:'Glitch King',hp:1000,dmg:20,range:24, rate:70,speed:0.3, w:92,h:96,reward:200,splash:40,boss:true},
-  megabeetle:{name:'Mega Beetle',hp:2200,dmg:32,range:22,rate:75,speed:0.33,w:124,h:66,reward:220,splash:45,boss:true},
-  queen:  {name:'Bug Queen',  summon:'bug',hp:2000,dmg:24,range:20, rate:65,speed:0.3, w:96,h:84,reward:250,splash:30,boss:true},
-  golem:  {name:'Crack Golem',hp:2800,dmg:38,range:24, rate:80,speed:0.26,w:110,h:132,reward:400,splash:55,boss:true},
+  giant:  {name:'Giant Zombie',hp:4500,dmg:45,range:24,rate:70,speed:0.25,w:84,h:124,reward:200,splash:40,boss:true},
+  spider: {name:'Mega Spider',summon:'bug',hp:7800,dmg:45,range:20,rate:60,speed:0.34,w:120,h:62,reward:300,splash:40,boss:true},
+  bugemperor:{name:'Bug Emperor',summon:'bug',hp:19500,dmg:72,range:30,rate:75,speed:0.24,w:150,h:96,reward:800,splash:60,boss:true},
+  crackking:{name:'Crack King',summon:'err',hp:10200,dmg:63,range:24,rate:70,speed:0.24,w:104,h:118,reward:500,splash:50,boss:true},
+  zking:  {name:'Zombie King',hp:13500,dmg:51,range:24,rate:70,speed:0.22,w:90,h:134,reward:300,splash:45,boss:true,summon:'zombie'},
+  king:   {name:'Glitch King',hp:3000,dmg:30,range:24, rate:70,speed:0.3, w:92,h:96,reward:200,splash:40,boss:true},
+  megabeetle:{name:'Mega Beetle',hp:6600,dmg:48,range:22,rate:75,speed:0.33,w:124,h:66,reward:220,splash:45,boss:true},
+  queen:  {name:'Bug Queen',  summon:'bug',hp:6000,dmg:36,range:20, rate:65,speed:0.3, w:96,h:84,reward:250,splash:30,boss:true},
+  golem:  {name:'Crack Golem',hp:8400,dmg:57,range:24, rate:80,speed:0.26,w:110,h:132,reward:400,splash:55,boss:true},
 };
 const BOSSES=['king','megabeetle','queen','golem','spider','crackking','golem','queen','megabeetle','bugemperor'];
 const STAGE_NAMES=['Sunny Park','The Playground','Deep Forest','Dusty Desert','BOSS: Glitch King','Beach Day','Snowy Hills','Big City','Farm Town','BOSS: Mega Beetle',
@@ -418,7 +418,7 @@ function upgradeMine(){if(state!=='play'||G.ending)return;G.press.mine=8;
   if(G.mine>=MAX_MINE){tip('Star Mine is maxed out!');return;}
   if(G.stars<mineCost()){tip('Need '+Math.ceil(mineCost()-G.stars)+' more stars');return;}
   G.stars-=mineCost();G.mine++;sfx('buy');floater(150,120,'Star Mine level '+(G.mine+1)+'!');}
-const SLOTS=[{x:127,y:228},{x:127,y:302},{x:127,y:366},{x:100,y:110}];
+const SLOTS=[{x:127,y:322},{x:127,y:370},{x:127,y:264},{x:127,y:206}];
 const CANNON_CLICK_CD=240;
 function cannonCost(){return 80+40*G.cannons.length;}
 function buyCannon(){if(state!=='play'||G.ending)return;G.press.wallcannon=8;
