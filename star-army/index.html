@@ -612,7 +612,11 @@ function floater(x,y,txt){G.floats.push({x,y,txt,life:55});}
 
 function endBattle(won){if(G.ending)return;G.ending={won,t:0};if(!G.net)jingle(won);sfx(won?'win':'hurt');
   if(G.mode==='night'&&won){for(const u of G.units)if(u.team<0&&!u.dead){u.dead=true;burst(u.x,u.y-20,10);}G.bannerText='☀ The sun is up! ☀';G.banner=130;}}
-function update(){G.time++;if(G.test){G.stars=cap();for(const k in G.cards)G.cards[k]=0;G.boltCd=0;}
+function update(){G.time++;if(G.test){G.stars=cap();for(const k in G.cards)G.cards[k]=0;G.boltCd=0;
+  /* the test camera follows the fight so you see both sides; tap the left or right edge to look around */
+  if(G.camHold>0){G.camHold--;}else{const my=G.units.filter(u=>u.team>0&&!u.dead),bg=G.units.filter(u=>u.team<0&&!u.dead);
+    const hx=my.length?my.reduce((a,u)=>a+u.x,0)/my.length:300,bx=bg.length?Math.min(...bg.map(u=>u.x)):hx+200;G.camT=(hx+bx)/2;}
+  G.camT=Math.max(300,Math.min(660,G.camT===undefined?450:G.camT));G.camX=(G.camX===undefined?450:G.camX)+(G.camT-(G.camX===undefined?450:G.camX))*0.07;}
   for(const q of G.parts){q.x+=q.vx;q.y+=q.vy;q.vy+=(q.g===undefined?0.15:q.g);q.life--;if(!q.rest)q.a+=0.2;
     if(q.land&&!q.rest&&q.vy>0&&q.y>=q.fy){if(q.vy>3&&!q.bounced){q.y=q.fy;q.vy*=-0.35;q.vx*=0.6;q.bounced=true;}else{q.y=q.fy;q.rest=true;q.vx=0;q.vy=0;q.g=0;}}}G.parts=G.parts.filter(q=>q.life>0);
   for(const f of G.floats){f.y-=0.7;f.life--;}G.floats=G.floats.filter(f=>f.life>0);
@@ -821,7 +825,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();if(state!
   if(G.ctl&&!G.ctl.dead){for(const b of ctlBtns())if(Math.hypot(b.x-x,b.y-y)<b.r+6){if(b.k==='atk')ctlAtk=8;else if(b.k==='off')releaseControl();else{ctlPtr[e.pointerId]=b.k;syncCtl();}return;}}
   for(const c of G.cannons)if(Math.hypot(c.x-x,c.y-y)<36){clickCannon(c);return;}
   for(const b of G.cmdBtns)if(x>=b.x-4&&x<=b.x+b.w+4&&y>=b.y-6&&y<=b.y+b.h+6){setCmd(b.k,b.team);return;}
-  if(G.test&&y>=CARD_Y-6){return;}
+  if(G.test){if(x<W*0.2){G.camT=(G.camT||450)-240;G.camHold=360;}else if(x>W*0.8){G.camT=(G.camT||450)+240;G.camHold=360;}return;}
   if(y>=CARD_Y-6&&y<=CARD_Y+CARD_H+6){for(const sl of G.tray)if(x>=sl.x-3&&x<=sl.x+sl.w+3){useSlot(sl);return;}return;}
   const h=heroAt(x,y);if(h&&h!==G.ctl){takeControl(h);return;}
   if(y>110&&y<CARD_Y-10&&ctlMode==='mouse'&&G.ctl&&!G.ctl.dead&&state==='play'){ctlGo(x,y);}});
@@ -1194,7 +1198,8 @@ function drawModeBtn(){if(!PREVIEW||G.mode==='vs')return;{const b=MODE_BTN;ctx.s
 function draw(){const sc=cv.width/W;ctx.setTransform(sc,0,0,cv.height/H,0,0);ctx.lineCap='round';ctx.lineJoin='round';
   ctx.fillStyle=PAPER;ctx.fillRect(0,0,W,H);
   if(!G)return;
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(getBG(),0,0);ctx.restore();
+  if(G.test){ctx.save();const Z=1.7;if(G.camX===undefined)G.camX=450;ctx.translate(W/2,420);ctx.scale(Z,Z);ctx.translate(-G.camX,-GROUND);ctx.drawImage(getBG(),0,0,W,H);}
+  else{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(getBG(),0,0);ctx.restore();}
   hatch(0,GROUND,W,10,4,'rgba(0,0,0,.6)',1.5);hatch(0,GROUND+10,W,CARD_Y-GROUND-18,10,'rgba(0,0,0,.08)',1);
   seed(78);ctx.strokeStyle=INK;ctx.lineWidth=2.4;sline(0,GROUND,W/2,GROUND,1.5);sline(W/2,GROUND,W,GROUND,1.5);
   if(G.mode==='story'&&STAGE_TINTS[stageIdx]){ctx.fillStyle=STAGE_TINTS[stageIdx];ctx.fillRect(0,0,W,GROUND+30);}
@@ -1236,7 +1241,9 @@ function draw(){const sc=cv.width/W;ctx.setTransform(sc,0,0,cv.height/H,0,0);ctx
   if(G.flash>0){ctx.fillStyle='rgba(255,255,255,'+(G.flash/20)+')';ctx.fillRect(0,0,W,H);}
   if(!G.test){drawControls();drawModeBtn();G.tray.forEach((sl,i)=>drawCard(i,sl));}
   if(G.mode==='vs'&&!G.net){seed(61);ctx.strokeStyle=INK;ctx.lineWidth=2;sline(482,CARD_Y-4,482,H-4,1);}
-  if(!G.test)drawHUD();}
+  if(!G.test)drawHUD();
+  else{ctx.restore();ctx.globalAlpha=1;ctx.strokeStyle=INK;ctx.lineWidth=7;ctx.strokeRect(3,3,W-6,H-6);
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.moveTo(14,H/2);ctx.lineTo(30,H/2-14);ctx.lineTo(30,H/2+14);ctx.fill();ctx.beginPath();ctx.moveTo(W-14,H/2);ctx.lineTo(W-30,H/2-14);ctx.lineTo(W-30,H/2+14);ctx.fill();}}
 
 /* ---------- stage backgrounds ---------- */
 const L_=INK;
