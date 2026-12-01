@@ -974,7 +974,7 @@ function drawOre(o){seed(o.id);if(o.flash>0)o.flash--;const x=o.x,y=GROUND+2,sh=
   hatch(x-r,y-r*1.05,r*2,r*1.05,6,'rgba(0,0,0,.12)',1);
   const sp=o.gold?[[-12,-18,8],[8,-24,7],[14,-8,6],[-2,-8,5]]:[[-8,-14,7],[8,-16,5]];for(const [dx,dy,rr] of sp){starPath(x+dx,y+dy,rr);ctx.fillStyle='#1d1d1d';ctx.fill();}
   if(o.gold){ctx.strokeStyle='rgba(0,0,0,.5)';ctx.lineWidth=1.4;const tw=(t*0.1+o.id)%6;if(tw<3){sline(x+r*0.5,y-r-4,x+r*0.5,y-r-12,0.3);sline(x+r*0.5-4,y-r-8,x+r*0.5+4,y-r-8,0.3);}}
-  ctx.restore();text(o.out?'EMPTY':(o.gold?'GOLD ORE ':'ORE ')+'+'+(o.val+save.up.miner)+'★',x,y+14,10,'rgba(0,0,0,.6)','center',true);}
+  ctx.restore();if(o.out)text('EMPTY',x,y+14,10,'rgba(0,0,0,.6)','center',true);}
 function drawMiner(u,col,f){const k=u.atk>0?1-u.atk/16:0,mining=u.st==='mining';
   const ang=mining?-2.2+Math.sin(k*Math.PI)*2.0:-1.3;drawStick(u.x,u.y,f,1,mining?0:u.walk,ang,22,col,false);
   const hx=u.x+f*10,hy=u.y-21,tx=hx+Math.cos(ang)*22*f,ty=hy+Math.sin(ang)*22;ctx.strokeStyle=col;ctx.lineWidth=3;
