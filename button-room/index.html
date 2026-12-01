@@ -317,16 +317,6 @@ const CH=[
   cleanups.push(()=>cancelAnimationFrame(raf));
   st.querySelector('.stopb').onpointerdown=()=>done(p>=zl&&p<=zl+zw);
   timer(7,()=>done(false));}},
-{name:'Quick Math',how:'Pick the right answer before time runs out.',run(st,done,hard){
-  let a,b,ans,q;const k=rnd(3);
-  if(k===0){a=15+rnd(70);b=12+rnd(60);ans=a+b;q=a+' + '+b;}
-  else if(k===1){a=40+rnd(60);b=11+rnd(28);ans=a-b;q=a+' − '+b;}
-  else{a=3+rnd(10);b=3+rnd(10);ans=a*b;q=a+' × '+b;}
-  const opts=[ans];while(opts.length<4){const w=ans+(rnd(2)?1:-1)*(1+rnd(k===2?a:6));if(w>=0&&opts.indexOf(w)<0)opts.push(w);}
-  shuffle(opts);
-  st.innerHTML='<div class="q">'+q+' = ?</div><div class="opts">'+opts.map(o=>'<button data-v="'+o+'">'+o+'</button>').join('')+'</div>';
-  st.querySelectorAll('button').forEach(bt=>bt.onclick=()=>done(+bt.dataset.v===ans));
-  timer(hard?5:7,()=>done(false));}},
 {name:'Copy Cat',how:'Watch the colors light up, then tap them in the same order.',run(st,done,hard){
   const cols=['#ff4d6d','#3a86ff','#ffd60a','#06d6a0'],fr=[330,440,550,660],n=hard?7:6,seq=[];for(let i=0;i<n;i++)seq.push(rnd(4));
   st.innerHTML='<div class="pads">'+cols.map((c,i)=>'<button data-i="'+i+'" style="background:'+c+'"></button>').join('')+'</div>';
