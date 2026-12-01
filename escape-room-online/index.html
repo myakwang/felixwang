@@ -422,8 +422,8 @@ if(!MODES_OK(S.mode)) S.mode='easy';
 function MODES_OK(m){ return m==='easy'||m==='medium'||m==='hard'; }
 const MODES={
  easy:{name:'Easy',timeK:0,pen:0,hint:0,fakeKeys:0,extra:0,dark:1,papers:1,bossK:1,desc:'Take your time. No clock in normal rooms. Hints are free.'},
- medium:{name:'Medium',timeK:1,pen:8,hint:20,fakeKeys:1,extra:1,dark:.88,papers:1,bossK:.85,desc:'A new version of every room at dusk. Things are hidden in new places. The door needs a key and a royal seal, which is locked behind a new puzzle. Clock on. Wrong answers cost 8 seconds. Hints cost 20.'},
- hard:{name:'Hard',timeK:.6,pen:15,hint:-1,fakeKeys:2,extra:2,dark:.62,papers:0,bossK:.65,desc:'A nightmare version of every room, dark and red. Hidden in new places. The door needs a key and two royal seals, each behind a harder puzzle. Fake keys and gems. Short clocks. No hints.'}
+ medium:{name:'Medium',timeK:1,pen:8,hint:20,fakeKeys:1,extra:1,dark:.88,papers:1,bossK:.85,desc:'A different game from Easy. Every room has a royal altar. Find three gems hidden under and behind things, put them on the altar and take the key. Fake gems and a fake key. Clock on. Wrong answers cost 8 seconds. Hints cost 20.'},
+ hard:{name:'Hard',timeK:.6,pen:15,hint:-1,fakeKeys:2,extra:2,dark:.62,papers:0,bossK:.65,desc:'A nightmare version. One gem is behind a puzzle lock, one is in a nailed box that needs a hammer, one is hidden, and the altar may be in a secret room. Fake keys and gems. Short clocks. No hints.'}
 };
 const MD=()=>MODES[S.mode];
 const TROPHY={
@@ -839,7 +839,7 @@ function tapProp(p){
 let moving=false;
 function enter(r){ if(moving) return; moving=true; AU.whoosh(); fade('#000',240,1,()=>{ enterNow(r); fade('#000',340,0); moving=false; }); }
 function enterNow(r){ room=r; buildRoom(); yaw=0; pitch=-.12; yawTo=null; walk=null; px=0; pz=r?3:0; closeSheet(); say(r?'A secret room. The doorway behind you leads back.':introText()); toast(r?'Secret room':'Back in the main room'); }
-function introText(){ const L=LV[S.lvl]; return F.plan.gates?MD().name+' mode: the key is hidden somewhere new, and the door needs the key AND '+F.plan.gates+' royal seal'+(F.plan.gates>1?'s':'')+'.':L.i; }
+function introText(){ const L=LV[S.lvl]; if(F.plan.intro) return F.plan.intro; return F.plan.gates?MD().name+' mode: the key is hidden somewhere new, and the door needs the key AND '+F.plan.gates+' royal seal'+(F.plan.gates>1?'s':'')+'.':L.i; }
 const sealN=()=>inv.filter(x=>x.startsWith('seal')).length;
 function doorTap(){ if(done) return; if(has('key')&&sealN()<F.plan.gates){ AU.thud(); sheet('The door',`<p>The key turns, but the door will not open. It also needs ${F.plan.gates} royal seal${F.plan.gates>1?'s':''}. You have ${sealN()}. Look for locked chests, safes and boxes with puzzles.</p>`); } else if(has('key')) win(); else if(has('dkey')){ AU.thud(); sheet('The door','<p>You try the rusty key. It does not fit. It is a fake!</p>'); } else { AU.thud(); sheet('The door','<p>Locked. You need the key.</p>'); } }
 
@@ -864,6 +864,7 @@ function genGate(i,hard,r){ const ri=a=>a[Math.floor(r()*a.length)], rn=(a,b)=>a
   const f=ri(FILL); return fillL(f[0],f[1]); }
 function planLevel(n){ const L=LV[n], cp=a=>(a||[]).map(d=>[d[0],d[1],d[2]?Object.assign({},d[2]):undefined]), P={main:cp(L.main),secret:cp(L.secret),gates:0};
   if(S.mode==='easy') return P;
+  if(!L.time) return planGems(n,S.mode==='hard');
   const hard=S.mode==='hard', r=rng((S.sd||1)+n*7919+(hard?104729:1299709));
   const BARE=['chest','safe','locker','crate','barrel','vase','plant'], HOLD=['rug','crate','barrel','vase','plant','chest','safe','locker','painting','shelf','mirror'];
   const free=d=>d[2]&&d[2].has&&!(d[2].lock||d[2].needs||d[2].clue||d[2].secret||d[2].ask||d[2].trap);
@@ -874,6 +875,31 @@ function planLevel(n){ const L=LV[n], cp=a=>(a||[]).map(d=>[d[0],d[1],d[2]?Objec
     d[2]={lock:genGate(i,hard,r),has:'seal'+(i+1)}; P.gates++; }
   const pool=P.main.filter(d=>(!d[2]||free(d))&&HOLD.includes(d[0])), items=pool.map(d=>d[2]&&d[2].has).filter(Boolean);
   pool.forEach(d=>{ d[2]=undefined; }); shuf(pool,r); items.forEach((it,i)=>{ pool[i][2]={has:it}; });
+  const wp=P.main.filter(d=>WALLS.includes(d[1])), fp=P.main.filter(d=>FLOORS.includes(d[1])), ws=shuf(WALLS.slice(),r), fs=shuf(FLOORS.slice(),r);
+  wp.forEach((d,i)=>d[1]=ws[i]); fp.forEach((d,i)=>d[1]=fs[i]);
+  return P; }
+/* Medium and Hard are different games from Easy: every normal room is rebuilt around the royal altar.
+   Medium: find 3 gems hidden under and behind things, put them on the altar, take the key.
+   Hard: the gems are behind a safe puzzle, in a nailed crate (find a hammer first) and under something; the altar may be in a secret room. */
+function planGems(n,hard){ const L=LV[n], r=rng((S.sd||1)+n*7919+(hard?104729:1299709)), P={main:[],secret:[],gates:0,extraT:hard?120:70};
+  const HIDE=['rug','crate','barrel','vase','plant','shelf','painting','statue','mirror','chest','safe','locker'];
+  const clean=d=>[d[0],d[1],(d[2]&&d[2].secret)?{secret:1}:undefined];
+  P.main=(L.main||[]).filter(d=>d[0]!=='altar').map(clean); P.secret=(L.secret||[]).filter(d=>d[0]!=='altar').map(clean);
+  const hasSecret=P.main.some(d=>d[2]&&d[2].secret)&&P.secret.length;
+  const gemKey={has:'key',needs:G3};
+  if(hard&&hasSecret){ const i=P.secret.findIndex(d=>d[1]==='n0'); if(i>=0) P.secret[i]=['altar','n0',gemKey]; else P.secret.push(['altar','n0',gemKey]); P.inSecret=1; }
+  else { let sl=FLOORS.find(f=>!P.main.some(d=>d[1]===f));
+    if(!sl){ const i=P.main.findIndex(d=>FLOORS.includes(d[1])&&!d[2]); if(i>=0){ sl=P.main[i][1]; P.main.splice(i,1); } else { sl='m4'; P.main=P.main.filter(d=>d[1]!=='m4'); } }
+    P.main.push(['altar',sl,gemKey]); }
+  const used=()=>new Set(P.main.map(d=>d[1])), pickFrom=kinds=>{ const c=shuf(P.main.map((d,i)=>i).filter(i=>!P.main[i][2]&&kinds.includes(P.main[i][0])),r);
+    if(c.length) return P.main[c[0]]; const sl=shuf(WALLS.filter(x=>!used().has(x)),r)[0]||'e2'; const d=[kinds[0],sl,undefined]; P.main.push(d); return d; };
+  if(hard){ const g1=pickFrom(['safe','locker','chest']); g1[2]={lock:genGate(0,true,r),has:'gem1'};
+    const g2=pickFrom(['crate','chest']); g2[2]={needs:['hammer'],has:'gem2'};
+    const hm=pickFrom(HIDE); hm[2]={has:'hammer'}; const g3=pickFrom(HIDE); g3[2]={has:'gem3'};
+    P.intro='Hard mode: one gem is behind a puzzle lock, one is in a nailed box, one is under something, and a hammer is hidden. '+(P.inSecret?'The altar is in a secret room. ':'The altar waits in the room. ')+'Fake keys and gems are about. Beat the clock!'; P.hints=['There are no hints in Hard mode.']; }
+  else { ['gem1','gem2','gem3'].forEach(g=>{ pickFrom(HIDE)[2]={has:g}; });
+    P.intro='Medium mode: three gems (red, blue, green) are hidden in this room. Put them on the altar to get the key. Some gems and keys are fakes.';
+    P.hints=['An altar with three empty sockets stands in this room. The key comes out when it has its gems.','The red, blue and green gems are hidden under and behind things. Move rugs, open vases, crates, barrels and plants, and look behind paintings.','Yellow, purple, orange and brown gems are fakes. Only red, blue and green fit the altar. A key you find lying around may be fake too. The real key comes from the altar.']; }
   const wp=P.main.filter(d=>WALLS.includes(d[1])), fp=P.main.filter(d=>FLOORS.includes(d[1])), ws=shuf(WALLS.slice(),r), fs=shuf(FLOORS.slice(),r);
   wp.forEach((d,i)=>d[1]=ws[i]); fp.forEach((d,i)=>d[1]=fs[i]);
   return P; }
@@ -888,7 +914,7 @@ function planFakes(n){ const R=rng((S.sd||1)+n*31+17), L=F.plan, M=MD(), fake={}
   if(alt) for(let i=0;i<M.extra&&k<pool.length;i++) fake[pool[k++]]='dgem'+(4+i);
   return fake; }
 function start(n){window.playerNumber&&playerNumber('ero'); S.lvl=n; if(!S.sd) S.sd=1+Math.floor(Math.random()*1e9); F={}; F.plan=planLevel(n); F.fake=planFakes(n); if(window.OL) OL.onStart(n); cut=null; shake=0; moving=false; fade('#000',1,0); $('#pcount').textContent=''; inv=[]; hintAt=0; done=false; room=0; save(); closeSheet();
-  const L=LV[n]; tleft=L.time?Math.round(L.time*MD().bossK):(MD().timeK?Math.round((110+n*10)*MD().timeK):null); if(tleft!==null) tleft+=F.plan.gates*(S.mode==='hard'?60:50); lastSec=0; showTimer(); $('#rnum').textContent=L.time?`Final boss ${n-39} of 5`:`Room ${n+1} of ${LV.length}`; $('#rname').textContent=L.n; say(introText());
+  const L=LV[n]; tleft=L.time?Math.round(L.time*MD().bossK):(MD().timeK?Math.round((110+n*10)*MD().timeK):null); if(tleft!==null) tleft+=(F.plan.extraT||0)+F.plan.gates*(S.mode==='hard'?60:50); lastSec=0; showTimer(); $('#rnum').textContent=L.time?`Final boss ${n-39} of 5`:`Room ${n+1} of ${LV.length}`; $('#rname').textContent=L.n; say(introText());
   drawInv(); yaw=0; pitch=-.12; yawTo=null; walk=null; px=0; pz=0; buildRoom(); }
 const OLON=()=>!!(window.OL&&OL.on);
 function goLevel(n){ if(window.OL) OL.sendGo(n); start(n); }
@@ -904,7 +930,7 @@ function win(){ if(done||!doorPivot) return; done=true; closeSheet(); walk=null;
   };
   cut={t:0,d:2.6,fx:px,fz:pz,fy:yaw,fp:pitch,tx:0,tz:-3.7,ty:0,tp:.04,end:finish};
 }
-$('#bhint').onclick=()=>{ const H=LV[S.lvl].hints, M=MD();
+$('#bhint').onclick=()=>{ const H=F.plan.hints||LV[S.lvl].hints, M=MD();
   if(M.hint<0) return sheet('Hint','<p>There are no hints in Hard mode. You can do it! You can switch to an easier mode with the Mode button.</p>');
   const pay=()=>{ if(M.hint&&tleft!==null){ tleft-=M.hint; lastSec=-1; toast('Hint used. -'+M.hint+' seconds.'); } };
   const show=i=>sheet(`Hint ${i+1} of ${H.length}`,`<p>${H[i]}</p>`+(S.mode!=='easy'?'<p><small>Things are in new places in this mode. Ignore words like “behind you” or “by the door”.</small></p>':'')+(i<H.length-1?'<button class="btn" id="more">I need a bigger hint</button>':''),
