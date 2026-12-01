@@ -593,9 +593,9 @@ function setCmd(c,team){if(!G||state!=='play')return;team=team||1;const key=team
 function baseDefense(b){if(b.flash>0)b.flash--;if(--b.cd>0)return;const front=b.x+b.team*b.w/2;let foe=null,fd=260;
   for(const o of G.units){if(o.team===b.team||o.dead)continue;const d=(o.x-front)*b.team;if(d>=-20&&d<fd){fd=d;foe=o;}}
   if(foe){G.proj.push({kind:b.team>0?'star':(b.kind==='grave'?'goo':'zap'),team:b.team,x:front,y:b.team>0?170:200+Math.random()*120,tg:foe,dmg:b.team>0?12*armyMul():(G.mode==='vs'?12:20*G.s.mul),splash:0,sp:b.team>0?6:7,d0:0,prog:0,life:1});b.cd=b.team>0?80:(b.hp<b.max/2?48:70);}else b.cd=20;}
-function updateProj(){for(const p of G.proj){if(p.tg.dead){p.life=0;continue;}
-  const tx=p.tg.x,ty=aimY(p.tg),dx=tx-p.x,dy=ty-p.y,dist=Math.hypot(dx,dy);if(!p.d0)p.d0=dist||1;
-  if(dist<p.sp+6){p.life=0;FXNOW=p.src&&p.team>0?fxKeyFor(p.src):null;if(p.splash)splash(tx,p.team,p.splash,p.dmg);else{dmg(p.tg,p.dmg);burst(tx,ty,4);}FXNOW=null;if(p.src&&p.team>0)onHit(p.src,p.tg,p.dmg/(p.src.dmg||1));continue;}
+function updateProj(){for(const p of G.proj){if(p.tg.dead&&!p.lx){if(p.splash){p.lx=p.tg.x;p.ly=GROUND-10;}else{p.life=0;continue;}}
+  const dead=!!p.lx,tx=dead?p.lx:p.tg.x,ty=dead?p.ly:aimY(p.tg),dx=tx-p.x,dy=ty-p.y,dist=Math.hypot(dx,dy);if(!p.d0)p.d0=dist||1;
+  if(dist<p.sp+6){p.life=0;FXNOW=p.src&&p.team>0?fxKeyFor(p.src):null;if(p.splash)splash(tx,p.team,p.splash,p.dmg);else if(!dead){dmg(p.tg,p.dmg);burst(tx,ty,4);}FXNOW=null;if(p.src&&p.team>0)onHit(p.src,p.tg,p.dmg/(p.src.dmg||1));continue;}
   p.ang=Math.atan2(dy,dx);p.x+=dx/dist*p.sp;p.y+=dy/dist*p.sp;p.prog=clamp(1-dist/p.d0,0,1);}
   G.proj=G.proj.filter(p=>p.life>0);}
 function pickMix(mix){let tot=0;for(const k in mix)tot+=mix[k];let r=Math.random()*tot;for(const k in mix){r-=mix[k];if(r<=0)return k;}return 'bug';}
