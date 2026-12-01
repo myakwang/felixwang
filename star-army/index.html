@@ -38,9 +38,13 @@ ul{text-align:left;margin:6px auto;padding-left:22px;max-width:480px;font-size:1
 .pips{letter-spacing:2px;font-size:14px}.up button{font:inherit;font-weight:bold;font-size:15px;background:#fff;border:2px solid #222;border-radius:9px;padding:6px 10px;cursor:pointer;min-width:84px;touch-action:manipulation}
 .up button:disabled{opacity:.4;cursor:default}
 .newbox{border:2px dashed #c0392b;border-radius:8px;padding:6px;margin:8px 0;color:#c0392b;font-weight:bold}
-.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:10px 0}
-.mode{border:2px solid #222;border-radius:9px 13px 10px 12px;background:#fff;padding:10px;text-align:left}
-.mode b{font-size:19px;display:block}.mode span{font-size:13px;display:block;margin:4px 0 8px;opacity:.85}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:10px 0}
+#modeOv .card{width:min(780px,96vw)}
+.mode{border:3px solid #222;border-radius:10px 15px 11px 14px;background:#fff;cursor:pointer;overflow:hidden;box-shadow:4px 5px 0 #222;touch-action:manipulation;text-align:left}
+.mode .pic{aspect-ratio:1;background:#eee center/cover no-repeat;border-bottom:3px solid #222}
+.mode:hover,.mode:focus-visible{transform:translate(-2px,-3px);box-shadow:7px 8px 0 #222;outline:none}.mode:active{transform:translate(2px,3px);box-shadow:1px 1px 0 #222}
+.mode .mt{padding:7px 9px}
+.mode b{font-size:19px;display:block;line-height:1.1}.mode span{font-size:13px;display:block;margin:3px 0 0;opacity:.85;line-height:1.25}
 .opts{display:flex;gap:6px;flex-wrap:wrap}.opts button{font:inherit;font-weight:bold;font-size:15px;background:#fff;border:2px solid #222;border-radius:9px;padding:6px 12px;cursor:pointer;box-shadow:2px 3px 0 #222;touch-action:manipulation}
 .opts button:active{transform:translate(1px,2px);box-shadow:1px 1px 0 #222}
 .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
@@ -86,10 +90,11 @@ ul{text-align:left;margin:6px auto;padding-left:22px;max-width:480px;font-size:1
 <div id="modeOv" class="ov"><div class="card">
   <h2>Choose a mode</h2>
   <div class="modes">
-    <div class="mode"><b>⭐ Story</b><span>50 stages and 10 bosses. Unlock new soldiers and earn gems!</span><div class="opts"><button data-m="story">Play Story</button></div></div>
-    <div class="mode"><b>⚔ VS Mode</b><span>Star Army vs. Bug Army. Player 2 (or the computer) controls the bugs!</span><div class="opts"><button data-m="vs2">2 Players</button><button data-m="vscpu">vs Computer</button></div></div>
-    <div class="mode"><b>🧟 Zombie Attack</b><span>15 levels of zombies coming out of graveyards. Smash them! Bosses on levels 5, 10 and 15.</span><div class="opts"><button data-m="zsel">Play Zombie Attack</button></div></div>
-    <div class="mode"><b>🌙 Survive Till Sunrise</b><span>Zombies attack all night long. Protect your tower for 3 minutes until the sun comes up!</span><div class="opts"><button data-m="night">Start the night</button></div></div>
+    <div class="mode" data-m="story" role="button" tabindex="0"><div class="pic" style="background-image:url(modes/story.jpg)"></div><div class="mt"><b>⭐ Story</b><span>50 stages and 10 bosses. Unlock new soldiers!</span></div></div>
+    <div class="mode" data-m="vs2" role="button" tabindex="0"><div class="pic" style="background-image:url(modes/vs.jpg)"></div><div class="mt"><b>⚔ VS: 2 Players</b><span>Star Army vs. Bug Army. Pick a friend to play the bugs!</span></div></div>
+    <div class="mode" data-m="vscpu" role="button" tabindex="0"><div class="pic" style="background-image:url(modes/vs.jpg)"></div><div class="mt"><b>⚔ VS: Computer</b><span>Fight the computer. It controls the bugs!</span></div></div>
+    <div class="mode" data-m="zsel" role="button" tabindex="0"><div class="pic" style="background-image:url(modes/zombie.jpg)"></div><div class="mt"><b>🧟 Zombie Attack</b><span>15 levels of zombies. Smash the graveyards!</span></div></div>
+    <div class="mode" data-m="night" role="button" tabindex="0"><div class="pic" style="background-image:url(modes/night.jpg)"></div><div class="mt"><b>🌙 Till Sunrise</b><span>Zombies attack all night. Guard your tower for 3 minutes!</span></div></div>
   </div>
   <button class="btn" id="modeUp">◆ Upgrades</button><button class="btn" id="modeArm">🪙 Armory</button><button class="btn" id="modeBack">Back</button>
 </div></div>
@@ -783,6 +788,7 @@ function finish(won){if(G.mode!=='story'){finishMode(won);return;}state='over';c
 function playStory(){if(save.unlocked<=1){hideAll();go(0);}else showSelect(false);}
 let modeFromGame=false;
 function showModes(fromGame){modeFromGame=!!fromGame;if(fromGame&&state==='play')state='paused';hideAll();$('modeOv').classList.add('on');}
+document.querySelectorAll('#modeOv [data-m]').forEach(b=>b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click();}}));
 document.querySelectorAll('#modeOv [data-m]').forEach(b=>b.addEventListener('click',()=>{unlockAudio();const m=b.getAttribute('data-m');hideAll();if(m==='story')playStory();else if(m==='zsel')showZombieLevels();else startMode(m);}));
 function showZombieLevels(){const g=$('zGrid');g.innerHTML='';const zu=save.zUnlocked||1;
   for(let n=1;n<=ZCOUNT;n++){const z=ZMODES['z'+n],b=document.createElement('button');b.className='sbtn'+(z.bossLv?' boss':'')+((save.zCleared||{})[n]?' done':'');b.disabled=n>zu;
