@@ -553,6 +553,7 @@ function updateOrb(){if(G.rocks){for(const r of G.rocks){r.k+=1/r.dur;if(r.k>=1)
   if(G.lasers){for(const l of G.lasers)l.t--;G.lasers=G.lasers.filter(l=>l.t>0);}}
 function updateUnit(u){if(u.dead)return;if(u.type==='miner'){updateMiner(u);return;}if(u.flash>0)u.flash--;if(u.atk>0)u.atk--;if(u.cd>0)u.cd--;
   if(u.free&&--u.life<=0){u.dead=true;burst(u.x,u.y-20,8,'#7d9a6a');return;}
+  if(u.burn>0&&(u.ice>0||u.slow>0)){u.ice=0;u.slow=0;u.iceImm=0;const my=aimY(u);burst(u.x,my,12,'#e6f6ff');burst(u.x,my-10,6,'#9fd6f5');floater(u.x,u.y-u.def.h-24,'MELTED!');sfx('pop');}
   if(u.burn>0){u.burn--;if(u.burn%30===0){FXNOW='fire';dmg(u,Math.max(2,u.max*0.012));FXNOW=null;burst(u.x,u.y-u.def.h,2,'#e8643a');if(u.dead)return;}}
   if(u.type==='bubble'&&u.team>0&&G.time%30===0&&unitSkin(u)==='heal')for(const o of G.units)if(o.team>0&&!o.dead&&o!==u&&Math.abs(o.x-u.x)<150&&o.hp<o.max)o.hp=Math.min(o.max,o.hp+o.max*0.03);
   if(u.team>0&&aK()==='heal'&&G.time%30===0&&u.hp<u.max)u.hp=Math.min(u.max,u.hp+u.max*0.02);
