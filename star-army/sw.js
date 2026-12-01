@@ -1,6 +1,6 @@
 // Star Army offline cache. The deploy workflow stamps a new VERSION on every push.
 const VERSION = 'star-army-__BUILD__'; // __BUILD__ is replaced with the commit id on every deploy
-const FILES = ['./', './index.html', './art.jpg', './modes/story.jpg', './modes/vs.jpg', './modes/zombie.jpg', './modes/night.jpg', './manifest.webmanifest',
+const FILES = ['./', './index.html', './art.jpg', './manifest.webmanifest',
   './favicon.png', './icons/icon-192.png', './icons/icon-512.png',
   './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
