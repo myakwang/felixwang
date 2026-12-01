@@ -1113,7 +1113,7 @@ function drawCrackInner(b){seed(b.id);const col=b.flash>0?RED:INK,x0=b.x-b.w/2,t
   ctx.save();ctx.clip();ctx.fillStyle=rage?'#ff5a4a':RED;
   [[2,0],[5,40],[7,80]].forEach(([i,o])=>{if((t+o)%130<110){const p=pts[i];ctx.fillRect(p[0]-5,p[1]-2,3,3);ctx.fillRect(p[0]+2,p[1]-2,3,3);}});ctx.restore();
   ctx.strokeStyle=col;ctx.lineWidth=2;zigzag(pts[3][0],pts[3][1],pts[3][0]+50,pts[3][1]-30,4,6);zigzag(pts[6][0],pts[6][1],pts[6][0]-50,pts[6][1]+18,4,6);
-  if(rage){ctx.strokeStyle=RED;zigzag(pts[2][0],pts[2][1],pts[2][0]-55,pts[2][1]-30,5,8);zigzag(pts[7][0],pts[7][1],W,pts[7][1]-30,5,8);zigzag(pts[4][0],pts[4][1],x0,pts[4][1]+10,5,7);}}
+  if(rage){ctx.strokeStyle=RED;zigzag(pts[2][0],pts[2][1],pts[2][0]-55,pts[2][1]-30,5,8);zigzag(pts[7][0],pts[7][1],x0+140,pts[7][1]-30,5,8);zigzag(pts[4][0],pts[4][1],x0,pts[4][1]+10,5,7);}}
 function drawScreen(b){seed(b.id);const col=b.flash>0?RED:INK,x=b.x-b.w/2,h=240,y=GROUND-h,rage=b.hp<b.max/2;
   ctx.fillStyle='#fff';ctx.fillRect(x,y,b.w,h);ctx.strokeStyle=col;ctx.lineWidth=3;srect(x,y,b.w,h,2);
   ctx.lineWidth=2.2;ctx.fillStyle='#fff';ctx.fillRect(x+6,y-38,b.w-12,28);srect(x+6,y-38,b.w-12,28,1.2);text('MEGA SCREEN',b.x,y-24,14,col);sline(b.x,y-10,b.x,y,1);
