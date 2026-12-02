@@ -196,15 +196,15 @@ const ENEMIES={
   runner: {name:'Runner Zombie',hp:28,dmg:6, range:12, rate:35,speed:1.4, w:20,h:42,reward:5},
   spitter:{name:'Spitter',    hp:38,  dmg:7, range:140,rate:75,speed:0.5, w:22,h:46,reward:8,proj:'goo'},
   brute:  {name:'Brute Zombie',hp:240,dmg:18,range:18, rate:60,speed:0.35,w:44,h:70,reward:30},
-  giant:  {name:'Giant Zombie',hp:4500,dmg:45,range:24,rate:70,speed:0.25,w:84,h:124,reward:200,splash:40,boss:true},
-  spider: {name:'Mega Spider',summon:'bug',hp:7800,dmg:45,range:20,rate:60,speed:0.34,w:120,h:62,reward:300,splash:40,boss:true},
-  bugemperor:{name:'Bug Emperor',summon:'bug',hp:19500,dmg:72,range:30,rate:75,speed:0.24,w:150,h:96,reward:800,splash:60,boss:true},
-  crackking:{name:'Crack King',summon:'err',hp:10200,dmg:63,range:24,rate:70,speed:0.24,w:104,h:118,reward:500,splash:50,boss:true},
-  zking:  {name:'Zombie King',hp:13500,dmg:51,range:24,rate:70,speed:0.22,w:90,h:134,reward:300,splash:45,boss:true,summon:'zombie'},
-  king:   {name:'Glitch King',hp:3000,dmg:30,range:24, rate:70,speed:0.3, w:92,h:96,reward:200,splash:40,boss:true},
-  megabeetle:{name:'Mega Beetle',hp:6600,dmg:48,range:22,rate:75,speed:0.33,w:124,h:66,reward:220,splash:45,boss:true},
-  queen:  {name:'Bug Queen',  summon:'bug',hp:6000,dmg:36,range:20, rate:65,speed:0.3, w:96,h:84,reward:250,splash:30,boss:true},
-  golem:  {name:'Crack Golem',hp:8400,dmg:57,range:24, rate:80,speed:0.26,w:110,h:132,reward:400,splash:55,boss:true},
+  giant:  {name:'Giant Zombie',hp:12000,dmg:90,range:24,rate:60,speed:0.25,w:84,h:124,reward:200,splash:40,boss:true},
+  spider: {name:'Mega Spider',summon:'bug',hp:22000,dmg:90,range:20,rate:52,speed:0.34,w:120,h:62,reward:300,splash:40,boss:true},
+  bugemperor:{name:'Bug Emperor',summon:'bug',hp:45000,dmg:140,range:30,rate:64,speed:0.24,w:150,h:96,reward:800,splash:60,boss:true},
+  crackking:{name:'Crack King',summon:'err',hp:27000,dmg:115,range:24,rate:60,speed:0.24,w:104,h:118,reward:500,splash:50,boss:true},
+  zking:  {name:'Zombie King',hp:30000,dmg:100,range:24,rate:60,speed:0.22,w:90,h:134,reward:300,splash:45,boss:true,summon:'zombie'},
+  king:   {name:'Glitch King',hp:6000,dmg:50,range:24, rate:60,speed:0.3, w:92,h:96,reward:200,splash:40,boss:true},
+  megabeetle:{name:'Mega Beetle',hp:11000,dmg:80,range:22,rate:66,speed:0.33,w:124,h:66,reward:220,splash:45,boss:true},
+  queen:  {name:'Bug Queen',  summon:'bug',hp:14000,dmg:66,range:20, rate:58,speed:0.3, w:96,h:84,reward:250,splash:30,boss:true},
+  golem:  {name:'Crack Golem',hp:18000,dmg:100,range:24, rate:70,speed:0.26,w:110,h:132,reward:400,splash:55,boss:true},
 };
 const BOSSES=['king','megabeetle','queen','golem','spider','crackking','golem','queen','megabeetle','bugemperor'];
 const STAGE_NAMES=['Sunny Park','The Playground','Deep Forest','Dusty Desert','BOSS: Glitch King','Beach Day','Snowy Hills','Big City','Farm Town','BOSS: Mega Beetle',
@@ -278,7 +278,7 @@ const ARMORS=[
  {k:'fire',name:'Fire Armor',cost:12,ic:'🔥',col:'#e8643a',desc:'Your hits set bugs on fire so they keep burning.'},
  {k:'heal',name:'Healing Armor',cost:15,ic:'💚',col:'#58c27a',desc:'Your whole army slowly heals while it fights.'},
  {k:'gold',name:'Golden Armor',cost:20,ic:'👑',col:'#e0b020',desc:'+10% damage, and every bug you squash gives DOUBLE stars.'},
- {k:'undead',name:'Undead Armor',cost:30,ic:'💀',col:'#7d9a6a',desc:'The strongest! When one of your soldiers is defeated, it comes back as a ZOMBIE and fights the bugs for 10 seconds!'}];
+ {k:'undead',name:'Undead Armor',cost:30,ic:'💀',col:'#7d9a6a',desc:'The strongest! When one of your soldiers is defeated, it comes back as a ZOMBIE that fights until it is defeated! A fallen Giant rises as a huge, strong Giant Zombie!'}];
 const SWORDS=[
  {k:'plain',name:'Plain Sword',cost:0,ic:'🗡',col:null,desc:'The classic Swordy sword.'},
  {k:'fire',name:'Fire Sword',cost:6,ic:'🔥',col:'#ff9a3c',desc:'Every swing sets the bug on fire.'},
@@ -314,7 +314,7 @@ const CANNONS=[
  {k:'ice',name:'Ice Cannon',cost:8,ic:'❄',col:'#8fd3f4',desc:'Freezing cannonballs slow every bug they hit a lot, and they take 10% to 30% more damage.'},
  {k:'glacier',name:'Glacier Cannon',cost:14,ic:'🧊',col:'#4a90e2',desc:'STRONG ICE! Every bug the cannonball hits is frozen solid until the ice shatters.'},
  {k:'big',name:'Mega Cannon',cost:12,ic:'💥',col:'#9ad0ff',desc:'+35% damage and a bigger boom.'},
- {k:'undead',name:'Undead Cannon',cost:15,ic:'💀',col:'#6b8f5a',desc:'Undead cannonballs! They do damage first, then a ZOMBIE rises where they land and fights for you.'}];
+ {k:'undead',name:'Undead Cannon',cost:15,ic:'💀',col:'#6b8f5a',desc:'Undead cannonballs! They do damage first, then a ZOMBIE rises where they land and fights until it is defeated.'}];
 const BUBBLES=[
  {k:'plain',name:'Plain Bubble',cost:0,ic:'🫧',col:null,desc:'The normal Bubble Guard.'},
  {k:'spike',name:'Spiky Bubble',cost:6,ic:'🌵',col:'#4a9a52',desc:'Spikes! Bugs that hit the Bubble Guard get hurt back (40% of their hit).'},
@@ -336,6 +336,7 @@ function skinKeyFor(set){return set==='sword'?save.sword:save.skin[set];}
 function unitSkin(u){if(!PREVIEW||u.team<=0||!G||G.mode==='vs')return 'plain';const st=SKIN_OF_TYPE[u.type];return st?skinKeyFor(st):'plain';}
 function skinItem(u){if(u.preview)return u.preview;if(!PREVIEW||u.team<=0||!G||G.mode==='vs')return null;const st=SKIN_OF_TYPE[u.type];return st?SKIN_SETS[st].find(q=>q.k===skinKeyFor(st))||null:null;}
 const ZFRIEND={name:'Zombie Friend',hp:70,dmg:11,range:20,rate:60,speed:0.7,w:22,h:46};
+const ZGIANT={name:'Giant Zombie Friend',hp:500,dmg:40,range:34,rate:70,speed:0.5,w:38,h:78,splash:45,sc:1.7};
 function armorNow(){return PREVIEW&&G&&G.mode!=='vs'&&ARMORS.find(a=>a.k===save.armor)||null;}
 function swordNow(){return PREVIEW&&G&&G.mode!=='vs'&&SWORDS.find(a=>a.k===save.sword)||null;}
 function aK(){const a=armorNow();return a?a.k:'none';}
@@ -451,7 +452,7 @@ function updateCannons(){for(const c of G.cannons){if(c.clickCd>0)c.clickCd--;if
       if(sh.skin==='lava'){G.fires=G.fires||[];G.fires.push({x:sh.tx,r:sh.splash+15,t:300});}
       else if(sh.skin==='glacier'){for(const e of G.units)if(e.team<0&&!e.dead&&Math.abs(e.x-sh.tx)<sh.splash+10)freeze(e);}
       else if(sh.skin==='ice'){for(const e of G.units)if(e.team<0&&!e.dead&&Math.abs(e.x-sh.tx)<sh.splash+10)e.slow=180;}
-      else if(sh.skin==='undead'&&G.units.filter(z=>z.free).length<8){const z=makeUnit(1,'zfriend',ZFRIEND,sh.tx,armyMul());z.free=true;z.life=480;z.hp=z.max=80;G.units.push(z);floater(sh.tx,GROUND-60,'It rises!');}}}
+      else if(sh.skin==='undead'&&G.units.filter(z=>z.free).length<8){const z=makeUnit(1,'zfriend',ZFRIEND,sh.tx,armyMul());z.free=true;z.hp=z.max=80;G.units.push(z);floater(sh.tx,GROUND-60,'It rises!');}}}
   if(G.fires){for(const f of G.fires){f.t--;if(f.t%30===0)for(const e of G.units)if(e.team<0&&!e.dead&&Math.abs(e.x-f.x)<f.r){FXNOW='fire';dmg(e,5*G.s.pmul*cannonMul());FXNOW=null;e.burn=Math.max(e.burn||0,90);}}G.fires=G.fires.filter(f=>f.t>0);}
   G.shells=G.shells.filter(sh=>!sh.done);}
 function clickCannon(c){if(state!=='play'||G.ending)return;if(c.clickCd>0){tip('That cannon is reloading...');return;}
@@ -471,7 +472,7 @@ function dmg(e,n){if(e.hp<=0)return;if(e.isBase&&e.team<0&&G.mode==='night')retu
   if(e.hp<=0){e.hp=0;
     if(e.isBase){endBattle(e.team<0);}
     else{e.dead=true;heroFell(e);burst(e.x,e.y-e.def.h/2-(e.def.fly?20:0),14,e.team<0?INK:RED);
-      if(e.team>0&&G.mode!=='vs'&&aK()==='undead'&&!e.free&&e.type!=='miner'){const z=makeUnit(1,'zfriend',ZFRIEND,e.x,armyMul());z.free=true;z.life=600;z.hp=z.max=70+e.max*0.25;z.back=false;G.units.push(z);floater(e.x,e.y-e.def.h-30,'It rises!');}
+      if(e.team>0&&G.mode!=='vs'&&aK()==='undead'&&!e.free&&e.type!=='miner'){const gi=e.type==='titan',z=makeUnit(1,'zfriend',gi?ZGIANT:ZFRIEND,e.x,armyMul());z.free=true;z.hp=z.max=gi?300+e.max*0.6:70+e.max*0.25;z.back=false;G.units.push(z);floater(e.x,e.y-e.def.h-30,'It rises!');}
       if(e.team>0&&G.mode==='vs'){const r=Math.round(((UNITS[e.type]||{}).cost||10)*0.3);G.stars2+=r;}
       if(e.team<0){fxDie(e,FXNOW);if(partyMode)for(const c of HAT_COLS)burst(e.x,e.y-e.def.h/2,4,c);const rw=e.reward*(aK()==='gold'?2:1);G.stars=Math.min(cap(),G.stars+rw);floater(e.x,e.y-e.def.h-20,'+'+rw+' ★');if(e.def.boss&&!bossAlive()){G.bannerText=e.def.name+' defeated!'+(G.mode==='story'?' Now seal The Crack!':G.mode==='zombie'?' Now smash the Graveyard!':'');G.banner=170;sfx('win');}sfx('pop');}}}}
 function splash(px,team,r,n){for(const o of G.units)if(o.team!==team&&!o.dead&&Math.abs(o.x-px)<r+o.def.w/2)dmg(o,n);
@@ -553,7 +554,7 @@ function golemOrb(u){if(G.ending)return;const ox=u.x-8,oy=u.y-172;u.orbMax=u.hp<
 function updateOrb(){if(G.rocks){for(const r of G.rocks){r.k+=1/r.dur;if(r.k>=1){r.done=true;splash(r.tx,-1,75,r.dmg);burst(r.tx,GROUND-10,16,INK);G.flash=5;sfx('boom');}}G.rocks=G.rocks.filter(r=>!r.done);}
   if(G.lasers){for(const l of G.lasers)l.t--;G.lasers=G.lasers.filter(l=>l.t>0);}}
 function updateUnit(u){if(u.dead)return;if(u.type==='miner'){updateMiner(u);return;}if(u.flash>0)u.flash--;if(u.atk>0)u.atk--;if(u.cd>0)u.cd--;
-  if(u.free&&--u.life<=0){u.dead=true;burst(u.x,u.y-20,8,'#7d9a6a');return;}
+  
   if(u.burn>0&&(u.ice>0||u.slow>0)){u.ice=0;u.slow=0;u.iceImm=0;const my=aimY(u);burst(u.x,my,12,'#e6f6ff');burst(u.x,my-10,6,'#9fd6f5');floater(u.x,u.y-u.def.h-24,'MELTED!');sfx('pop');}
   if(u.burn>0){u.burn--;if(u.burn%30===0){FXNOW='fire';dmg(u,Math.max(2,u.max*0.012));FXNOW=null;burst(u.x,u.y-u.def.h,2,'#e8643a');if(u.dead)return;}}
   if(u.type==='bubble'&&u.team>0&&G.time%30===0&&unitSkin(u)==='heal')for(const o of G.units)if(o.team>0&&!o.dead&&o!==u&&Math.abs(o.x-u.x)<150&&o.hp<o.max)o.hp=Math.min(o.max,o.hp+o.max*0.03);
@@ -1047,7 +1048,7 @@ function drawUnit(u){seed(u.id);{const a=PREVIEW&&!u.preview&&u.team>0&&G.mode!=
     case 'giant':drawZombie(u.x,u.y,f,2.7,col,u.walk,u.atk,'giant');break;
     case 'zking':drawZombie(u.x,u.y,f,3.0,col,u.walk,u.atk,'giant');ctx.strokeStyle='rgba(192,57,43,.7)';ctx.lineWidth=3;sline(u.x+8,u.y-100,u.x+40,u.y-20,1);sline(u.x+14,u.y-100,u.x+52,u.y-30,1);break;
     case 'sword':drawStick(u.x,u.y,f,1,u.walk,u.atk>0?-1.9+k*2.7:-1.0,bladeCol&&save.sword==='big'?33:26,col,u.atk>3);break;
-    case 'zfriend':drawZombie(u.x,u.y,f,1,'#4f6b3d',u.walk,u.atk,'');break;
+    case 'zfriend':drawZombie(u.x,u.y,f,u.def.sc||1,'#4f6b3d',u.walk,u.atk,'');break;
     case 'thrower':drawStick(u.x,u.y,f,1,u.walk,0,0,col,false);drawBow(u.x,u.y,f,1,u.atk>0?Math.max(0,1-k*1.4):0.35,col);break;
     case 'bubble':ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1.8;cpath(u.x,u.y-27,28,1.4);ctx.fillStyle=bubCol?bubCol+'66':'rgba(255,255,255,.5)';ctx.fill();ctx.stroke();
       if(bubSkin==='spike'){ctx.strokeStyle=bubCol;ctx.lineWidth=2.4;for(let a=0;a<12;a++){const an=a*Math.PI/6;ctx.beginPath();ctx.moveTo(u.x+Math.cos(an)*27,u.y-27+Math.sin(an)*27);ctx.lineTo(u.x+Math.cos(an)*36,u.y-27+Math.sin(an)*36);ctx.stroke();}}
