@@ -726,10 +726,11 @@ function renderUpgrades(){$('gemCount').textContent=save.gems;const list=$('upLi
     b.onclick=()=>{const c=u.cost[lv+1];if(save.gems<c){$('upMsg').textContent='You need '+(c-save.gems)+' more ◆ gems. Win more stages!';return;}
       save.gems-=c;save.up[u.k]++;persist();unlockAudio();sfx('buy');renderUpgrades();$('upMsg').textContent=u.name+' upgraded to level '+save.up[u.k]+'!';};
     row.appendChild(b);list.appendChild(row);});
-  const hd=document.createElement('div');hd.className='up';hd.innerHTML='<div class="tx"><b>NEW SOLDIERS</b><div>Buy once with gems. Then they show up as cards in battle!</div></div>';list.appendChild(hd);
+  const hd=document.createElement('div');hd.className='up';hd.innerHTML='<div class="tx"><b>NEW SOLDIERS</b><div>Buy once with gems, then swap one of your soldiers out for it. The Miner always stays!</div></div>';list.appendChild(hd);
   EXTRAS.forEach(k=>{const row=document.createElement('div');row.className='up';const got=owns(k);row.innerHTML='<div class="ic">'+({witch:'🧙',healer:'✚',ninja:'🥷',vampire:'🦇'})[k]+'</div><div class="tx"><b>'+UNITS[k].name+'</b> <span class="pips">'+UNITS[k].cost+' ★ each</span><div>'+EXTRA_INFO[k]+'</div></div>';
-    const b=document.createElement('button');b.textContent=got?'OWNED ✓':EXTRA_GEMS[k]+' ◆';b.disabled=got;
-    b.onclick=()=>{const c=EXTRA_GEMS[k];if(save.gems<c){$('upMsg').textContent='You need '+(c-save.gems)+' more ◆ gems. Win more stages!';return;}save.gems-=c;save.buy=save.buy||{};save.buy[k]=1;persist();unlockAudio();sfx('buy');renderUpgrades();$('upMsg').textContent='You bought the '+UNITS[k].name+'! Find it in your cards.';};
+    const b=document.createElement('button');const eq=slotOf(k);b.textContent=got?(eq?'PUT BACK':'SWAP IN'):EXTRA_GEMS[k]+' ◆';
+    b.onclick=()=>{if(got){if(eq){delete save.eq[eq];persist();sfx('buy');renderUpgrades();$('upMsg').textContent=UNITS[k].name+' goes back to the bench.';}else pickSlot(k);return;}
+      const c=EXTRA_GEMS[k];if(save.gems<c){$('upMsg').textContent='You need '+(c-save.gems)+' more ◆ gems. Win more stages!';return;}save.gems-=c;save.buy=save.buy||{};save.buy[k]=1;persist();unlockAudio();sfx('buy');renderUpgrades();pickSlot(k);};
     row.appendChild(b);list.appendChild(row);});}
 $('upBack').onclick=()=>{hideAll();if(upReturn)upReturn();};
 let eggN=0,eggT=0;
@@ -844,7 +845,12 @@ const EXTRAS=['witch','healer','ninja','vampire'];
 const EXTRA_GEMS={witch:4,healer:4,ninja:5,vampire:6};
 const EXTRA_INFO={witch:'Throws fire bombs that lift bugs into the air. When they fall they take extra damage!',healer:'Heals every soldier standing inside its green circle.',ninja:'Invisible! The first hit is a sneak attack (3x). Gets seen when it hits or is hit.',vampire:'Flies high. Only archers can shoot it! Bites heal the vampire.'};
 function owns(k){return !!(save.buy&&save.buy[k]);}
-function cardList(){return CARDS.concat(EXTRAS.filter(owns));}
+const SWAP_SLOTS=['sword','thrower','bubble','titan'];   // the Miner (and the cannon and lightning) always stay
+function eqSlot(k){return (save.eq&&save.eq[k])||k;}
+function slotOf(x){return SWAP_SLOTS.find(s=>eqSlot(s)===x);}
+function cardList(){if(window.ALLCARDS)return CARDS.concat(EXTRAS);return CARDS.map(eqSlot);}
+function pickSlot(x){const back=upReturn;showMsg('Swap in the '+UNITS[x].name+'!','You can only bring a few soldier types. Pick one to swap out. <b>The Miner always stays.</b>',
+  SWAP_SLOTS.map(s=>[UNITS[eqSlot(s)].name,()=>{save.eq=save.eq||{};const o=slotOf(x);if(o)delete save.eq[o];save.eq[s]=x;persist();sfx('buy');showUpgrades(back);$('upMsg').textContent=UNITS[x].name+' is now one of your soldiers!';}]).concat([['Not now',()=>showUpgrades(back)]]));}
 function trayFor(){const L=cardList(),n=L.length;if(n<=7)return L.map((k,i)=>({k,team:1,x:cardX(i),w:CARD_W}));const w=Math.floor((W-20-4*(n-1))/n);return L.map((k,i)=>({k,team:1,x:10+i*(w+4),w}));}
 function hid(o,u){return (o.type==='ninja'&&!(o.vis>0))||(o.type==='vampire'&&!(u&&u.def&&u.def.proj));}
 function fireBlast(tx,p){for(const o of G.units){if(o.team===p.team||o.dead||o.isBase||Math.abs(o.x-tx)>p.splash+o.def.w/2+14)continue;o.burn=Math.max(o.burn||0,150);if(!o.def.boss&&!o.def.fly&&o.type!=='titan'&&o.type!=='golem')o.lev=70;}burst(tx,GROUND-24,16,'#e8643a');burst(tx,GROUND-40,8,'#ffd24a');sfx('boom');}
