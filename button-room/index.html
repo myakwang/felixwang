@@ -82,7 +82,7 @@ const ov=$('#ov'),card=$('#card');
 if(!window.THREE){ov.className='';card.innerHTML='<h2>Could not load the 3D engine</h2><p>Please reload the page.</p>';return;}
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
-const R=6,H=5,KEY_COST=8,CODE_LEN=4;
+const R=6,H=5,KEY_COST=8,CODE_LEN=4,UPY=5.2,HX=-2.8,HZ=-2.8,HS=1.1;
 const COLS=[-4.8,-2.4,0,2.4,4.8],ROWS=[1.3,2.5,3.7];
 
 /* ---------- sound ---------- */
@@ -127,17 +127,26 @@ const camera=new THREE.PerspectiveCamera(75,1,.05,60);camera.rotation.order='YXZ
 function resize(){const w=window.innerWidth,h=window.innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?90:72;camera.updateProjectionMatrix();}
 window.addEventListener('resize',resize);resize();
 const amb=new THREE.AmbientLight(0xffffff,.65);scene.add(amb);
-const lamp=new THREE.PointLight(0xfff2d0,.75,30);lamp.position.set(0,H-.4,0);scene.add(lamp);
+const lamp=new THREE.PointLight(0xfff2d0,.75,30);lamp.position.set(0,H-.4,0);scene.add(lamp);const lamp2=new THREE.PointLight(0xfff2d0,.75,30);lamp2.position.set(0,UPY+H-.4,0);scene.add(lamp2);
 const M=o=>new THREE.MeshStandardMaterial(o);
 
-// floor + ceiling
+// floor + ceiling (the ceiling and the attic floor have a square hole for the hatch)
+function holeGeo(sign){const sh=new THREE.Shape();sh.moveTo(-R,-R);sh.lineTo(R,-R);sh.lineTo(R,R);sh.lineTo(-R,R);sh.lineTo(-R,-R);
+ const cz=HZ*sign,h=new THREE.Path();h.moveTo(HX-HS,cz-HS);h.lineTo(HX-HS,cz+HS);h.lineTo(HX+HS,cz+HS);h.lineTo(HX+HS,cz-HS);h.lineTo(HX-HS,cz-HS);sh.holes.push(h);return new THREE.ShapeGeometry(sh);}
 (function(){const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');
  x.fillStyle='#39456b';x.fillRect(0,0,128,128);x.fillStyle='#2b3557';x.fillRect(0,0,64,64);x.fillRect(64,64,64,64);
  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,6);
  const f=new THREE.Mesh(new THREE.PlaneGeometry(2*R,2*R),M({map:t,roughness:.8}));f.rotation.x=-Math.PI/2;scene.add(f);
- const c=new THREE.Mesh(new THREE.PlaneGeometry(2*R,2*R),M({color:0xe8ecff}));c.rotation.x=Math.PI/2;c.position.y=H;scene.add(c);})();
+ const c=new THREE.Mesh(holeGeo(1),M({color:0xe8ecff}));c.rotation.x=Math.PI/2;c.position.y=H;scene.add(c);
+ const pc=document.createElement('canvas');pc.width=pc.height=128;const px=pc.getContext('2d');
+ for(let i=0;i<4;i++){px.fillStyle=i%2?'#9a6735':'#b98450';px.fillRect(0,i*32,128,32);px.fillStyle='#6d4524';px.fillRect(0,i*32+30,128,2);}
+ const pt=new THREE.CanvasTexture(pc);pt.wrapS=pt.wrapT=THREE.RepeatWrapping;pt.repeat.set(.5,.5);
+ const af=new THREE.Mesh(holeGeo(-1),M({map:pt,roughness:.85}));af.rotation.x=-Math.PI/2;af.position.y=UPY;scene.add(af);
+ const ac=new THREE.Mesh(new THREE.PlaneGeometry(2*R,2*R),M({color:0xf3e6d0}));ac.rotation.x=Math.PI/2;ac.position.y=UPY+H;scene.add(ac);})();
 
-const WALLS=[{p:[0,0,-R],ry:0,c:0x8ecae6},{p:[R,0,0],ry:-Math.PI/2,c:0xffc8dd},{p:[0,0,R],ry:Math.PI,c:0xb9fbc0},{p:[-R,0,0],ry:Math.PI/2,c:0xfde4a8}];
+const WALLS0=[{p:[0,0,-R],ry:0,c:0x8ecae6},{p:[R,0,0],ry:-Math.PI/2,c:0xffc8dd},{p:[0,0,R],ry:Math.PI,c:0xb9fbc0},{p:[-R,0,0],ry:Math.PI/2,c:0xfde4a8}];
+const UPC=[0xe2b48a,0xb8d8a8,0xb7c7e8,0xf0c987];
+const WALLS=WALLS0.concat(WALLS0.map((w,i)=>({p:[w.p[0],UPY,w.p[2]],ry:w.ry,c:UPC[i]})));
 const wallG=[],buttons=[],clickables=[];
 const BCOL=[0xff4d6d,0xff9f1c,0xffd60a,0x2ec4b6,0x3a86ff,0x8338ec,0xff70a6,0x06d6a0];
 const baseGeo=new THREE.CylinderGeometry(.25,.27,.06,20),capGeo=new THREE.CylinderGeometry(.18,.2,.1,20);
@@ -149,7 +158,7 @@ WALLS.forEach((w,wi)=>{
   const bg=new THREE.Group();bg.position.set(x,y,0);g.add(bg);
   const base=new THREE.Mesh(baseGeo,M({color:0x333a44}));base.rotation.x=Math.PI/2;base.position.z=.03;bg.add(base);
   const cap=new THREE.Mesh(capGeo,M({color:0xffffff,emissive:0x000000,emissiveIntensity:.3}));cap.rotation.x=Math.PI/2;cap.position.z=.1;bg.add(cap);
-  const b={base,cap,wall:wi,type:'good',used:false,z:.1,tz:.1,x,y};
+  const b={base,cap,wall:wi,type:'good',used:false,z:.1,tz:.1,x,y,up:wi>=4};
   base.userData={kind:'btn',b};cap.userData={kind:'btn',b};buttons.push(b);clickables.push(base,cap);
  }));
 });
@@ -194,16 +203,18 @@ function hud(){
  $('#hNote').style.display=knowsNote?'':'none';$('#hNote').textContent='📝 '+chestCode;
 }
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600);}
-function fillButtons(first){
- clearWindows();
- let types=(first?['door','chest','paper']:[]).concat(['window','window','window','window','window','window','window','vase','vase','vase','vase','loot','loot','loot']);
- const n=buttons.length-types.length,ng=Math.round(n*.27),nb=Math.round(n*.28);
+function fillRoom(up,first){
+ clearWindows(up);
+ let types=[];if(first)types=up?['quack','quack','quack']:['door','chest','paper','rope'];
+ types=types.concat(['window','window','window','window','window','window','window','vase','vase','vase','vase','loot','loot','loot']);
+ const list=buttons.filter(b=>b.up===up),n=list.length-types.length,ng=Math.round(n*.27),nb=Math.round(n*.28);
  for(let i=0;i<n;i++)types.push(i<ng?'good':i<ng+nb?'bad':'chal');
  shuffle(types);
- buttons.forEach((b,i)=>{b.type=types[i];b.used=false;b.tz=.1;const c=BCOL[rnd(BCOL.length)];b.col=c;b.cap.material.color.set(c);b.cap.material.emissive.set(c);b.base.material.color.set(0x333a44);b.cap.visible=b.base.visible=true;
+ list.forEach((b,i)=>{b.type=types[i];b.used=false;b.tz=.1;const c=b.type==='quack'?0xffc300:BCOL[rnd(BCOL.length)];b.col=c;b.cap.material.color.set(c);b.cap.material.emissive.set(c);b.base.material.color.set(0x333a44);b.cap.visible=b.base.visible=true;
   if(b.type==='door'){wallG[b.wall].add(door);}});
 }
-function setLights(on){amb.intensity=on?.65:.07;lamp.intensity=on?.75:.12;}
+function fillButtons(first){fillRoom(false,first);fillRoom(true,first);}
+function setLights(on){amb.intensity=on?.65:.07;lamp.intensity=lamp2.intensity=on?.75:.12;}
 function reset(){
  lives=3;stars=0;hasKey=false;hasCode=false;shield=false;curse=false;doorFound=chestFound=doorOpen=won=false;
  code=[];for(let i=0;i<CODE_LEN;i++)code.push(rnd(10));
@@ -213,7 +224,7 @@ function reset(){
  fillButtons(true);
  const a=Math.random()*Math.PI*2;chest.position.set(Math.sin(a)*2.6,0,Math.cos(a)*2.6);chest.rotation.y=a+Math.PI;
  camera.position.set(0,1.6,0);yaw=0;pitch=0;
- hunger=100;lowWarned=false;knowsNote=false;chestCode=''+rnd(10)+rnd(10)+rnd(10);clearSpawned();placeNotes();resetDuck();hud();
+ hunger=100;lowWarned=false;knowsNote=false;chestCode=''+rnd(10)+rnd(10)+rnd(10);clearSpawned();placeNotes();resetDuck();resetRope();hud();
 }
 
 /* ---------- cards ---------- */
@@ -224,7 +235,7 @@ function info(emoji,title,text,cb,btn){show('<div class="big">'+emoji+'</div><h2
 function loseLife(){if(shield){shield=false;hud();return '🛡 Your shield saved your life!';}lives--;sfx.life();hud();return 'You lost a life 💔';}
 function afterTurn(){
  if(lives<=0){info('💔','Out of lives!','You lost all 3 lives. The room resets — try again!',()=>{reset();},'Restart');return;}
- if(buttons.every(b=>b.used)){fillButtons(false);toast('✨ All new buttons appeared!');}
+ [false,true].forEach(up=>{if(buttons.filter(b=>b.up===up).every(b=>b.used)){fillRoom(up,false);toast('✨ All new buttons appeared!');}});
 }
 function addStars(n){stars=Math.max(0,stars+n);hud();}
 
@@ -233,7 +244,7 @@ function press(b){
  if(b.used||busy)return;b.used=true;b.tz=.05;b.cap.material.color.set(0x59606b);b.cap.material.emissive.set(0x000000);b.base.material.color.set(0x333a44);
  sfx.press();busy=true;setTimeout(()=>resolve(b),380);
 }
-function peekSome(){const left=shuffle(buttons.filter(b=>!b.used)).slice(0,3);const col={good:0x06d6a0,bad:0xff2244,chal:0xffd60a,door:0x3a86ff,chest:0x3a86ff,paper:0x3a86ff,window:0xff9f1c,vase:0xff9f1c,loot:0xff9f1c};left.forEach(b=>b.base.material.color.set(col[b.type]));return left.length;}
+function peekSome(){const left=shuffle(buttons.filter(b=>!b.used&&b.up===inAttic)).slice(0,3);const col={good:0x06d6a0,bad:0xff2244,chal:0xffd60a,door:0x3a86ff,chest:0x3a86ff,paper:0x3a86ff,window:0xff9f1c,vase:0xff9f1c,loot:0xff9f1c,rope:0x3a86ff,quack:0x3a86ff};left.forEach(b=>b.base.material.color.set(col[b.type]));return left.length;}
 function resolve(b){
  const t=b.type;
  if(t==='door'){doorFound=true;door.visible=true;door.scale.y=.01;sfx.good();
@@ -242,6 +253,8 @@ function resolve(b){
   show('<h2>📄 A piece of paper popped out!</h2><div class="paper">'+code.join('')+'</div><p>That is the door passcode! It is saved at the top of the screen.</p><button class="go">OK</button>');card.querySelector('.go').onclick=()=>{hide();afterTurn();};return;}
  if(t==='chest'){chestFound=true;chest.visible=true;chest.scale.set(.01,.01,.01);sfx.good();
   info('🧰','A treasure chest!','A chest dropped into the room. The door key is inside — it costs <b>'+KEY_COST+' ⭐</b> to open. Click the chest when you have enough.',afterTurn);return;}
+ if(t==='rope'){sfx.good();const rp=dropRope();firstTime('rope','🪢','A rope!','A hatch opened in the ceiling and a <b>rope</b> dropped down! <b>Click the rope</b> to climb up to the second room of buttons.','🪢 A rope dropped from the ceiling! Click it to climb.',rp);return;}
+ if(t==='quack'){sfx.good();const dp=revealDuck();firstTime('quack','🦆','Quack?!','You heard a loud <b>quack</b>! Something golden is up on the ceiling. Look up and find it!','🦆 Quack! Look up at the ceiling!',dp);return;}
  if(t==='window'){sfx.good();const fp=spawnWindow(b);firstTime('window','🪟','A window pops out!','A window popped out of the wall and <b>food fell out</b>! Click the food on the floor to eat it. Your <b>🍽 bar</b> needs it.','🪟 Food is falling out of the window!',fp);return;}
  if(t==='vase'){sfx.good();const v=spawnVase();firstTime('vase','🏺','A vase!','A vase appeared in the room. <b>Click it 3 times to break it</b> and see what is inside.','🏺 A vase! Click it 3 times to break it.',v.pos);return;}
  if(t==='loot'){sfx.good();const c=spawnLoot();firstTime('loot','🧰','A locked chest!','<b>Smash it</b> by clicking the chest 6 times (only food and stars survive a smash). Or click its <b>🔒 lock</b> and type the 3-digit code from a <b>yellow sticky note 📝</b> on the walls. Opening it with the code can give the key, the passcode, hearts and more!','🧰 A chest! Smash it, or use the code from a sticky note.',c.pos);return;}
@@ -369,13 +382,13 @@ function emojiTex(e){if(eTex[e])return eTex[e];const c=document.createElement('c
  x.font='88px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';
  x.shadowColor='rgba(255,255,255,.95)';x.shadowBlur=16;x.fillText(e,64,70);x.fillText(e,64,70);return eTex[e]=new THREE.CanvasTexture(c);}
 function unclick(o){o.traverse(m=>{const i=clickables.indexOf(m);if(i>=0)clickables.splice(i,1);});}
-function faceTo(p){const dx=p.x-camera.position.x,dz=p.z-camera.position.z,hd=Math.hypot(dx,dz)||1;yaw=Math.atan2(-dx,-dz);pitch=Math.max(-1.1,Math.min(1.1,Math.atan2(p.y-1.6,hd)));}
+function faceTo(p){const dx=p.x-camera.position.x,dz=p.z-camera.position.z,hd=Math.hypot(dx,dz)||1;yaw=Math.atan2(-dx,-dz);pitch=Math.max(-1.1,Math.min(1.1,Math.atan2(p.y-camera.position.y,hd)));}
 function firstTime(key,emoji,title,text,short,pos){
  if(pos)faceTo(pos);
  if(!tips[key]){tips[key]=1;info(emoji,title,text,afterTurn);}
  else{toast(short);busy=false;afterTurn();}
 }
-function clearWindows(){spawned.windows.forEach(w=>w.wg.remove(w.g));spawned.windows.length=0;}
+function clearWindows(up){const keep=[];spawned.windows.forEach(w=>{if(up===undefined||w.up===up)w.wg.remove(w.g);else keep.push(w);});spawned.windows.length=0;keep.forEach(w=>spawned.windows.push(w));}
 function clearSpawned(){
  clearWindows();[...spawned.foods].forEach(removeFood);
  spawned.vases.forEach(v=>{scene.remove(v.g);unclick(v.g);});spawned.vases.length=0;
@@ -385,14 +398,14 @@ function clearSpawned(){
 }
 function floorSpot(){
  const taken=spawned.vases.map(v=>v.g.position).concat(spawned.chests.map(c=>c.g.position),[chest.position]);
- let p;for(let i=0;i<40;i++){const a=Math.random()*6.283,r=2+Math.random()*2.3;p=new THREE.Vector3(Math.sin(a)*r,0,Math.cos(a)*r);
-  if(taken.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>1.3)&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)>1.1)break;}
+ let p;for(let i=0;i<40;i++){const a=Math.random()*6.283,r=2+Math.random()*2.3;p=new THREE.Vector3(Math.sin(a)*r,FY,Math.cos(a)*r);
+  if(taken.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>1.3)&&Math.hypot(p.x-HX,p.z-HZ)>1.9&&Math.hypot(p.x-camera.position.x,p.z-camera.position.z)>1.1)break;}
  return p;}
 
 // food
-function makeFood(f,pos,vel){
+function makeFood(f,pos,vel,fy0){
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:emojiTex(f[0]),transparent:true}));sp.scale.set(.8,.8,1);sp.position.copy(pos);
- const o={e:f[0],v:f[1],vel:vel.clone(),landed:false,ph:Math.random()*6,s:sp};sp.userData={kind:'food',f:o};
+ const o={e:f[0],v:f[1],vel:vel.clone(),landed:false,ph:Math.random()*6,s:sp,fy:(fy0===undefined?FY:fy0)};sp.userData={kind:'food',f:o};
  scene.add(sp);clickables.push(sp);spawned.foods.push(o);while(spawned.foods.length>14)removeFood(spawned.foods[0]);return o;}
 function removeFood(o){scene.remove(o.s);const i=clickables.indexOf(o.s);if(i>=0)clickables.splice(i,1);const j=spawned.foods.indexOf(o);if(j>=0)spawned.foods.splice(j,1);}
 function dropFoods(pos,n){for(let i=0;i<n;i++)makeFood(FOODS[rnd(FOODS.length)],pos.clone().add(new THREE.Vector3((Math.random()-.5)*.4,.3,(Math.random()-.5)*.4)),new THREE.Vector3((Math.random()-.5)*2.2,2+Math.random()*1.5,(Math.random()-.5)*2.2));}
@@ -408,11 +421,11 @@ function spawnWindow(b){
  const dark=new THREE.Mesh(new THREE.PlaneGeometry(.8,.8),new THREE.MeshBasicMaterial({color:0x0b0e1a}));dark.position.z=-.02;g.add(dark);
  const hinges=[-1,1].map(sd=>{const h=new THREE.Group();h.position.set(sd*.4,0,.04);g.add(h);
   const pane=new THREE.Mesh(new THREE.BoxGeometry(.4,.8,.03),M({color:0xbfe6ff,transparent:true,opacity:.55,roughness:.1}));pane.position.x=-sd*.2;h.add(pane);return h;});
- const w={g,wg,t:0,hinges};spawned.windows.push(w);sfx.chal();
+ const w={g,wg,t:0,hinges,up:b.up};spawned.windows.push(w);sfx.chal();
  setTimeout(()=>{if(spawned.windows.indexOf(w)<0)return;
   const p=wg.localToWorld(new THREE.Vector3(b.x,b.y,.35)),n=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry)).multiplyScalar(1.3+Math.random()*.6);n.y=1.2;
-  makeFood(FOODS[rnd(FOODS.length)],p,n);tone(520,.12,'triangle',.12);},900);
- const wp=wg.localToWorld(new THREE.Vector3(b.x,b.y,.4));return new THREE.Vector3(wp.x,b.y*.45,wp.z);
+  makeFood(FOODS[rnd(FOODS.length)],p,n,b.up?UPY:0);tone(520,.12,'triangle',.12);},900);
+ const wp=wg.localToWorld(new THREE.Vector3(b.x,b.y,.4));return new THREE.Vector3(wp.x,(b.up?UPY:0)+b.y*.45,wp.z);
 }
 
 // vase: click 3 times to break it
@@ -422,7 +435,7 @@ function spawnVase(){
  const g=new THREE.Group();g.position.copy(p);g.scale.setScalar(.01);scene.add(g);
  const mesh=new THREE.Mesh(new THREE.LatheGeometry(VASEPTS,20),M({color:col,roughness:.35,metalness:.1,side:THREE.DoubleSide}));g.add(mesh);
  const stripe=new THREE.Mesh(new THREE.TorusGeometry(.385,.03,6,20),M({color:0xffd60a}));stripe.rotation.x=Math.PI/2;stripe.position.y=.3;g.add(stripe);
- const v={g,col,hits:0,wob:0,done:false,pos:new THREE.Vector3(p.x,.5,p.z)};mesh.userData={kind:'vase',v};stripe.userData=mesh.userData;
+ const v={g,col,hits:0,wob:0,done:false,pos:new THREE.Vector3(p.x,p.y+.5,p.z)};mesh.userData={kind:'vase',v};stripe.userData=mesh.userData;
  clickables.push(mesh,stripe);spawned.vases.push(v);return v;}
 function hitVase(v){
  if(v.done)return;v.hits++;v.wob=.45;tone(200+v.hits*90,.09,'square',.1);
@@ -430,7 +443,7 @@ function hitVase(v){
  v.done=true;scene.remove(v.g);unclick(v.g);const i=spawned.vases.indexOf(v);if(i>=0)spawned.vases.splice(i,1);
  for(let k=0;k<18;k++){const m=new THREE.Mesh(new THREE.BoxGeometry(.08+Math.random()*.1,.08+Math.random()*.1,.03),M({color:v.col}));
   m.position.copy(v.pos).add(new THREE.Vector3((Math.random()-.5)*.4,(Math.random()-.3)*.6,(Math.random()-.5)*.4));scene.add(m);
-  spawned.shards.push({m,vel:new THREE.Vector3((Math.random()-.5)*4,2+Math.random()*2.5,(Math.random()-.5)*4),life:2.2});}
+  spawned.shards.push({m,vel:new THREE.Vector3((Math.random()-.5)*4,2+Math.random()*2.5,(Math.random()-.5)*4),life:2.2,fy:FY});}
  tone(180,.25,'sawtooth',.12);tone(120,.3,'sawtooth',.1,.05);tone(900,.06,'square',.06,.02);
  setTimeout(()=>lootReward('vase',v.pos,true),250);
 }
@@ -444,7 +457,7 @@ function spawnLoot(){
  const lidP=new THREE.Group();lidP.position.set(0,.55,-.35);g.add(lidP);
  const lid=new THREE.Mesh(new THREE.BoxGeometry(1.1,.24,.7),steel);lid.position.set(0,.12,.35);lidP.add(lid);
  const lk=new THREE.Mesh(new THREE.BoxGeometry(.24,.3,.1),M({color:0xffd60a,metalness:.6,roughness:.3,emissive:0x553300,emissiveIntensity:.5}));lk.position.set(0,.47,.39);g.add(lk);
- const ch={g,lidP,lock:lk,hits:0,shake:0,opened:false,bx:p.x,pos:new THREE.Vector3(p.x,.4,p.z)};
+ const ch={g,lidP,lock:lk,hits:0,shake:0,opened:false,bx:p.x,pos:new THREE.Vector3(p.x,p.y+.4,p.z)};
  [body,bnd,lid].forEach(m=>{m.userData={kind:'lootBody',ch};});lk.userData={kind:'lootLock',ch};
  clickables.push(body,bnd,lid,lk);spawned.chests.push(ch);return ch;}
 function hitLoot(ch){
@@ -512,31 +525,69 @@ function updSpawned(dt,now){
  for(const w of spawned.windows){w.t+=dt;w.g.scale.setScalar(Math.max(.01,Math.min(1,w.t/.4))*1.3);const o=Math.max(0,Math.min(1,(w.t-.4)/.5));w.hinges[0].rotation.y=-1.7*o;w.hinges[1].rotation.y=1.7*o;}
  for(const o of spawned.foods){
   if(!o.landed){o.vel.y-=9*dt;o.s.position.addScaledVector(o.vel,dt);o.s.position.x=Math.max(-5.4,Math.min(5.4,o.s.position.x));o.s.position.z=Math.max(-5.4,Math.min(5.4,o.s.position.z));
-   if(o.s.position.y<=.3){o.s.position.y=.3;if(o.vel.y<-2.5){o.vel.y=-o.vel.y*.35;o.vel.x*=.6;o.vel.z*=.6;}else o.landed=true;}}
-  else o.s.position.y=.3+Math.sin(now/300+o.ph)*.05;}
+   if(o.s.position.y<=o.fy+.3){o.s.position.y=o.fy+.3;if(o.vel.y<-2.5){o.vel.y=-o.vel.y*.35;o.vel.x*=.6;o.vel.z*=.6;}else o.landed=true;}}
+  else o.s.position.y=o.fy+.3+Math.sin(now/300+o.ph)*.05;}
  for(const v of spawned.vases){if(v.g.scale.x<1)v.g.scale.setScalar(Math.min(1,v.g.scale.x+dt*3));if(v.wob>0){v.wob-=dt;v.g.rotation.z=Math.sin(now/20)*.18*Math.max(0,v.wob/.45);}else v.g.rotation.z=0;}
  for(const c of spawned.chests){if(c.g.scale.x<1)c.g.scale.setScalar(Math.min(1,c.g.scale.x+dt*3));
   if(c.shake>0){c.shake-=dt;c.g.position.x=c.bx+Math.sin(now/15)*.05*Math.max(0,c.shake/.35);}else c.g.position.x=c.bx;
   c.lidP.rotation.x+=((c.opened?-1.2:0)-c.lidP.rotation.x)*.12;}
  for(let i=spawned.shards.length-1;i>=0;i--){const h=spawned.shards[i];h.vel.y-=9*dt;h.m.position.addScaledVector(h.vel,dt);h.m.rotation.x+=dt*6;h.m.rotation.z+=dt*5;
-  if(h.m.position.y<.05){h.m.position.y=.05;h.vel.multiplyScalar(.3);}h.life-=dt;if(h.life<=0){scene.remove(h.m);spawned.shards.splice(i,1);}}
+  if(h.m.position.y<h.fy+.05){h.m.position.y=h.fy+.05;h.vel.multiplyScalar(.3);}h.life-=dt;if(h.life<=0){scene.remove(h.m);spawned.shards.splice(i,1);}}
 }
 
-/* ---------- secret duck (Easter egg) ---------- */
+/* ---------- rope up to the second room ---------- */
+let inAttic=false,FY=0;
+const hatch=new THREE.Group();hatch.position.set(HX-HS,H-.05,HZ);scene.add(hatch);
+(function(){const m=new THREE.Mesh(new THREE.BoxGeometry(2*HS,.08,2*HS),M({color:0x8a5a2b,roughness:.7}));m.position.x=HS;hatch.add(m);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.14,.025,8,16),M({color:0xffd60a,metalness:.6,roughness:.3}));ring.rotation.x=Math.PI/2;ring.position.set(HS,-.07,0);hatch.add(ring);})();
+const RL=4.3,rope={g:new THREE.Group(),ready:false,t:0,hit:null};
+(function(){const g=rope.g;g.position.set(HX,H-.05,HZ);g.scale.y=.01;g.visible=false;scene.add(g);
+ const rm=M({color:0xc8a165,roughness:.9});
+ const cyl=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,RL,8),rm);cyl.position.y=-RL/2;g.add(cyl);
+ for(let i=0;i<8;i++){const k=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),rm);k.position.y=-.4-i*.52;g.add(k);}
+ const hit=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,RL,8),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=-RL/2;hit.userData={kind:'rope'};g.add(hit);rope.hit=hit;})();
+function dropRope(){rope.ready=true;rope.t=0;rope.g.visible=true;if(clickables.indexOf(rope.hit)<0)clickables.push(rope.hit);sfx.chal();return new THREE.Vector3(HX,2.2,HZ);}
+function resetRope(){rope.ready=false;rope.t=0;rope.g.visible=false;rope.g.scale.y=.01;hatch.rotation.z=0;const i=clickables.indexOf(rope.hit);if(i>=0)clickables.splice(i,1);inAttic=false;FY=0;climb.on=false;}
+function updRope(dt,now){hatch.rotation.z+=((rope.ready?-1.45:0)-hatch.rotation.z)*Math.min(1,dt*6);
+ if(rope.ready){rope.t+=dt;if(rope.t>.45)rope.g.scale.y+=(1-rope.g.scale.y)*Math.min(1,dt*7);rope.g.rotation.z=Math.sin(now/900)*.02;}}
+const climb={on:false,t:0,up:true,x0:0,z0:0,y0:0};
+function clickRope(){if(climb.on||busy||won||!rope.ready)return;climb.on=true;climb.up=!inAttic;climb.t=0;climb.x0=camera.position.x;climb.z0=camera.position.z;busy=true;tone(300,.1,'triangle',.1);tone(360,.1,'triangle',.1,.15);}
+function angW(a){while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;}
+function updClimb(dt){
+ if(!climb.on)return;climb.t+=dt;
+ const yL=1.6,yH=UPY+1.6,tx=HX+.45,tz=HZ,total=climb.up?3.3:2.8;
+ const p1=Math.min(1,climb.t/.8),e1=p1*p1*(3-2*p1),p2=Math.max(0,Math.min(1,(climb.t-.8)/2)),e2=p2*p2*(3-2*p2);
+ const p3=climb.up?Math.max(0,Math.min(1,(climb.t-2.8)/.5)):0,e3=p3*p3*(3-2*p3);
+ const yFrom=climb.up?yL:yH,yTo=climb.up?yH:yL;
+ camera.position.x=climb.x0+(tx-climb.x0)*e1+(climb.up?(HX+1.7-tx)*e3:0);camera.position.z=climb.z0+(tz-climb.z0)*e1;camera.position.y=yFrom+(yTo-yFrom)*e2;
+ const ty=Math.atan2(-(HX-camera.position.x),-(HZ-camera.position.z));yaw+=angW(ty-yaw)*Math.min(1,dt*5);
+ pitch+=((climb.up?.5:-.5)*Math.sin(Math.PI*p2)-pitch)*Math.min(1,dt*6);
+ if(climb.t>=total){climb.on=false;inAttic=climb.up;FY=inAttic?UPY:0;camera.position.y=inAttic?yH:yL;pitch=0;busy=false;
+  if(inAttic&&!tips.attic){tips.attic=1;info('🏠','The second room!','You climbed up! There are more buttons up here. To go back down, look through the hole in the floor and click the rope.');}
+  else toast(inAttic?'🧗 The second room!':'🧗 Back in the first room');}
+}
+
+/* ---------- golden duck (Easter egg, only in the second room) ---------- */
 let ducks=0;try{ducks=parseInt(localStorage.getItem('buttonRoomDucks'))||0;}catch(e){}
-const duck=new THREE.Group();scene.add(duck);
-const dk={found:false,falling:false,vy:0,hop:0,party:0,hint:90};
-(function(){const yl=M({color:0xffd60a,roughness:.5}),og=M({color:0xff8c00,roughness:.5}),bk=new THREE.MeshBasicMaterial({color:0x111111});
- const body=new THREE.Mesh(new THREE.SphereGeometry(.5,16,12),yl);body.scale.set(1,.75,1.2);body.position.y=.4;duck.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),yl);head.position.set(0,.88,.4);duck.add(head);
+const duck=new THREE.Group();duck.visible=false;scene.add(duck);const duckParts=[];
+const dk={found:false,shown:false,falling:false,vy:0,hop:0,party:0,hint:20};
+(function(){const gd=M({color:0xffc933,metalness:.6,roughness:.3,emissive:0x664400,emissiveIntensity:.55}),og=M({color:0xff8c00,roughness:.5}),bk=new THREE.MeshBasicMaterial({color:0x111111});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.5,16,12),gd);body.scale.set(1,.75,1.2);body.position.y=.4;duck.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.3,16,12),gd);head.position.set(0,.88,.4);duck.add(head);
  const beak=new THREE.Mesh(new THREE.BoxGeometry(.24,.08,.24),og);beak.position.set(0,.84,.68);duck.add(beak);
  [-1,1].forEach(sd=>{const e=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),bk);e.position.set(sd*.13,.95,.62);duck.add(e);});
- const tail=new THREE.Mesh(new THREE.ConeGeometry(.16,.3,8),yl);tail.rotation.x=-1.2;tail.position.set(0,.55,-.62);duck.add(tail);
- duck.traverse(m=>{if(m.isMesh){m.userData={kind:'duck'};clickables.push(m);}});})();
+ const tail=new THREE.Mesh(new THREE.ConeGeometry(.16,.3,8),gd);tail.rotation.x=-1.2;tail.position.set(0,.55,-.62);duck.add(tail);
+ const gl=new THREE.PointLight(0xffd34d,.8,6);gl.position.set(0,.6,.2);duck.add(gl);
+ duck.traverse(m=>{if(m.isMesh){m.userData={kind:'duck'};duckParts.push(m);}});})();
 function quack(v){tone(520,.08,'sawtooth',v||.12);tone(380,.14,'sawtooth',v||.12,.09);}
-function resetDuck(){const c=[[5.2,5.2],[-5.2,5.2],[5.2,-5.2],[-5.2,-5.2]][rnd(4)];
- duck.scale.setScalar(.6);duck.position.set(c[0],H,c[1]);duck.rotation.set(Math.PI,Math.atan2(-c[0],-c[1]),0);
- dk.found=false;dk.falling=false;dk.vy=0;dk.hop=0;dk.party=0;dk.hint=70+Math.random()*70;partyOff();}
+function revealDuck(){
+ const c=[[5.2,5.2],[-5.2,5.2],[5.2,-5.2],[-5.2,-5.2]][rnd(4)];
+ duck.scale.setScalar(.01);duck.position.set(c[0],UPY+H,c[1]);duck.rotation.set(Math.PI,Math.atan2(-c[0],-c[1]),0);duck.visible=true;
+ duckParts.forEach(m=>{if(clickables.indexOf(m)<0)clickables.push(m);});dk.shown=true;dk.hint=12;
+ quack(.15);tone(620,.1,'sawtooth',.12,.3);tone(450,.16,'sawtooth',.12,.4);
+ return new THREE.Vector3(c[0],UPY+H-.5,c[1]);}
+function resetDuck(){duck.visible=false;duckParts.forEach(m=>{const i=clickables.indexOf(m);if(i>=0)clickables.splice(i,1);});
+ dk.found=false;dk.shown=false;dk.falling=false;dk.vy=0;dk.hop=0;dk.party=0;partyOff();}
 function partyOff(){buttons.forEach(b=>{if(!b.used&&b.col!==undefined){b.cap.material.color.set(b.col);b.cap.material.emissive.set(b.col);}});}
 function confetti(n){const em=['🎉','⭐','🎊','✨','🦆'];for(let i=0;i<n;i++){const sp=document.createElement('span');sp.className='conf';sp.textContent=em[rnd(em.length)];sp.style.left=rnd(100)+'vw';sp.style.animationDuration=(2+Math.random()*3)+'s';sp.style.animationDelay=(Math.random()*1.5)+'s';document.body.appendChild(sp);setTimeout(()=>sp.remove(),6500);}}
 function hitDuck(){
@@ -544,14 +595,17 @@ function hitDuck(){
  if(dk.found){toast('🦆 Quack!');dk.hop=.3;return;}
  dk.found=true;dk.falling=true;dk.vy=0;ducks++;try{localStorage.setItem('buttonRoomDucks',ducks);}catch(e){}
  hunger=100;lowWarned=false;let gift;if(lives<3){lives++;gift='an extra ❤️';}else{shield=true;gift='a 🛡 shield';}
- addStars(3);dk.party=14;confetti(40);sfx.win();hud();
- info('🦆','You found the secret duck!','Quack quack! It was hiding on the ceiling. It gave you a full 🍽 bar, 3 ⭐ and '+gift+'. Click the duck again to hear it quack!');
+ addStars(5);dk.party=14;confetti(40);sfx.win();hud();
+ info('🦆','You found the golden duck!','Quack quack! It was hiding on the ceiling of the second room. It gave you a full 🍽 bar, 5 ⭐ and '+gift+'. Click the duck again to hear it quack!');
 }
 function updDuck(dt,now){
- if(dk.falling){dk.vy-=9*dt;duck.position.y+=dk.vy*dt;duck.rotation.x+=(0-duck.rotation.x)*.12;
-  if(duck.position.y<=0){duck.position.y=0;if(dk.vy<-3)dk.vy=-dk.vy*.4;else{dk.falling=false;dk.vy=0;}}}
- else if(dk.found){duck.rotation.x+=(0-duck.rotation.x)*.2;if(dk.hop>0){dk.hop-=dt;duck.position.y=Math.abs(Math.sin(dk.hop*20))*.25*Math.max(0,dk.hop/.3);}else duck.position.y=0;}
- else{duck.rotation.z=Math.sin(now/700)*.05;if(started&&!won&&!busy){dk.hint-=dt;if(dk.hint<=0){dk.hint=90+Math.random()*80;quack(.035);}}}
+ if(dk.shown){
+  if(dk.falling){dk.vy-=9*dt;duck.position.y+=dk.vy*dt;duck.rotation.x+=(0-duck.rotation.x)*.12;
+   if(duck.position.y<=UPY){duck.position.y=UPY;if(dk.vy<-3)dk.vy=-dk.vy*.4;else{dk.falling=false;dk.vy=0;}}}
+  else if(dk.found){duck.rotation.x+=(0-duck.rotation.x)*.2;if(dk.hop>0){dk.hop-=dt;duck.position.y=UPY+Math.abs(Math.sin(dk.hop*20))*.25*Math.max(0,dk.hop/.3);}else duck.position.y=UPY;}
+  else{if(duck.scale.x<.6)duck.scale.setScalar(Math.min(.6,duck.scale.x+dt*1.2));duck.rotation.z=Math.sin(now/700)*.05;
+   if(started&&!won&&!busy&&inAttic){dk.hint-=dt;if(dk.hint<=0){dk.hint=20+Math.random()*25;quack(.05);}}}
+ }
  if(dk.party>0){dk.party-=dt;buttons.forEach((b,i)=>{if(!b.used){const col=new THREE.Color().setHSL((now/700+i*.06)%1,.9,.55);b.cap.material.color.copy(col);b.cap.material.emissive.copy(col);}});if(dk.party<=0)partyOff();}
 }
 
@@ -562,7 +616,7 @@ window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function pick(x,y){ndc.set(x/window.innerWidth*2-1,-(y/window.innerHeight)*2+1);ray.setFromCamera(ndc,camera);
  const hits=ray.intersectObjects(clickables,false);
- for(const h of hits){const u=h.object.userData;if(u.kind==='door'&&!door.visible)continue;if(u.kind==='chest'&&!chest.visible)continue;if(u.kind==='btn'&&u.b.used)continue;return u;}
+ for(const h of hits){const u=h.object.userData;if(u.kind==='door'&&!door.visible)continue;if(u.kind==='chest'&&!chest.visible)continue;if(u.kind==='btn'&&u.b.used)continue;if(u.kind!=='rope'&&((h.point.y>UPY-.05)!==inAttic))continue;return u;}
  return null;}
 const cv=$('#c');let drag=null;
 cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId);}catch(_){ }drag={id:e.pointerId,x:e.clientX,y:e.clientY,m:0};});
@@ -572,7 +626,7 @@ cv.addEventListener('pointermove',e=>{
  else if(e.pointerType==='mouse'&&!busy)cv.style.cursor=pick(e.clientX,e.clientY)?'pointer':'grab';});
 const endDrag=e=>{if(!drag||drag.id!==e.pointerId)return;const m=drag.m;drag=null;if(e.type==='pointerup'&&m<12&&!busy&&!won){const u=pick(e.clientX,e.clientY);if(!u)return;
  if(u.kind==='btn')press(u.b);else if(u.kind==='door')clickDoor();else if(u.kind==='chest')clickChest();
- else if(u.kind==='food')eat(u.f);else if(u.kind==='vase')hitVase(u.v);else if(u.kind==='lootBody')hitLoot(u.ch);else if(u.kind==='lootLock')lockLoot(u.ch);else if(u.kind==='note')showNote();else if(u.kind==='duck')hitDuck();}};
+ else if(u.kind==='food')eat(u.f);else if(u.kind==='vase')hitVase(u.v);else if(u.kind==='lootBody')hitLoot(u.ch);else if(u.kind==='lootLock')lockLoot(u.ch);else if(u.kind==='note')showNote();else if(u.kind==='duck')hitDuck();else if(u.kind==='rope')clickRope();}};
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 // joystick for touch screens
 let jx=0,jy=0;const joy=$('#joy'),jk=joy.querySelector('i');
@@ -604,7 +658,7 @@ function frame(now){
  lidP.rotation.x+=((hasKey?-1.2:0)-lidP.rotation.x)*.1;
  hinge.rotation.y+=((doorOpen?-1.9:0)-hinge.rotation.y)*.06;
  if(trophy.visible){const s=Math.min(1,trophy.scale.x+dt*1.2);trophy.scale.set(s,s,s);trophy.rotation.y+=dt*1.6;trophy.position.y=.55+Math.sin(now/400)*.08;}
- updSpawned(dt,now);updHunger(dt);updDuck(dt,now);
+ updClimb(dt);updRope(dt,now);updSpawned(dt,now);updHunger(dt);updDuck(dt,now);
  renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 reset();requestAnimationFrame(frame);
