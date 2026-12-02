@@ -728,10 +728,15 @@ function renderUpgrades(){$('gemCount').textContent=save.gems;const list=$('upLi
     row.appendChild(b);list.appendChild(row);});
   const hd=document.createElement('div');hd.className='up';hd.innerHTML='<div class="tx"><b>NEW SOLDIERS</b><div>Buy once with gems, then swap one of your soldiers out for it. The Miner always stays!</div></div>';list.appendChild(hd);
   EXTRAS.forEach(k=>{const row=document.createElement('div');row.className='up';const got=owns(k);row.innerHTML='<div class="ic">'+({witch:'🧙',healer:'✚',ninja:'🥷',vampire:'🦇'})[k]+'</div><div class="tx"><b>'+UNITS[k].name+'</b> <span class="pips">'+UNITS[k].cost+' ★ each</span><div>'+EXTRA_INFO[k]+'</div></div>';
-    const b=document.createElement('button');const eq=slotOf(k);b.textContent=got?(eq?'PUT BACK':'SWAP IN'):EXTRA_GEMS[k]+' ◆';
-    b.onclick=()=>{if(got){if(eq){delete save.eq[eq];persist();sfx('buy');renderUpgrades();$('upMsg').textContent=UNITS[k].name+' goes back to the bench.';}else pickSlot(k);return;}
+    const b=document.createElement('button');const eq=isEq(k);b.textContent=got?(eq?'PUT BACK':'SWAP IN'):EXTRA_GEMS[k]+' ◆';
+    b.onclick=()=>{if(got){if(eq){unequip(k);persist();sfx('buy');renderUpgrades();$('upMsg').textContent=UNITS[k].name+' goes back to the bench.';}else pickSlot(k);return;}
       const c=EXTRA_GEMS[k];if(save.gems<c){$('upMsg').textContent='You need '+(c-save.gems)+' more ◆ gems. Win more stages!';return;}save.gems-=c;save.buy=save.buy||{};save.buy[k]=1;persist();unlockAudio();sfx('buy');renderUpgrades();pickSlot(k);};
-    row.appendChild(b);list.appendChild(row);});}
+    row.appendChild(b);list.appendChild(row);});
+  {const hd2=document.createElement('div');hd2.className='up';hd2.innerHTML='<div class="tx"><b>EXTRA SOLDIER SLOTS</b><div>Buy slots with coins 🪙 so you can bring more soldier types without swapping. You have '+(save.coins||0)+' 🪙 and '+xs()+' of '+SLOT_COST.length+' extra slots.</div></div>';list.appendChild(hd2);
+   const row=document.createElement('div');row.className='up';const full=xs()>=SLOT_COST.length;row.innerHTML='<div class="ic">＋</div><div class="tx"><b>Extra slot #'+(full?SLOT_COST.length:xs()+1)+'</b><div>One more soldier card in battle.</div></div>';
+   const b=document.createElement('button');b.textContent=full?'ALL BOUGHT':SLOT_COST[xs()]+' 🪙';b.disabled=full;
+   b.onclick=()=>{const c=SLOT_COST[xs()];if((save.coins||0)<c){$('upMsg').textContent='You need '+(c-(save.coins||0))+' more 🪙 coins. Win more games!';return;}save.coins-=c;save.xs=xs()+1;persist();unlockAudio();sfx('buy');renderUpgrades();$('upMsg').textContent='You got an extra soldier slot!';};
+   row.appendChild(b);list.appendChild(row);}}
 $('upBack').onclick=()=>{hideAll();if(upReturn)upReturn();};
 let eggN=0,eggT=0;
 $('titleH1').onclick=()=>{if(!PREVIEW)return;const now=performance.now();if(now-eggT>1500)eggN=0;eggT=now;eggN++;
@@ -846,11 +851,20 @@ const EXTRA_GEMS={witch:4,healer:4,ninja:5,vampire:6};
 const EXTRA_INFO={witch:'Throws fire bombs that lift bugs into the air. When they fall they take extra damage!',healer:'Heals every soldier standing inside its green circle.',ninja:'Invisible! The first hit is a sneak attack (3x). Gets seen when it hits or is hit.',vampire:'Flies high. Only archers can shoot it! Bites heal the vampire.'};
 function owns(k){return !!(save.buy&&save.buy[k]);}
 const SWAP_SLOTS=['sword','thrower','bubble','titan'];   // the Miner (and the cannon and lightning) always stay
+const SLOT_COST=[8,15,25,40];   // coins for extra soldier slots
+function xs(){return save.xs||0;}
+function bonus(){return (save.bonus||[]).slice(0,xs());}
 function eqSlot(k){return (save.eq&&save.eq[k])||k;}
 function slotOf(x){return SWAP_SLOTS.find(s=>eqSlot(s)===x);}
-function cardList(){if(window.ALLCARDS)return CARDS.concat(EXTRAS);return CARDS.map(eqSlot);}
-function pickSlot(x){const back=upReturn;showMsg('Swap in the '+UNITS[x].name+'!','You can only bring a few soldier types. Pick one to swap out. <b>The Miner always stays.</b>',
-  SWAP_SLOTS.map(s=>[UNITS[eqSlot(s)].name,()=>{save.eq=save.eq||{};const o=slotOf(x);if(o)delete save.eq[o];save.eq[s]=x;persist();sfx('buy');showUpgrades(back);$('upMsg').textContent=UNITS[x].name+' is now one of your soldiers!';}]).concat([['Not now',()=>showUpgrades(back)]]));}
+function isEq(x){return !!slotOf(x)||bonus().includes(x);}
+function unequip(x){const o=slotOf(x);if(o)delete save.eq[o];if(save.bonus)save.bonus=save.bonus.filter(b=>b!==x);}
+function cardList(){if(window.ALLCARDS)return CARDS.concat(EXTRAS);return CARDS.map(eqSlot).concat(bonus());}
+function pickSlot(x){const back=upReturn,fin=()=>{persist();sfx('buy');showUpgrades(back);$('upMsg').textContent=UNITS[x].name+' is now one of your soldiers!';},btns=[];
+  if(bonus().length<xs()&&!isEq(x))btns.push(['Free extra slot',()=>{save.bonus=bonus().concat([x]);fin();}]);
+  for(const s of SWAP_SLOTS)btns.push([UNITS[eqSlot(s)].name,()=>{save.eq=save.eq||{};unequip(x);save.eq[s]=x;fin();}]);
+  for(const b of bonus())if(b!==x)btns.push([UNITS[b].name,()=>{unequip(x);save.bonus=bonus().map(q=>q===b?x:q);fin();}]);
+  btns.push(['Not now',()=>showUpgrades(back)]);
+  showMsg('Put the '+UNITS[x].name+' in your army!','Pick a spot. Swapping sends that soldier to the bench. <b>The Miner always stays.</b> You can buy extra slots with coins!',btns);}
 function trayFor(){const L=cardList(),n=L.length;if(n<=7)return L.map((k,i)=>({k,team:1,x:cardX(i),w:CARD_W}));const w=Math.floor((W-20-4*(n-1))/n);return L.map((k,i)=>({k,team:1,x:10+i*(w+4),w}));}
 function hid(o,u){return (o.type==='ninja'&&!(o.vis>0))||(o.type==='vampire'&&!(u&&u.def&&u.def.proj));}
 function fireBlast(tx,p){for(const o of G.units){if(o.team===p.team||o.dead||o.isBase||Math.abs(o.x-tx)>p.splash+o.def.w/2+14)continue;o.burn=Math.max(o.burn||0,150);if(!o.def.boss&&!o.def.fly&&o.type!=='titan'&&o.type!=='golem')o.lev=70;}burst(tx,GROUND-24,16,'#e8643a');burst(tx,GROUND-40,8,'#ffd24a');sfx('boom');}
