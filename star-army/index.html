@@ -204,7 +204,7 @@ const ENEMIES={
   king:   {name:'Glitch King',hp:6000,dmg:50,range:24, rate:60,speed:0.3, w:92,h:96,reward:200,splash:40,boss:true},
   megabeetle:{name:'Mega Beetle',hp:11000,dmg:80,range:22,rate:66,speed:0.33,w:124,h:66,reward:220,splash:45,boss:true},
   queen:  {name:'Bug Queen',  summon:'bug',hp:14000,dmg:66,range:20, rate:58,speed:0.3, w:96,h:84,reward:250,splash:30,boss:true},
-  golem:  {name:'Crack Golem',hp:18000,dmg:100,range:24, rate:70,speed:0.17,w:110,h:132,reward:400,splash:55,boss:true},
+  golem:  {name:'Crack Golem',hp:18000,dmg:100,range:24, rate:70,speed:0.09,w:110,h:132,reward:400,splash:55,boss:true},
 };
 const BOSSES=['king','megabeetle','queen','golem','spider','crackking','golem','queen','megabeetle','bugemperor'];
 const STAGE_NAMES=['Sunny Park','The Playground','Deep Forest','Dusty Desert','BOSS: Glitch King','Beach Day','Snowy Hills','Big City','Farm Town','BOSS: Mega Beetle',
@@ -544,7 +544,7 @@ function attack0(u,tg,m){m=m||1;
     if(u.def.splash){splash(px,u.team,u.def.splash,u.dmg*m);if(u.type==='titan'){G.shakeT=8;u.slamX=px;}}else{dmg(tg,u.dmg*m);burst(px,aimY(tg),3);}sfx('hit');}
   if(!u.def.proj)onHit(u,tg,m);}
 /* the Crack Golem's giant ORB: it reloads, charges up, then shoots a laser (3 closest soldiers) or throws a big rock */
-function golemStomp(u){if(G.ending||u.dead)return;const stp=Math.floor(u.walk*3/Math.PI);if(u.lastStep===undefined)u.lastStep=stp;if(stp!==u.lastStep){u.lastStep=stp;G.shakeT=Math.max(G.shakeT||0,9);P(u.x+(Math.random()-.5)*50,GROUND-4,{k:'dust',vx:(Math.random()-.5)*3,vy:-0.4-Math.random(),g:-0.01,life:26,col:'#b9b2a0'});sfx('boom');}if(u.stompCh>0){u.stompCh--;if(u.stompCh===0){let hit=0;for(const o of G.units)if(o.team>0&&!o.dead&&!o.isBase&&Math.abs(o.x-u.x)<110+o.def.w/2){dmg(o,u.dmg*0.9);burst(o.x,GROUND-8,6,INK);hit++;}
+function golemStomp(u){if(G.ending||u.dead)return;const stp=Math.floor(u.walk*2.2/Math.PI);if(u.lastStep===undefined)u.lastStep=stp;if(stp!==u.lastStep){u.lastStep=stp;G.shakeT=Math.max(G.shakeT||0,18);P(u.x+(Math.random()-.5)*50,GROUND-4,{k:'dust',vx:(Math.random()-.5)*3,vy:-0.4-Math.random(),g:-0.01,life:26,col:'#b9b2a0'});sfx('boom');}if(u.stompCh>0){u.stompCh--;if(u.stompCh===0){let hit=0;for(const o of G.units)if(o.team>0&&!o.dead&&!o.isBase&&Math.abs(o.x-u.x)<110+o.def.w/2){dmg(o,u.dmg*0.9);burst(o.x,GROUND-8,6,INK);hit++;}
     for(let i=0;i<10;i++)P(u.x+(Math.random()-.5)*140,GROUND-4,{k:'dust',vx:(Math.random()-.5)*4,vy:-0.5-Math.random()*1.2,g:-0.01,life:34,col:'#b9b2a0'});P(u.x,GROUND-4,{k:'ring',life:20,g:0,col:'#444',len:60});G.shakeT=Math.max(G.shakeT||0,hit?14:8);sfx('boom');u.stompCd=170;}return;}
   if(u.stompCd>0){u.stompCd--;return;}
   if(G.units.some(o=>o.team>0&&!o.dead&&!o.isBase&&Math.abs(o.x-u.x)<95)){u.stompCh=28;}}
@@ -629,7 +629,7 @@ function update(){G.time++;camStep();if(G.ores)for(const o of G.ores)if(o.out&&-
     if(q.land&&!q.rest&&q.vy>0&&q.y>=q.fy){if(q.vy>3&&!q.bounced){q.y=q.fy;q.vy*=-0.35;q.vx*=0.6;q.bounced=true;}else{q.y=q.fy;q.rest=true;q.vx=0;q.vy=0;q.g=0;}}}G.parts=G.parts.filter(q=>q.life>0);
   for(const f of G.floats){f.y-=0.7;f.life--;}G.floats=G.floats.filter(f=>f.life>0);
   for(const b of G.bolts)b.life--;G.bolts=G.bolts.filter(b=>b.life>0);
-  if(G.flash>0)G.flash--;if(G.banner>0)G.banner--;if(G.shieldMsg>0)G.shieldMsg--;if(G.tipT>0)G.tipT--;
+  if(G.flash>0)G.flash--;if(G.shakeT>0)G.shakeT--;if(G.banner>0)G.banner--;if(G.shieldMsg>0)G.shieldMsg--;if(G.tipT>0)G.tipT--;
   for(const k in G.press)if(G.press[k]>0)G.press[k]--;
   if(G.ending){const e=G.ending;e.t++;const b=e.won?G.ebase:G.pbase;if(e.t%5===0&&e.t<110&&!(G.mode==='night'&&e.won))burst(b.x+(Math.random()-.5)*b.w,GROUND-Math.random()*220,10);
     if(e.t===130)finish(e.won);return;}
@@ -959,7 +959,7 @@ function drawCrackKing(u,col){const cx=u.x,cy=u.y-70;ctx.strokeStyle='rgba(192,5
   drawErrShape(cx,cy,54,col,'ERR');ctx.strokeStyle=RED;ctx.lineWidth=3;zigzag(cx-30,cy-48,cx+20,cy+50,7,10);
   ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(cx-32,cy-46);ctx.lineTo(cx-32,cy-78);ctx.lineTo(cx-16,cy-60);ctx.lineTo(cx,cy-84);ctx.lineTo(cx+16,cy-60);ctx.lineTo(cx+32,cy-78);ctx.lineTo(cx+32,cy-46);ctx.closePath();ctx.fill();ctx.stroke();
   hatch(cx-32,cy-84,64,38,4,'rgba(192,57,43,.6)',1.2);}
-function drawGolem(u,col,f){const ph=u.walk*3,moving=u.walk!==u.gw0;u.gw0=u.walk;const sc=u.stompCh>0?u.stompCh/28:0;const bob=moving?Math.abs(Math.sin(ph))*4:0;const x=u.x,y=u.y-bob;ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.fillStyle='#fff';
+function drawGolem(u,col,f){const ph=u.walk*2.2,moving=u.walk!==u.gw0;u.gw0=u.walk;const sc=u.stompCh>0?u.stompCh/28:0;const bob=moving?Math.abs(Math.sin(ph))*4:0;const x=u.x,y=u.y-bob;ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.fillStyle='#fff';
   [-26,10].forEach((lx,i)=>{let lift=moving?Math.max(0,Math.sin(ph+i*Math.PI))*14:0;if(i===1)lift=Math.max(lift,sc>0?Math.sin(sc*Math.PI)*34:0);const ly=y+bob-lift,sw=moving?Math.cos(ph+i*Math.PI)*6:0;ctx.fillRect(x+lx+sw,ly-34,18,34);srect(x+lx+sw,ly-34,18,34,1);});
   ctx.fillRect(x-44,y-112,88,80);srect(x-44,y-112,88,80,1.4);
   ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=1.2;for(let r=0;r<4;r++){const yy=y-112+r*20;ctx.beginPath();ctx.moveTo(x-44,yy);ctx.lineTo(x+44,yy);ctx.stroke();for(let xx=x-44+(r%2?11:0);xx<x+44;xx+=22){ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx,yy+20);ctx.stroke();}}
@@ -1206,6 +1206,7 @@ function drawHUD(){seed(3);
 function drawModeBtn(){if(!PREVIEW||G.mode==='vs')return;{const b=MODE_BTN;ctx.save();ctx.globalAlpha=0.95;cpath(b.x,b.y,b.r,0.6);ctx.fillStyle=PAPER;ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=2.5;ctx.stroke();text(ctlMode==='keys'?'⌨':'🖱',b.x,b.y+1,20,INK);text(ctlMode==='keys'?'KEYS':'MOUSE',b.x,b.y+34,11,INK);ctx.restore();}}
 function draw(){const sc=cv.width/W;ctx.setTransform(sc,0,0,cv.height/H,0,0);ctx.lineCap='round';ctx.lineJoin='round';
   ctx.fillStyle=PAPER;ctx.fillRect(0,0,W,H);
+  if(G&&G.shakeT>0){const a=Math.min(G.shakeT,16)*0.9;ctx.setTransform(sc,0,0,cv.height/H,(Math.random()-.5)*a*sc,(Math.random()-.5)*a*sc);}
   if(!G)return;
   if(camOn()){ctx.save();ctx.translate(W/2,GROUND);ctx.scale(CAMZ,CAMZ);ctx.translate(-G.camX,-GROUND);ctx.drawImage(getBG(),0,0,W,H);if(WL()>W){ctx.save();ctx.translate(2*W,0);ctx.scale(-1,1);ctx.drawImage(getBG(),0,0,W,H);ctx.restore();}}
   else{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(getBG(),0,0);ctx.restore();}
