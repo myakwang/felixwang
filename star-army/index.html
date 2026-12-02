@@ -544,6 +544,10 @@ function attack0(u,tg,m){m=m||1;
     if(u.def.splash){splash(px,u.team,u.def.splash,u.dmg*m);if(u.type==='titan'){G.shakeT=8;u.slamX=px;}}else{dmg(tg,u.dmg*m);burst(px,aimY(tg),3);}sfx('hit');}
   if(!u.def.proj)onHit(u,tg,m);}
 /* the Crack Golem's giant ORB: it reloads, charges up, then shoots a laser (3 closest soldiers) or throws a big rock */
+function golemStomp(u){if(G.ending||u.dead)return;if(u.stompCh>0){u.stompCh--;if(u.stompCh===0){let hit=0;for(const o of G.units)if(o.team>0&&!o.dead&&!o.isBase&&Math.abs(o.x-u.x)<110+o.def.w/2){dmg(o,u.dmg*0.9);burst(o.x,GROUND-8,6,INK);hit++;}
+    for(let i=0;i<10;i++)P(u.x+(Math.random()-.5)*140,GROUND-4,{k:'dust',vx:(Math.random()-.5)*4,vy:-0.5-Math.random()*1.2,g:-0.01,life:34,col:'#b9b2a0'});P(u.x,GROUND-4,{k:'ring',life:20,g:0,col:'#444',len:60});G.shakeT=Math.max(G.shakeT||0,hit?14:8);sfx('boom');u.stompCd=170;}return;}
+  if(u.stompCd>0){u.stompCd--;return;}
+  if(G.units.some(o=>o.team>0&&!o.dead&&!o.isBase&&Math.abs(o.x-u.x)<95)){u.stompCh=28;}}
 function golemOrb(u){if(G.ending)return;const ox=u.x-8,oy=u.y-172;u.orbMax=u.hp<u.max/2?220:330;if(u.orbT===undefined){u.orbT=u.orbMax*0.6;u.orbN=0;}
   if(u.orbCh>0){if(--u.orbCh===0){const foes=G.units.filter(o=>o.team>0&&!o.dead&&u.x-o.x<600&&u.x-o.x>-40).sort((a,c)=>c.x-a.x);
       if(foes.length){if(u.orbN%2===0){G.lasers=G.lasers||[];G.flash=6;sfx('bolt');for(const o of foes.slice(0,3)){G.lasers.push({x1:ox,y1:oy,x2:o.x,y2:aimY(o),t:20});dmg(o,u.dmg*0.7);burst(o.x,aimY(o),8,RED);}}
@@ -561,7 +565,7 @@ function updateUnit(u){if(u.dead)return;if(u.type==='miner'){updateMiner(u);retu
   if(u.team>0&&aK()==='heal'&&G.time%30===0&&u.hp<u.max)u.hp=Math.min(u.max,u.hp+u.max*0.02);
   if(u.ice>0){if(--u.iceT<=0)shatter(u,false);return;}if(u.iceImm>0)u.iceImm--;
   if(u.slow>0){u.slow--;if(G.time%5>1)return;}
-  if(u.type==='golem')golemOrb(u);
+  if(u.type==='golem'){golemOrb(u);golemStomp(u);}
   const [tg,gap]=findTarget(u);
   if(u.def.summon&&--u.spawnT<=0){u.spawnT=260;const sk=u.def.summon;for(let i=0;i<2;i++){const b=makeUnit(-1,sk,ENEMIES[sk],u.x-u.def.w/2-10-i*30,G.s.mul);G.units.push(b);}burst(u.x,u.y-40,10);}
   if(u===G.ctl){controlHero(u,tg,gap);return;}
@@ -955,8 +959,8 @@ function drawCrackKing(u,col){const cx=u.x,cy=u.y-70;ctx.strokeStyle='rgba(192,5
   drawErrShape(cx,cy,54,col,'ERR');ctx.strokeStyle=RED;ctx.lineWidth=3;zigzag(cx-30,cy-48,cx+20,cy+50,7,10);
   ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(cx-32,cy-46);ctx.lineTo(cx-32,cy-78);ctx.lineTo(cx-16,cy-60);ctx.lineTo(cx,cy-84);ctx.lineTo(cx+16,cy-60);ctx.lineTo(cx+32,cy-78);ctx.lineTo(cx+32,cy-46);ctx.closePath();ctx.fill();ctx.stroke();
   hatch(cx-32,cy-84,64,38,4,'rgba(192,57,43,.6)',1.2);}
-function drawGolem(u,col,f){const x=u.x,y=u.y,st=Math.sin(u.walk)*4;ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.fillStyle='#fff';
-  for(const lx of [-26,10]){ctx.fillRect(x+lx,y-34,18,34);srect(x+lx,y-34+(lx<0?st:-st)*0.3,18,34,1);}
+function drawGolem(u,col,f){const ph=u.walk*7,moving=u.walk!==u.gw0;u.gw0=u.walk;const sc=u.stompCh>0?u.stompCh/28:0;const bob=moving?Math.abs(Math.sin(ph))*4:0;const x=u.x,y=u.y-bob;ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.fillStyle='#fff';
+  [-26,10].forEach((lx,i)=>{let lift=moving?Math.max(0,Math.sin(ph+i*Math.PI))*14:0;if(i===1)lift=Math.max(lift,sc>0?Math.sin(sc*Math.PI)*34:0);const ly=y+bob-lift,sw=moving?Math.cos(ph+i*Math.PI)*6:0;ctx.fillRect(x+lx+sw,ly-34,18,34);srect(x+lx+sw,ly-34,18,34,1);});
   ctx.fillRect(x-44,y-112,88,80);srect(x-44,y-112,88,80,1.4);
   ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=1.2;for(let r=0;r<4;r++){const yy=y-112+r*20;ctx.beginPath();ctx.moveTo(x-44,yy);ctx.lineTo(x+44,yy);ctx.stroke();for(let xx=x-44+(r%2?11:0);xx<x+44;xx+=22){ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx,yy+20);ctx.stroke();}}
   ctx.strokeStyle=RED;ctx.lineWidth=4;zigzag(x+4,y-110,x-4,y-36,6,9);
