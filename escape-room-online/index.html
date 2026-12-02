@@ -156,7 +156,7 @@ input.word{-webkit-user-select:text;user-select:text}
 <div id="app">
   <div class="bar">
     <div id="live"></div>
-    <h1><small id="rnum">Room 1 of 45</small><span id="rname">Broom Closet</span></h1>
+    <h1><small id="rnum">Room 1 of 65</small><span id="rname">Broom Closet</span></h1>
     <span id="time">0:00</span>
     <button class="chip" id="bmode">Easy</button>
     <button class="chip" id="bhint">Hint</button>
@@ -418,6 +418,7 @@ let S={lvl:0,max:0,hints:0,ms:0,mode:'easy'};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(!S.tr) S.tr={};
 if(!S.mx) S.mx={easy:S.max||0,medium:0,hard:0};
+if(!S.v){ if(S.lvl>=40) S.lvl+=20; ['easy','medium','hard'].forEach(m=>{ if(S.mx[m]>=40) S.mx[m]+=20; }); S.v=2; }
 if(!MODES_OK(S.mode)) S.mode='easy';
 function MODES_OK(m){ return m==='easy'||m==='medium'||m==='hard'; }
 const MODES={
@@ -855,7 +856,7 @@ const RID=[['I have keys but no locks and space but no room. What am I?','KEYBOA
 const SCR=['PIRATE','DRAGON','CASTLE','ROCKET','JUNGLE','PLANET','WIZARD','LANTERN','MONSTER','PYRAMID','VOLCANO','TREASURE','DOLPHIN','CAPTAIN'];
 const FILL=[['Bees make ____.','HONEY'],['The sun rises in the ____.','EAST'],['Ice is frozen ____.','WATER'],['A group of fish is called a ____ of fish.','SCHOOL'],['We live on the planet ____.','EARTH'],['A baby dog is called a ____.','PUPPY'],['A triangle has ____ sides. Write the number as a word.','THREE']];
 const SENT=[['Pirates','hide','treasure','under','the','sand'],['The','brave','knight','opens','the','door'],['A','wizard','keeps','his','magic','book'],['We','must','escape','before','time','runs','out']];
-function genGate(i,hard,r){ const ri=a=>a[Math.floor(r()*a.length)], rn=(a,b)=>a+Math.floor(r()*(b-a+1)), kind=(i+Math.floor(r()*4))%(hard?5:4);
+function genGate(i,hard,r,fk){ const ri=a=>a[Math.floor(r()*a.length)], rn=(a,b)=>a+Math.floor(r()*(b-a+1)), kind=fk!=null?fk:(i+Math.floor(r()*4))%(hard?5:4);
   if(kind===0){ if(hard){ const a=rn(3,9),b=rn(3,9),c=rn(3,8),d=rn(2,15); return mathL(`(${a} + ${b}) × ${c} − ${d} = ?`,String((a+b)*c-d)); } const a=rn(3,9),b=rn(3,9),c=rn(2,20); return mathL(`${a} × ${b} + ${c} = ?`,String(a*b+c)); }
   if(kind===1){ const q=ri(RID); return {t:'word',word:q[1],q:q[0]+' ('+q[1].length+' letters)'}; }
   if(kind===2){ const w=ri(hard?SCR.filter(x=>x.length>=7):SCR); let l; do{ l=shuf(w.split(''),r).join(''); }while(l===w); return {t:'word',word:w,q:'Unscramble the letters to make a treasure word: '+l.split('').join(' ')+' ('+w.length+' letters)'}; }
@@ -863,8 +864,8 @@ function genGate(i,hard,r){ const ri=a=>a[Math.floor(r()*a.length)], rn=(a,b)=>a
   if(hard){ const sn=ri(SENT), w=shuf(sn.slice(),r); return orderL(w,[sn.join(' ').toLowerCase()]); }
   const f=ri(FILL); return fillL(f[0],f[1]); }
 function planLevel(n){ const L=LV[n], cp=a=>(a||[]).map(d=>[d[0],d[1],d[2]?Object.assign({},d[2]):undefined]), P={main:cp(L.main),secret:cp(L.secret),gates:0};
-  if(S.mode==='easy') return P;
-  if(!L.time) return planGems(n,S.mode==='hard');
+  if(S.mode==='easy'&&!L.gen) return P;
+  if(!L.time) return planCourse(n);
   const hard=S.mode==='hard', r=rng((S.sd||1)+n*7919+(hard?104729:1299709));
   const BARE=['chest','safe','locker','crate','barrel','vase','plant'], HOLD=['rug','crate','barrel','vase','plant','chest','safe','locker','painting','shelf','mirror'];
   const free=d=>d[2]&&d[2].has&&!(d[2].lock||d[2].needs||d[2].clue||d[2].secret||d[2].ask||d[2].trap);
@@ -878,28 +879,49 @@ function planLevel(n){ const L=LV[n], cp=a=>(a||[]).map(d=>[d[0],d[1],d[2]?Objec
   const wp=P.main.filter(d=>WALLS.includes(d[1])), fp=P.main.filter(d=>FLOORS.includes(d[1])), ws=shuf(WALLS.slice(),r), fs=shuf(FLOORS.slice(),r);
   wp.forEach((d,i)=>d[1]=ws[i]); fp.forEach((d,i)=>d[1]=fs[i]);
   return P; }
-/* Medium and Hard are different games from Easy: every normal room is rebuilt around the royal altar.
-   Medium: find 3 gems hidden under and behind things, put them on the altar, take the key.
-   Hard: the gems are behind a safe puzzle, in a nailed crate (find a hammer first) and under something; the altar may be in a secret room. */
-function planGems(n,hard){ const L=LV[n], r=rng((S.sd||1)+n*7919+(hard?104729:1299709)), P={main:[],secret:[],gates:0,extraT:hard?120:70};
+/* Twenty more rooms sit between the old room 40 and the five bosses. Their layouts are made here; their puzzles come from planCourse like every other room. */
+const RID2=RID.concat([['What has hands but cannot clap?','CLOCK'],['What goes up when the rain comes down?','UMBRELLA'],['What has a head and a tail but no body?','COIN'],['What has a mouth but never talks, and runs but never walks?','RIVER'],['What has many keys but cannot open a single lock?','PIANO'],['What is full of holes but still holds water?','SPONGE'],['The more you take away, the bigger I get. What am I?','HOLE'],['I am tall when I am young and short when I am old. What am I?','CANDLE'],['What has a thumb and four fingers but is not alive?','GLOVE'],['What has words but never speaks?','BOOK'],['What kind of room has no doors or windows?','MUSHROOM'],['What is black and white and read all over?','NEWSPAPER'],['The more of me there is, the less you see. What am I?','DARK'],['What can you break without ever touching it?','PROMISE'],['What belongs to you but other people use it more than you do?','NAME']]);
+(()=>{ const T=[['Observatory','star','#2f3b6b','tile','#3a3f55'],['Greenhouse','plain','#6f9a6a','tile','#a9b59a'],['Lighthouse','stripe','#c9d6dc','plank','#6a5a44'],['Bakery','stripe','#d9a96a','tile','#e8dcc2'],['Circus Tent','stripe','#c0392b','plain','#d8c27a'],['Ice Cave','stone','#8fb7c9','tile','#cfe3ee'],['Treehouse','plank','#8a6a3a','plank','#5c4630'],['Museum','plain','#cfc8b8','tile','#8d8a7a'],['Train Station','brick','#7a4a3a','tile','#6a6a6a'],['Wizard Tower','stone','#4a3a6a','star','#2a2040'],['Toy Workshop','star','#3d4f8a','plank','#7a5b3c'],['Music Room','stripe','#5a3a2a','plank','#3d2a1c'],['Cheese Cellar','brick','#c9a43a','stone','#6a5a2a'],['Moon Base','panel','#4a5a7a','panel','#2a3040'],['Haunted Attic','plank','#4a3f4f','plank','#2e2530'],['Pet Shop','tile','#6fa8a0','tile','#d8cdb0'],['Art Gallery','plain','#e0d8c8','plank','#a58a66'],['Robot Factory','panel','#5a6a6a','tile','#33424a'],['Dino Museum','stone','#6a5a3a','plain','#a8946a'],['Secret Garden','brick','#5a7a4a','stone','#4a5a40']];
+  const KS=['crate','barrel','vase','plant','lamp','painting','shelf','statue','mirror','chest','porthole','crate','barrel','vase'];
+  const gen=T.map((t,i)=>{ const r=rng(9000+i*131), ws=shuf(WALLS.slice(),r), fs=shuf(FLOORS.slice(),r), main=[], nw=6+Math.floor(r()*3), nf=1+Math.floor(r()*2);
+    for(let k=0;k<nw;k++) main.push([KS[Math.floor(r()*KS.length)],ws[k]]);
+    for(let k=0;k<nf;k++) main.push([r()<.7?'rug':'crate',fs[k]]);
+    let secret; if(i%2===0){ main[0]=['shelf',ws[0],{secret:1}]; secret=[['chest','n0'],['vase','e2'],['plant','w2']]; }
+    return {n:t[0],th:[t[1],t[2],t[3],t[4]],i:'',main,secret,hints:[],gen:1}; });
+  LV.splice(LV.findIndex(L=>L.time),0,...gen); })();
+/* Every room is a ladder. Early rooms: just find the key. Then gems for the altar. Then math locks. Then riddles written on notes. Medium and Hard climb it faster. */
+function courseFor(mode,n){ const k=n-40;
+  if(mode==='easy') return {steps:k<6?['plain','plain','math']:k<13?['plain','math','riddle']:['riddle','math','hammer']};
+  if(mode==='medium'){ if(n<2) return {key:1,steps:['plain']}; if(n<5) return {key:1,steps:['hammer']}; if(n<15) return {steps:['plain','plain','plain']}; if(n<25) return {steps:['plain','plain','math']};
+    if(n<35) return {steps:['plain','math','riddle']}; if(n<40) return {steps:['math','riddle','hammer'],secret:1}; return k<10?{steps:['riddle','math','hammer'],secret:1}:{steps:['riddle','riddle','math'],secret:1}; }
+  if(n<5) return {steps:['plain','riddle','hammer']}; if(n<15) return {steps:['riddle','math','hammer']}; if(n<25) return {steps:['riddle','riddle','math'],secret:1}; if(n<40) return {steps:['riddle','riddle','riddle'],secret:1};
+  return k<10?{steps:['hammer','riddle','riddle'],secret:1}:{steps:['riddle','hard','riddle'],secret:1}; }
+function planCourse(n){ const L=LV[n], mode=S.mode, hard=mode==='hard', r=rng((S.sd||1)+n*7919+(hard?104729:mode==='medium'?1299709:15485863)), C=courseFor(mode,n), P={main:[],secret:[],gates:0};
   const HIDE=['rug','crate','barrel','vase','plant','shelf','painting','statue','mirror','chest','safe','locker'];
   const clean=d=>[d[0],d[1],(d[2]&&d[2].secret)?{secret:1}:undefined];
   P.main=(L.main||[]).filter(d=>d[0]!=='altar').map(clean); P.secret=(L.secret||[]).filter(d=>d[0]!=='altar').map(clean);
-  const hasSecret=P.main.some(d=>d[2]&&d[2].secret)&&P.secret.length;
-  const gemKey={has:'key',needs:G3};
-  if(hard&&hasSecret){ const i=P.secret.findIndex(d=>d[1]==='n0'); if(i>=0) P.secret[i]=['altar','n0',gemKey]; else P.secret.push(['altar','n0',gemKey]); P.inSecret=1; }
-  else { let sl=FLOORS.find(f=>!P.main.some(d=>d[1]===f));
-    if(!sl){ const i=P.main.findIndex(d=>FLOORS.includes(d[1])&&!d[2]); if(i>=0){ sl=P.main[i][1]; P.main.splice(i,1); } else { sl='m4'; P.main=P.main.filter(d=>d[1]!=='m4'); } }
-    P.main.push(['altar',sl,gemKey]); }
-  const used=()=>new Set(P.main.map(d=>d[1])), pickFrom=kinds=>{ const c=shuf(P.main.map((d,i)=>i).filter(i=>!P.main[i][2]&&kinds.includes(P.main[i][0])),r);
-    if(c.length) return P.main[c[0]]; const sl=shuf(WALLS.filter(x=>!used().has(x)),r)[0]||'e2'; const d=[kinds[0],sl,undefined]; P.main.push(d); return d; };
-  if(hard){ const g1=pickFrom(['safe','locker','chest']); g1[2]={lock:genGate(0,true,r),has:'gem1'};
-    const g2=pickFrom(['crate','chest']); g2[2]={needs:['hammer'],has:'gem2'};
-    const hm=pickFrom(HIDE); hm[2]={has:'hammer'}; const g3=pickFrom(HIDE); g3[2]={has:'gem3'};
-    P.intro='Hard mode: one gem is behind a puzzle lock, one is in a nailed box, one is under something, and a hammer is hidden. '+(P.inSecret?'The altar is in a secret room. ':'The altar waits in the room. ')+'Fake keys and gems are about. Beat the clock!'; P.hints=['There are no hints in Hard mode.']; }
-  else { ['gem1','gem2','gem3'].forEach(g=>{ pickFrom(HIDE)[2]={has:g}; });
-    P.intro='Medium mode: three gems (red, blue, green) are hidden in this room. Put them on the altar to get the key. Some gems and keys are fakes.';
-    P.hints=['An altar with three empty sockets stands in this room. The key comes out when it has its gems.','The red, blue and green gems are hidden under and behind things. Move rugs, open vases, crates, barrels and plants, and look behind paintings.','Yellow, purple, orange and brown gems are fakes. Only red, blue and green fit the altar. A key you find lying around may be fake too. The real key comes from the altar.']; }
+  const hasSecret=P.main.some(d=>d[2]&&d[2].secret)&&P.secret.length, gemKey={has:'key',needs:G3}, used=()=>new Set(P.main.map(d=>d[1]));
+  const anySlot=()=>shuf(WALLS.filter(x=>!used().has(x)),r)[0];
+  const make=(kinds,wallOnly)=>{ const c=shuf(P.main.map((d,i)=>i).filter(i=>!P.main[i][2]&&kinds.includes(P.main[i][0])),r); if(c.length) return P.main[c[0]];
+    const sl=anySlot(); if(sl){ const d=[kinds[0],sl,undefined]; P.main.push(d); return d; }
+    let i=P.main.findIndex(d=>!d[2]&&WALLS.includes(d[1])); if(i<0) i=P.main.findIndex(d=>!d[2]&&d[0]!=='altar'); P.main[i][0]=kinds[0]; return P.main[i]; };
+  const pickFrom=kinds=>make(kinds);
+  if(!C.key){ if(C.secret&&hasSecret){ const i=P.secret.findIndex(d=>d[1]==='n0'); if(i>=0) P.secret[i]=['altar','n0',gemKey]; else P.secret.push(['altar','n0',gemKey]); P.inSecret=1; }
+    else { let sl=FLOORS.find(f=>!used().has(f)); if(!sl){ const i=P.main.findIndex(d=>FLOORS.includes(d[1])&&!d[2]); if(i>=0){ sl=P.main[i][1]; P.main.splice(i,1); } else { sl='m4'; P.main=P.main.filter(d=>d[1]!=='m4'); } } P.main.push(['altar',sl,gemKey]); } }
+  const items=C.key?['key']:['gem1','gem2','gem3'], what=[], rids=shuf(RID2.filter(q=>mode==='easy'?q[1].length<=5:hard?q[1].length>=5:true),r), say=[];
+  C.steps.forEach((st,i)=>{ const item=items[i];
+    if(st==='plain'){ pickFrom(HIDE)[2]={has:item}; }
+    else if(st==='hammer'){ const c=pickFrom(['crate','chest']); c[2]={needs:['hammer'],has:item}; const h=pickFrom(HIDE); h[2]={has:'hammer'}; say.push('one is in a nailed box, so find the hammer'); }
+    else if(st==='math'){ const c=pickFrom(['safe','locker','chest']); c[2]={lock:genGate(0,hard,r,0),has:item}; say.push('one is behind a math lock'); }
+    else if(st==='hard'){ const c=pickFrom(['safe','locker','chest']); c[2]={lock:genGate(0,true,r,[2,3,4][Math.floor(r()*3)]),has:item}; say.push('one is behind a hard puzzle lock'); }
+    else { const q=rids.shift()||RID2[0], id='rd'+n+'_'+i; CL[id]=note('<b>Riddle</b><br><br>'+q[0],1)+'<p>The answer is one word. A lock somewhere in this room wants it.</p>';
+      const nt=make(['note']); nt[2]={clue:id}; const c=pickFrom(['chest','safe','locker']); c[2]={lock:{t:'word',word:q[1],q:'A '+q[1].length+'-letter lock. The answer to a riddle on one of the notes opens it.'},has:item}; say.push('one is behind a lock that wants the answer to a riddle written on a note'); } });
+  const tough=C.steps.filter(s=>s!=='plain').length; P.extraT=(C.key?30:50)+tough*(hard?45:35);
+  const cnt={}; say.forEach(x=>cnt[x]=(cnt[x]||0)+1); const say2=Object.keys(cnt).map(x=>cnt[x]>1?cnt[x]+' of them '+x.replace(/^one is /,'are '):x); const what2=say2.length?' ('+say2.join('; ')+')':'', fk=(mode!=='easy')?' Fake gems and keys are about.':'';
+  P.intro=C.key?(mode==='medium'?'Medium mode: find the key. It is hidden somewhere new.'+(C.steps[0]==='hammer'?' It is in a nailed box, so find the hammer first.':'')+fk:'Find the key.'):'Find the three gems (red, blue, green) and put them on the altar to get the key'+what2+'.'+(P.inSecret?' The altar is in a secret room.':'')+fk;
+  P.hints=hard?['There are no hints in Hard mode.']:C.key?['The key is hidden under or behind something. Move the rug, open the vases and crates, look behind paintings.','Some things are nailed shut. A hammer is hidden somewhere else in the room.']
+    :['An altar with three sockets gives the key when it has its gems.'+(P.inSecret?' It is in a secret room: a bookshelf, mirror or statue is a door.':''),'Red, blue and green gems are hidden under and behind things.'+(say.length?' Some are locked: '+say.join('; ')+'.':''),'Yellow, purple, orange and brown gems are fakes. Only red, blue and green fit.'];
+  P.hints=P.hints.slice(0,3);
   const wp=P.main.filter(d=>WALLS.includes(d[1])), fp=P.main.filter(d=>FLOORS.includes(d[1])), ws=shuf(WALLS.slice(),r), fs=shuf(FLOORS.slice(),r);
   wp.forEach((d,i)=>d[1]=ws[i]); fp.forEach((d,i)=>d[1]=fs[i]);
   return P; }
@@ -914,7 +936,7 @@ function planFakes(n){ const R=rng((S.sd||1)+n*31+17), L=F.plan, M=MD(), fake={}
   if(alt) for(let i=0;i<M.extra&&k<pool.length;i++) fake[pool[k++]]='dgem'+(4+i);
   return fake; }
 function start(n){window.playerNumber&&playerNumber('ero'); S.lvl=n; if(!S.sd) S.sd=1+Math.floor(Math.random()*1e9); F={}; F.plan=planLevel(n); F.fake=planFakes(n); if(window.OL) OL.onStart(n); cut=null; shake=0; moving=false; fade('#000',1,0); $('#pcount').textContent=''; inv=[]; hintAt=0; done=false; room=0; save(); closeSheet();
-  const L=LV[n]; tleft=L.time?Math.round(L.time*MD().bossK):(MD().timeK?Math.round((110+n*10)*MD().timeK):null); if(tleft!==null) tleft+=(F.plan.extraT||0)+F.plan.gates*(S.mode==='hard'?60:50); lastSec=0; showTimer(); $('#rnum').textContent=L.time?`Final boss ${n-39} of 5`:`Room ${n+1} of ${LV.length}`; $('#rname').textContent=L.n; say(introText());
+  const L=LV[n]; tleft=L.time?Math.round(L.time*MD().bossK):(MD().timeK?Math.round((110+n*10)*MD().timeK):null); if(tleft!==null) tleft+=(F.plan.extraT||0)+F.plan.gates*(S.mode==='hard'?60:50); lastSec=0; showTimer(); $('#rnum').textContent=L.time?`Final boss ${n-LV.findIndex(x=>x.time)+1} of 5`:`Room ${n+1} of ${LV.length}`; $('#rname').textContent=L.n; say(introText());
   drawInv(); yaw=0; pitch=-.12; yawTo=null; walk=null; px=0; pz=0; buildRoom(); }
 const OLON=()=>!!(window.OL&&OL.on);
 function goLevel(n){ if(window.OL) OL.sendGo(n); start(n); }
@@ -923,7 +945,7 @@ function win(){ if(done||!doorPivot) return; done=true; closeSheet(); walk=null;
   const last=S.lvl===LV.length-1&&!OLON(); if(!last) S.mx[S.mode]=Math.max(S.mx[S.mode],S.lvl+1); save();
   const finish=()=>{
     if(last){ S.tr[S.mode]=1; save(); const T=TROPHY[S.mode];
-      sheet('You won a trophy!',`<div class="trophy">${trophySvg(S.mode)}</div><p class="stat">${T.name}</p><p>${T.sub}. Daylight! All forty-five rooms are behind you, even the five bosses.</p><p>${MD().name} mode · Time ${fmt(S.ms)} · Hints used ${S.hints}</p><button class="btn go" id="again">Play again from room 1</button>`,
+      sheet('You won a trophy!',`<div class="trophy">${trophySvg(S.mode)}</div><p class="stat">${T.name}</p><p>${T.sub}. Daylight! All ${LV.length} rooms are behind you, even the five bosses.</p><p>${MD().name} mode · Time ${fmt(S.ms)} · Hints used ${S.hints}</p><button class="btn go" id="again">Play again from room 1</button>`,
         el=>el.querySelector('#again').onclick=()=>{S.hints=0;S.ms=0;S.mx[S.mode]=LV.length-1;start(0);});
     } else if(OLON()) OL.afterWin(); else sheet('Door open',`<p>${LV[S.lvl].n} cleared.</p><button class="btn go" id="next">Go to room ${S.lvl+2}</button>`,el=>el.querySelector('#next').onclick=()=>start(S.lvl+1));
     fade('#fff',900,0);
@@ -946,7 +968,7 @@ function playBeat(bye){ if(!PLAY_ID||!ON_SITE) return; const body=JSON.stringify
 async function readLive(){ if(!ON_SITE) return; try{ const r=await fetch(location.origin+'/api/online',{cache:'no-store'}); const j=await r.json(); liveN=Math.max(1,j.escape|0); showLive(); }catch(e){} }
 function showLive(){ const el=$('#live'); if(!el||!liveN) return; el.style.display='block'; el.textContent=liveN<=1?'🟢 You are the only one playing!':'🟢 '+liveN+' playing now'; }
 function modeLabel(){ $('#bmode').textContent=MD().name; }
-$('#bmode').onclick=()=>sheet('Choose a mode','<div class="modes">'+['easy','medium','hard'].map(m=>`<button class="btn go mode${S.mode===m?' cur':''}" data-m="${m}"><b>${MODES[m].name}${S.mode===m?' (playing)':''}</b><br><small>${MODES[m].desc}</small></button>`).join('')+'</div>'+'<div class="shelf">'+['easy','medium','hard'].map(m=>`<div>${trophySvg(m,!S.tr[m])}<small>${S.tr[m]?TROPHY[m].name:'Finish all 45 rooms in '+MODES[m].name}</small></div>`).join('')+'</div><p style="color:var(--dim)">Each mode keeps its own progress. Easy is the original game.</p>',
+$('#bmode').onclick=()=>sheet('Choose a mode','<div class="modes">'+['easy','medium','hard'].map(m=>`<button class="btn go mode${S.mode===m?' cur':''}" data-m="${m}"><b>${MODES[m].name}${S.mode===m?' (playing)':''}</b><br><small>${MODES[m].desc}</small></button>`).join('')+'</div>'+'<div class="shelf">'+['easy','medium','hard'].map(m=>`<div>${trophySvg(m,!S.tr[m])}<small>${S.tr[m]?TROPHY[m].name:'Finish all '+LV.length+' rooms in '+MODES[m].name}</small></div>`).join('')+'</div><p style="color:var(--dim)">Each mode keeps its own progress. Easy is the original game.</p>',
   el=>el.querySelector('.modes').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; S.mode=b.dataset.m; modeLabel(); save(); start(Math.min(S.lvl,S.mx[S.mode])); });
 $('#brooms').onclick=()=>sheet('Rooms','<div class="rooms">'+LV.map((r,i)=>`<button class="btn" data-i="${i}" ${i>S.mx[S.mode]?'disabled':''} aria-label="Room ${i+1}${i>S.mx[S.mode]?' locked':''}">${i>S.mx[S.mode]?'🔒':i+1}</button>`).join('')+'</div><p style="color:var(--dim)">Clear a room to unlock the next one.</p>',
   el=>el.querySelector('.rooms').onclick=e=>{const b=e.target.closest('button'); if(b&&!b.disabled) start(+b.dataset.i);});

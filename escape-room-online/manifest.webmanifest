@@ -1,7 +1,7 @@
 {
   "name": "Felix's Escape Rooms Online",
   "short_name": "Escape Online",
-  "description": "Escape the rooms together with a friend, or race them on another device. 45 rooms, music and secret doors.",
+  "description": "Escape the rooms together with a friend, or race them on another device. 65 rooms, music and secret doors.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

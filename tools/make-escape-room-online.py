@@ -44,7 +44,7 @@ open(f'{DST}/index.html', 'w').write(s)
 # manifest + service worker
 m = open(f'{DST}/manifest.webmanifest').read()
 m = m.replace("Felix's Escape Rooms", "Felix's Escape Rooms Online").replace('"Escape Rooms"', '"Escape Online"')
-m = re.sub(r'"description": "[^"]*"', '"description": "Escape the rooms together with a friend, or race them on another device. 45 rooms, music and secret doors."', m)
+m = re.sub(r'"description": "[^"]*"', '"description": "Escape the rooms together with a friend, or race them on another device. 65 rooms, music and secret doors."', m)
 open(f'{DST}/manifest.webmanifest', 'w').write(m)
 w = open(f'{DST}/sw.js').read().replace("escape-room-__BUILD__", "escape-room-online-__BUILD__").replace("Felix's Escape Rooms offline", "Felix's Escape Rooms Online offline")
 open(f'{DST}/sw.js', 'w').write(w)
