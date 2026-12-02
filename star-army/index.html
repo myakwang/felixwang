@@ -204,7 +204,7 @@ const ENEMIES={
   king:   {name:'Glitch King',hp:6000,dmg:50,range:24, rate:60,speed:0.3, w:92,h:96,reward:200,splash:40,boss:true},
   megabeetle:{name:'Mega Beetle',hp:11000,dmg:80,range:22,rate:66,speed:0.33,w:124,h:66,reward:220,splash:45,boss:true},
   queen:  {name:'Bug Queen',  summon:'bug',hp:14000,dmg:66,range:20, rate:58,speed:0.3, w:96,h:84,reward:250,splash:30,boss:true},
-  golem:  {name:'Crack Golem',hp:18000,dmg:100,range:24, rate:70,speed:0.09,w:110,h:132,reward:400,splash:55,boss:true},
+  golem:  {name:'Crack Golem',summon:'bug',hp:18000,dmg:100,range:24, rate:70,speed:0.09,w:110,h:132,reward:400,splash:55,boss:true},
 };
 const BOSSES=['king','megabeetle','queen','golem','spider','crackking','golem','queen','megabeetle','bugemperor'];
 const STAGE_NAMES=['Sunny Park','The Playground','Deep Forest','Dusty Desert','BOSS: Glitch King','Beach Day','Snowy Hills','Big City','Farm Town','BOSS: Mega Beetle',
@@ -567,7 +567,7 @@ function updateUnit(u){if(u.dead)return;if(u.type==='miner'){updateMiner(u);retu
   if(u.slow>0){u.slow--;if(G.time%5>1)return;}
   if(u.type==='golem'){golemOrb(u);golemStomp(u);}
   const [tg,gap]=findTarget(u);
-  if(u.def.summon&&--u.spawnT<=0){u.spawnT=260;const sk=u.def.summon;for(let i=0;i<2;i++){const b=makeUnit(-1,sk,ENEMIES[sk],u.x-u.def.w/2-10-i*30,G.s.mul);G.units.push(b);}burst(u.x,u.y-40,10);}
+  if(u.def.summon&&--u.spawnT<=0){const gol=u.type==='golem',gfr=gol?Math.max(0,u.hp/u.max):1;u.spawnT=260*(gol?1+4*(1-gfr):1);const sk=u.def.summon;if(!gol||gfr>0.06)for(let i=0;i<(gol?1:2);i++){const b=makeUnit(-1,sk,ENEMIES[sk],gol?u.x-4-i*10:u.x-u.def.w/2-10-i*30,G.s.mul);if(gol){b.emerge=70;b.y=u.y;}G.units.push(b);}burst(u.x,u.y-(gol?70:40),10);}
   if(u===G.ctl){controlHero(u,tg,gap);return;}
   u.back=false;
   const cmd=u.team>0?G.cmd:(G.mode==='vs'?G.cmd2:'attack');
@@ -964,7 +964,7 @@ function drawGolem(u,col,f){const ph=u.walk*2.2,moving=u.walk!==u.gw0;u.gw0=u.wa
   [-26,10].forEach((lx,i)=>{let lift=moving?Math.max(0,Math.sin(ph+i*Math.PI))*14:0;if(i===1)lift=Math.max(lift,sc>0?Math.sin(sc*Math.PI)*34:0);const ly=y+bob-lift,sw=moving?Math.cos(ph+i*Math.PI)*6:0;ctx.fillRect(x+lx+sw,ly-34,18,34);srect(x+lx+sw,ly-34,18,34,1);});
   ctx.fillRect(x-44,y-112,88,80);srect(x-44,y-112,88,80,1.4);
   ctx.strokeStyle='rgba(0,0,0,.3)';ctx.lineWidth=1.2;for(let r=0;r<4;r++){const yy=y-112+r*20;ctx.beginPath();ctx.moveTo(x-44,yy);ctx.lineTo(x+44,yy);ctx.stroke();for(let xx=x-44+(r%2?11:0);xx<x+44;xx+=22){ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx,yy+20);ctx.stroke();}}
-  ctx.strokeStyle=RED;ctx.lineWidth=4;zigzag(x+4,y-110,x-4,y-36,6,9);
+  {const gf=Math.max(0,Math.min(1,u.hp/u.max)),wv=3+11*gf,gp=[];for(let i=0;i<=6;i++)gp.push([x+(i%2?7:-6)+i*-1.3,y-110+i*74/6]);const gwv=i=>wv*Math.sin(Math.PI*(0.1+0.8*i/6));ctx.beginPath();gp.forEach((q,i)=>i?ctx.lineTo(q[0]-gwv(i),q[1]):ctx.moveTo(q[0],q[1]));for(let i=6;i>=0;i--)ctx.lineTo(gp[i][0]+gwv(i),gp[i][1]);ctx.closePath();ctx.fillStyle='#0d0d0d';ctx.fill();ctx.strokeStyle=RED;ctx.lineWidth=3;ctx.stroke();if(gf>0.25){ctx.fillStyle=RED;ctx.fillRect(gp[2][0]-wv*0.5,gp[2][1]-2,3,4);ctx.fillRect(gp[2][0]+wv*0.2,gp[2][1]-2,3,4);ctx.fillRect(gp[4][0]-wv*0.4,gp[4][1]-2,3,4);}}
   ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.fillStyle='#fff';ctx.fillRect(x-24,y-140,48,30);srect(x-24,y-140,48,30,1);
   ctx.fillStyle=RED;ctx.fillRect(x+f*4-8,y-130,6,6);ctx.fillRect(x+f*4+6,y-130,6,6);
   const pu=u.atk>8?(16-u.atk)*2:0;ctx.lineWidth=7;sline(x+f*44,y-100,x+f*(64+pu),y-70,0.8);sline(x-f*44,y-100,x-f*60,y-62,0.8);
@@ -1129,8 +1129,6 @@ function drawCrackInner(b){seed(b.id);const cp=baseClose(b);ctx.save();ctx.trans
   const es=2+7*frac;if(cp<0.4)[[2,0],[5,40],[7,80]].forEach(([i,o])=>{if((t+o)%130<110){const p=pts[i];ctx.fillRect(p[0]-es*1.8,p[1]-es*0.6,es,es*1.2);ctx.fillRect(p[0]+es*0.8,p[1]-es*0.6,es,es*1.2);}});ctx.restore();
   ctx.strokeStyle=col;ctx.lineWidth=2;zigzag(pts[3][0],pts[3][1],pts[3][0]+50,pts[3][1]-30,4,6);zigzag(pts[6][0],pts[6][1],pts[6][0]-50,pts[6][1]+18,4,6);
   if(rage){ctx.strokeStyle=RED;zigzag(pts[2][0],pts[2][1],pts[2][0]-55,pts[2][1]-30,5,8);zigzag(pts[7][0],pts[7][1],x0+140,pts[7][1]-30,5,8);zigzag(pts[4][0],pts[4][1],x0,pts[4][1]+10,5,7);}
-  {const gh=70+110*frac,gw=(18+46*frac)*(1-cp),cx=b.x-6,K=[[-1,0],[-0.85,0.45],[-0.5,0.7],[-0.15,1],[0.35,0.78],[0.8,0.5],[1,0]];ctx.beginPath();K.forEach((q,i)=>{const px=cx+q[0]*gw,py=GROUND-q[1]*gh;i?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.closePath();ctx.fillStyle='#0d0d0d';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=3;ctx.stroke();
-   if(cp<0.4){ctx.fillStyle=rage?'#ff5a4a':RED;const es2=3+5*frac;if((t+20)%150<130){ctx.fillRect(cx-gw*0.35,GROUND-gh*0.55,es2,es2*1.3);ctx.fillRect(cx-gw*0.05,GROUND-gh*0.55,es2,es2*1.3);}}}
   ctx.restore();}
 function drawScreen(b){seed(b.id);const col=b.flash>0?RED:INK,x=b.x-b.w/2,h=240,y=GROUND-h,rage=b.hp<b.max/2;
   ctx.fillStyle='#fff';ctx.fillRect(x,y,b.w,h);ctx.strokeStyle=col;ctx.lineWidth=3;srect(x,y,b.w,h,2);
