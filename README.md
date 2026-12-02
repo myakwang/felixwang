@@ -15,7 +15,7 @@ assets/               Files used by the lobby only
 sw.js                 Retired root service worker (cleans up the first release). Leave it.
 _headers              Cloudflare headers: service workers are never cached
 star-army/            Star Army vs. The Bugs
-paper-adventure/      Felix's Paper Adventure: 30-level platformer from Felix's paper drawings (boss every 5 levels)
+paper-adventure/      Felix's Paper Adventure: 50-level platformer from Felix's paper drawings (brain levels and fight levels, boss every 5 levels)
 star-army-online/     Star Army Online: two players on two devices (uses the room relay)
 button-room/          Felix's Lucky Button Room: 3D room of 60 mystery buttons plus a rope up to a second room of 60 more and a hidden golden duck (good, bad or a challenge), 3 lives and a hunger bar (food from windows, vases and smashable/code chests), find the door, key and passcode paper to win the trophy; music made in the browser (bundles three.min.js locally, no server)
 escape-room-online/   Felix's Escape Rooms Online: two devices, Together or Race (generated from escape-room/ by tools/make-escape-room-online.py; re-run it after changing escape-room/)
