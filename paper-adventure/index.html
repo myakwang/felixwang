@@ -330,7 +330,7 @@ for(let n=1;n<=50;n++){
 const WEAPON_FROM=4;
 
 /* ---------- state ---------- */
-let heartsAtStart=3,hearts0=3;try{const h=parseInt(localStorage.getItem('paperAdventureHearts')||'3',10);hearts0=h>=1&&h<=3?h:3;}catch(e){}
+let heartGotLevel=-1,heartsAtStart=3,hearts0=3;try{const h=parseInt(localStorage.getItem('paperAdventureHearts')||'3',10);hearts0=h>=1&&h<=3?h:3;}catch(e){}
 let cur=0,curUnset=true;try{curUnset=localStorage.getItem('paperAdventureCur')===null;cur=Math.max(0,Math.min(LEVELS.length-1,parseInt(localStorage.getItem('paperAdventureCur')||'0',10)||0));}catch(e){}
 let bumps=0,sunDropped=false,lt=0,haz=[],plates=[],levers=[],circs=[],keyItem=null,hasKey=false,LV=0,lv,blocks,stars,fans,goal,mobs,shots,blobs=[],pickups=[],p,safe,cam={x:0,y:0},t=0,state='title',flash=0,parts=[],hearts=hearts0,fireCd=0,msg='',msgT=0;
 let maxLevel=0;try{maxLevel=Math.min(LEVELS.length-1,parseInt(localStorage.getItem('paperAdventureMax')||'0',10)||0);}catch(e){}
@@ -372,7 +372,7 @@ function bossBanner(){if(lv.brain){msg='🧠 Brain level! Use your head.';msgT=1
 function saveHearts(){try{localStorage.setItem('paperAdventureHearts',String(Math.max(0,hearts)));}catch(e){}}
 function startLevel(i){window.playerNumber&&playerNumber('pa');
   initAudio();load(i);setSong(lv.boss?'boss':'main');
-  if(hearts<=0)hearts=3;heartsAtStart=hearts;saveHearts();cur=i;try{localStorage.setItem('paperAdventureCur',String(i));}catch(e){}
+  if(hearts<=0)hearts=3;heartsAtStart=hearts;if(i!==heartGotLevel)heartGotLevel=-1;saveHearts();cur=i;try{localStorage.setItem('paperAdventureCur',String(i));}catch(e){}
   if(i===WEAPON_FROM){state='intro';
     showOv("You found the Pencil Blaster! ✏️","<p>Bugs live from here on, and they hurt!<br>Each bug hit costs a ❤️.<br>Press <b>FIRE</b> (or <b>X</b>) to shoot pencils,<br>or jump on a bug's head to squash it.<br>👑 A boss waits at the end of every 5th level!</p>","Let's go!",()=>{state='play';bossBanner();});}
   else{state='play';bossBanner();}
@@ -394,7 +394,7 @@ addEventListener('keyup',e=>{const k=KM[e.code];if(k)setKey(k,false);});
   el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);
   el.addEventListener('pointercancel',off);el.addEventListener('pointerleave',off);
 });
-document.getElementById('restart').addEventListener('click',()=>{if(state==='play'){load(LV);hearts=heartsAtStart;}});
+document.getElementById('restart').addEventListener('click',()=>{if(state==='play'){load(LV);saveHearts();}});
 document.getElementById('menu').addEventListener('click',()=>{if(state==='play')menu();});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
@@ -640,7 +640,7 @@ function step(dt){
     shots.forEach(s=>{if(s.life>0&&Math.abs(s.x-b.x)<14&&Math.abs(s.y-b.y)<14){s.life=0;b.life=0;puff(b.x,b.y,5,'#8c4');}});});
   blobs=blobs.filter(b=>b.life>0);
   // heart pickups
-  pickups.forEach(h=>{if(h.fall){h.vy+=0.4*dt;h.y+=h.vy*dt;if(h.y>=h.floor){h.y=h.floor;h.fall=false;}return;}if(!h.got&&Math.abs(h.x-(p.x+p.w/2))<26&&Math.abs(h.y-(p.y+p.h/2))<34){if(hearts<3){h.got=true;hearts=Math.min(3,hearts+1);saveHearts();tone(660,.1,'triangle');setTimeout(()=>tone(990,.15,'triangle'),90);}}});
+  pickups.forEach(h=>{if(h.fall){h.vy+=0.4*dt;h.y+=h.vy*dt;if(h.y>=h.floor){h.y=h.floor;h.fall=false;}return;}if(!h.got&&Math.abs(h.x-(p.x+p.w/2))<26&&Math.abs(h.y-(p.y+p.h/2))<34){if(hearts<3){h.got=true;if(h.drop)heartGotLevel=LV;hearts=Math.min(3,hearts+1);saveHearts();tone(660,.1,'triangle');setTimeout(()=>tone(990,.15,'triangle'),90);}}});
   // wait bridges: stand still at the edge and the bridge draws itself
   blocks.forEach(b=>{if(b.kind!=='wait'||b.shown)return;const cx=p.x+p.w/2;
     if(p.grounded&&Math.abs(p.vx)<0.3&&cx>b.z0&&cx<b.z1+10){b.still+=dt;if(Math.floor(b.still)%30===0&&b.still>10)tone(400+b.still*3,.05,'triangle',null,.04);}else b.still=Math.max(0,b.still-dt*2);
@@ -703,7 +703,7 @@ function hitMob(m){
   if(m.type==='boss'){sfx.boss();puff(m.x+m.w/2,m.y+m.h/2,8,'#7a3');if(m.hp<=0){puff(m.x+m.w/2,m.y+m.h/2,40,'#7a3');blobs=[];mobs.forEach(o=>{if(o.summoned)o.hp=0;});msg='The '+m.B.name+' dropped the key! 🔑';msgT=170;keyItem={x:m.x+m.w/2,y:m.y+m.h/2,vy:-7,fall:true,floor:m.floor+m.h-26,got:false};setSong('main');}}
   else if(m.heart&&m.hp>0){tone(500,.12,'square',250,.07);puff(m.x+m.w/2,m.y+m.h/2,6,'#ff7eb6');}
   else{sfx.squash();puff(m.x+m.w/2,m.y+m.h/2,14,m.heart?'#ff7eb6':'#7a3');
-    if(m.heart){pickups.push({x:m.x+m.w/2,y:m.y,vy:-6,fall:true,floor:m.y+m.h-26,got:false,drop:true});msg='The heart bug dropped a heart! ❤️';msgT=120;}}
+    if(m.heart&&heartGotLevel===LV){msg='You already got this level\'s heart ❤️';msgT=120;}else if(m.heart){pickups.push({x:m.x+m.w/2,y:m.y,vy:-6,fall:true,floor:m.y+m.h-26,got:false,drop:true});msg='The heart bug dropped a heart! ❤️';msgT=120;}}
 }
 
 /* ---------- pencil drawing helpers ---------- */
@@ -857,7 +857,7 @@ function buildBG(){
   BG=B;
 }
 function bgLayer(arr,f,cb){const ox=cam.x*f;arr.forEach(it=>{const sx=it.x-ox;if(sx>-400&&sx<viewW+400)cb(it,sx);});}
-function sunPos(){const gy=480-cam.y,sec=BG?BG.sec:0;return sec===2?{x:viewW*0.78,y:gy*0.22,r:30}:{x:viewW*0.8,y:sec===1?gy*0.55:gy*0.2,r:sec===1?44:32};}
+function sunPos(){const gy=480-cam.y,sec=BG?BG.sec:0,low=Math.min(gy*0.6,Math.max(gy*0.22,100));return sec===2?{x:viewW*0.68,y:low,r:30}:{x:viewW*0.66,y:sec===1?Math.max(gy*0.55,low):low,r:sec===1?44:32};}
 function tapSky(e){if(state!=='play'||!lv||!lv.sunKey||sunDropped)return;const lx=e.clientX/scale,ly=e.clientY/scale,s=sunPos();
   if(Math.hypot(lx-s.x,ly-s.y)>s.r+26)return;sunDropped=true;const wx=cam.x+s.x;
   const g=(p.ground&&p.ground.kind==='solid')?p.ground:{x:safe.x-40,w:80,y:safe.y+p.h};const tx=Math.max(g.x+20,Math.min(g.x+g.w-20,p.x+p.w/2+(p.face||1)*110));
@@ -871,9 +871,9 @@ function drawBG(){
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   // sun / moon / stars
   if(BG.sec===2){BG.stars.forEach(st=>{const a=0.35+0.35*Math.sin(t*0.05+st.tw);ctx.fillStyle='rgba(255,240,170,'+a+')';ctx.beginPath();ctx.arc(st.x*viewW,st.y*gy,st.s,0,7);ctx.fill();});
-    ctx.fillStyle='#fff6cf';ctx.strokeStyle='#d8c27a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(viewW*0.78,gy*0.22,30,0,7);ctx.fill();ctx.stroke();
-    ctx.fillStyle='rgba(220,200,130,.5)';[[-8,-6,6],[9,6,4],[-4,12,3]].forEach(c=>{ctx.beginPath();ctx.arc(viewW*0.78+c[0],gy*0.22+c[1],c[2],0,7);ctx.fill();});}
-  else{const sx=viewW*0.8,sy=BG.sec===1?gy*0.55:gy*0.2,r=BG.sec===1?44:32;ctx.fillStyle=BG.sec===1?'rgba(255,150,80,.55)':'rgba(255,220,90,.6)';ctx.strokeStyle=BG.sec===1?'#e8894a':'#e6b800';ctx.lineWidth=2;
+    ctx.fillStyle='#fff6cf';ctx.strokeStyle='#d8c27a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sunPos().x,sunPos().y,30,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(220,200,130,.5)';[[-8,-6,6],[9,6,4],[-4,12,3]].forEach(c=>{ctx.beginPath();ctx.arc(sunPos().x+c[0],sunPos().y+c[1],c[2],0,7);ctx.fill();});}
+  else{const sp0=sunPos(),sx=sp0.x,sy=sp0.y,r=sp0.r;ctx.fillStyle=BG.sec===1?'rgba(255,150,80,.55)':'rgba(255,220,90,.6)';ctx.strokeStyle=BG.sec===1?'#e8894a':'#e6b800';ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(sx,sy,r,0,7);ctx.fill();ctx.stroke();ctx.lineWidth=2;for(let i=0;i<10;i++){const a=i*Math.PI/5+t*0.004;ctx.beginPath();ctx.moveTo(sx+Math.cos(a)*(r+8),sy+Math.sin(a)*(r+8));ctx.lineTo(sx+Math.cos(a)*(r+20),sy+Math.sin(a)*(r+20));ctx.stroke();}}
   if(lv.sunKey&&!sunDropped&&Math.floor(t/45)%3===0){const sp=sunPos();drawKey(sp.x,sp.y,0.55,true);}
   // clouds
