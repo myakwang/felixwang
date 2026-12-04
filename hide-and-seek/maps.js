@@ -23,13 +23,13 @@ function roomKit(B,H,wp,LH){LH=LH||3.0;const cache={};const wm=c=>cache[c]||(cac
   const fl=(x,z,w,d,map)=>B.plane(w,d,x,0,z,HS.mat('#ffffff',{map}),{rx:-PI/2,solid:true});
   return {wm,wallX,wallZ,ow,fl};}
 function plantAt(B,x,z,y){y=y||0;const no={col:false};B.cyl(0.38,0.3,0.7,x,y+0.35,z,'#c8643b',{col:y+1.6});B.ball(0.6,x,y+1.2,z,'#4caf50',no);B.ball(0.45,x+0.35,y+1.55,z+0.1,'#5cbf60',no);B.ball(0.45,x-0.35,y+1.6,z-0.1,'#43a047',no);B.ball(0.4,x,y+1.95,z,'#66bb6a',no);}
-function tableAt(B,x,z,w,d,top,leg,h){h=h||0.9;const no={col:false,edges:false};B.box(w,0.12,d,x,h-0.06,z,top,{col:false});
+function tableAt(B,x,z,w,d,top,leg,h){h=h||0.9;const no={col:false};B.box(w,0.12,d,x,h-0.06,z,top,{col:false});
   B.box(w-0.3,0.1,d-0.3,x,h-0.17,z,leg,no);
   const nx=Math.max(1,Math.round(w/3)),nz=Math.max(1,Math.round(d/3));
   for(let a=0;a<=nx;a++)for(let b=0;b<=nz;b++){if(a>0&&a<nx&&b>0&&b<nz)continue;
     B.box(0.16,h-0.12,0.16,x-w/2+0.2+(w-0.4)*a/nx,(h-0.12)/2,z-d/2+0.2+(d-0.4)*b/nz,leg,no);}
   B.col(x-w/2,x+w/2,z-d/2,z+d/2,h);}
-function benchAt(B,x,z,w,d,c,leg,ax){leg=leg||'#5a3a1f';ax=ax||'x';const no={col:false,edges:false};B.box(ax==='x'?w:d,0.1,ax==='x'?d:w,x,0.45,z,c,{col:0.5});
+function benchAt(B,x,z,w,d,c,leg,ax){leg=leg||'#5a3a1f';ax=ax||'x';const no={col:false};B.box(ax==='x'?w:d,0.1,ax==='x'?d:w,x,0.45,z,c,{col:0.5});
   const n=Math.max(1,Math.round(w/2.5));for(let a=0;a<=n;a++){const o=-w/2+0.2+(w-0.4)*a/n;[-1,1].forEach(sd=>{const lx=ax==='x'?o:sd*(d/2-0.12),lz=ax==='x'?sd*(d/2-0.12):o;B.box(0.14,0.4,0.14,x+lx,0.2,z+lz,leg,no);});}}
 function bikeAt(B,x,z,ry,c){const g='#2b2b2b',m='#bdc3c7',no={col:false,edges:false};const P=(lx,ly,lz)=>{const co=Math.cos(ry||0),si=Math.sin(ry||0);return [x+lx*co+lz*si,ly,z-lx*si+lz*co];};
   const bx=(w,h,d,lx,ly,lz,col,o)=>{const p=P(lx,ly,lz);B.box(w,h,d,p[0],p[1],p[2],col,Object.assign({ry:ry||0},o||no));};
@@ -42,7 +42,7 @@ function couchAt(B,x,z,w,c,c2,ry){ry=ry||0;const co=Math.cos(ry),si=Math.sin(ry)
   const n=Math.max(2,Math.round((w-0.6)/1.0));for(let i=0;i<n;i++)bx((w-0.6)/n-0.05,0.18,0.85,-(w-0.6)/2+(i+0.5)*(w-0.6)/n,0.58,0.08,c2,no);
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(q=>bx(0.12,0.2,0.12,q[0]*(w/2-0.1),0.1,q[1]*0.45,'#3d2b1f',{col:false,edges:false}));
   const hx=Math.abs(co)*w/2+Math.abs(si)*0.55,hz=Math.abs(si)*w/2+Math.abs(co)*0.55;B.col(x-hx,x+hx,z-hz,z+hz,0.7);}
-function chairAt(B,x,z,face,c){const no={col:false,edges:false};B.box(0.7,0.1,0.7,x,0.5,z,c,{col:0.55});
+function chairAt(B,x,z,face,c){const no={col:false};B.box(0.7,0.1,0.7,x,0.5,z,c,{col:0.55});
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(q=>B.box(0.1,0.45,0.1,x+q[0]*0.28,0.225,z+q[1]*0.28,c,no));
   const bx=face==='x'?0.3:face==='-x'?-0.3:0,bz=face==='z'?0.3:face==='-z'?-0.3:0;B.box(bx?0.1:0.7,0.9,bz?0.1:0.7,x+bx,1.0,z+bz,c,{col:false});}
 
@@ -1005,7 +1005,7 @@ HS.defineMap({
     // student desks
     const chairs=['#e74c3c','#3498db','#2ecc71','#f1c40f'];
     [-3,0,3].forEach((z,r)=>[-8,-5.5,-3,-0.5].forEach((x,c)=>{B.box(1.1,0.06,0.75,x,0.75,z,'#e8c27a',{col:0.78});
-      [[-0.48,-0.3],[0.48,-0.3],[-0.48,0.3],[0.48,0.3]].forEach(l=>B.box(0.05,0.72,0.05,x+l[0],0.36,z+l[1],'#7f8c8d',{col:false,edges:false}));
+      [[-0.48,-0.3],[0.48,-0.3],[-0.48,0.3],[0.48,0.3]].forEach(l=>B.box(0.05,0.72,0.05,x+l[0],0.36,z+l[1],'#7f8c8d',{col:false}));
       const ch=chairs[(r+c)%4];B.box(0.5,0.06,0.5,x,0.45,z+0.6,ch,{col:0.9});[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(q=>B.box(0.05,0.42,0.05,x+q[0]*0.2,0.21,z+0.6+q[1]*0.2,'#7f8c8d',{col:false,edges:false}));B.box(0.5,0.5,0.06,x,0.7,z+0.85,ch,{col:false});}));
     // lockers
     for(let k=0;k<7;k++){const z=-8+k;B.box(0.6,2.2,0.98,11.7,1.1,z,'#4a90d9');for(let v=0;v<3;v++)B.box(0.02,0.04,0.5,11.39,1.9-v*0.1,z,'#2c5f99',{col:false,edges:false});B.box(0.03,0.2,0.05,11.39,1.1,z+0.3,'#cfd8dc',{col:false,edges:false});}
@@ -1174,14 +1174,14 @@ HS.defineMap({
 function candyMore(B){
   const no={col:false},cane=HS.mat('#ffffff',{map:stripeTex('#ffffff','#e74c3c')});
   hut(B,{x:-22,z:-17,w:7,d:5,h:3,wall:'#a0612e',roof:'#ffffff',door:'s',floor:'#f5cba7'});
-  tableAt(B,-22,-18.3,1.6,1,'#ff9ec7','#ffffff',0.8);B.ball(0.25,-22,1.0,-18.3,'#f1c40f',no);
+  tableAt(B,-22,-18.3,1.6,1,'#ff9ec7','#c2185b',0.8);B.ball(0.25,-22,1.0,-18.3,'#f1c40f',no);
   B.openable({kind:'closet',x:-19.18,z:-18.3,ry:-PI/2,w:1.3,h:2.3,color:'#7d4a1e',label:'inside the gingerbread cupboard'});
   hut(B,{x:22,z:-17,w:7,d:5,h:3,wall:'#ff9ec7',roof:'#f1c40f',door:'s',floor:'#fff3c4'});
   B.box(0.8,1,2.5,21,0.5,-17,'#ffffff');B.box(5,2,0.5,22,1,-19.0,'#f8c8dc');
   for(let i=0;i<6;i++)B.cyl(0.25,0.25,0.5,20+i*0.8,2.25,-19.0,HS.mat(BLK[i%5],{opacity:0.75}),no);
   B.openable({kind:'chest',x:24,z:-15.25,ry:PI,color:'#e84393',lid:'#f1c40f',label:'inside the candy chest'});
   hut(B,{x:-22,z:17,w:7,d:5,h:3,wall:'#fff3c4',roof:'#ff9ec7',door:'n',floor:'#ffd1e8'});
-  tableAt(B,-23.5,17.5,1.4,1,'#bde0fe','#ffffff',0.8);B.ball(0.3,-23.5,1.0,17.5,'#ff9ec7',{sy:0.8,col:false});
+  tableAt(B,-23.5,17.5,1.4,1,'#bde0fe','#5c6bc0',0.8);B.ball(0.3,-23.5,1.0,17.5,'#ff9ec7',{sy:0.8,col:false});
   B.openable({kind:'closet',x:-20,z:18.8,ry:PI,w:1.3,h:2.2,color:'#f1948a',label:'inside the café cupboard'});
   hut(B,{x:22,z:17,w:8,d:6,h:4,wall:'#ffd1e8',roof:'#bde0fe',door:'n',floor:'#fff7fb',peakH:2});
   [[18,14],[26,14],[18,20],[26,20]].forEach(t=>{B.cyl(1,1,5.5,t[0],2.75,t[1],'#ffc6e2',{col:true});B.cyl(0.05,1.2,1.4,t[0],6.2,t[1],'#9b59b6',{col:false,seg:12});B.box(0.05,0.4,0.6,t[0],7.2,t[1]+0.3,'#f1c40f',no);});
@@ -1563,7 +1563,7 @@ HS.defineMap({
     B.box(1.4,0.06,0.9,-17,1.03,-23.4,'#333333',no);[-17.35,-16.65].forEach(x=>B.cyl(0.2,0.2,0.03,x,1.07,-23.4,'#e74c3c',no));
     B.box(4.5,1,2,-20,0.5,-15.5,['#5b8fd6','#5b8fd6','#9aa3ad','#5b8fd6','#5b8fd6','#5b8fd6']);  // island
     B.ball(0.35,-21,1.3,-15.5,'#f39c12',{sy:0.8,col:false});B.ball(0.18,-19.6,1.15,-15.3,'#e74c3c',no);B.ball(0.18,-19.3,1.15,-15.7,'#2ecc71',no);
-    B.box(3,0.12,1.6,-25,0.85,-11.5,'#c99a63');[[-26.3,-12.1],[-23.7,-12.1],[-26.3,-10.9],[-23.7,-10.9]].forEach(p=>B.box(0.12,0.8,0.12,p[0],0.4,p[1],'#a8683a',{edges:false,col:false}));B.col(-26.5,-23.5,-12.3,-10.7,0.91);
+    B.box(3,0.12,1.6,-25,0.85,-11.5,'#c99a63');[[-26.3,-12.1],[-23.7,-12.1],[-26.3,-10.9],[-23.7,-10.9]].forEach(p=>B.box(0.12,0.8,0.12,p[0],0.4,p[1],'#a8683a',{col:false}));B.col(-26.5,-23.5,-12.3,-10.7,0.91);
     B.box(1.8,2.4,0.9,-29.4,1.2,-12,'#e9a23b');   // pantry cupboard
     B.box(0.8,0.9,0.8,-12,0.45,-23.2,'#2e86de');  // bin
 
@@ -1580,7 +1580,7 @@ HS.defineMap({
 
     /* ---- DINING ROOM (west middle) ---- */
     const tw=HS.mat('#ffffff',{map:HS.tex.wood('#7a4a24',4,1)});
-    B.box(11,0.14,2.4,-20,0.85,0,tw,{col:false});[[-25.2,-1],[-14.8,-1],[-25.2,1],[-14.8,1],[-20,-1],[-20,1]].forEach(p=>B.box(0.16,0.8,0.16,p[0],0.4,p[1],'#5a3a1f',{col:false,edges:false}));
+    B.box(11,0.14,2.4,-20,0.85,0,tw,{col:false});[[-25.2,-1],[-14.8,-1],[-25.2,1],[-14.8,1],[-20,-1],[-20,1]].forEach(p=>B.box(0.16,0.8,0.16,p[0],0.4,p[1],'#5a3a1f',{col:false}));
     B.col(-25.5,-14.5,-1.2,1.2,0.92);
     for(let x=-24;x<=-16;x+=2){[-1.75,1.75].forEach(z=>{B.box(0.7,0.5,0.7,x,0.25,z,'#b3262e');B.box(0.7,1.0,0.12,x,1.0,z+(z>0?0.3:-0.3),'#7a4a24');});}
     B.box(0.12,0.9,0.12,-20,1.4,0,'#d4a017',no);B.ball(0.15,-20,1.95,0,bulb,{col:false,cast:false});

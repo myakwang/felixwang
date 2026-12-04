@@ -403,19 +403,19 @@ HS.isTouch=('ontouchstart' in window);
 HS.bindInput=function(canvas,cb){
   addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();cb.onJump&&cb.onJump();}cb.onKey&&cb.onKey(e.code);});
   addEventListener('keyup',e=>{keys[e.code]=false;});
-  let joyId=null,jo={x:0,y:0};const looks=new Map();const LOOK=0.0055;
+  let joyId=null,jo={x:0,y:0},jt=null;const looks=new Map();const LOOK=0.0055;
   const joy=document.getElementById('joy'),knob=document.getElementById('knob');
   const look=(dx,dy)=>{P.yaw-=dx*LOOK;P.pitch=clamp(P.pitch-dy*LOOK,-1.35,1.35);};
   const brushIds=new Set();
   canvas.addEventListener('touchstart',e=>{e.preventDefault();HS.ac();HS.isTouch=true;
     for(const t of e.changedTouches){if(cb.brushing&&cb.brushing()){brushIds.add(t.identifier);cb.onBrush(t.clientX,t.clientY,true);continue;}
-      if(joyId===null&&cb.canMove()&&t.clientX<innerWidth*0.45&&t.clientY>innerHeight*0.3){joyId=t.identifier;jo={x:t.clientX,y:t.clientY};if(joy){joy.style.left=jo.x+'px';joy.style.top=jo.y+'px';joy.style.display='block';knob.style.transform='';}}
+      if(joyId===null&&cb.canMove()&&t.clientX<innerWidth*0.45&&t.clientY>innerHeight*0.3){joyId=t.identifier;jo={x:t.clientX,y:t.clientY};jt={x:t.clientX,y:t.clientY,m:0,t:performance.now()};if(joy){joy.style.left=jo.x+'px';joy.style.top=jo.y+'px';joy.style.display='block';knob.style.transform='';}}
       else looks.set(t.identifier,{x:t.clientX,y:t.clientY,m:0,t:performance.now()});}},{passive:false});
   canvas.addEventListener('touchmove',e=>{e.preventDefault();
     for(const t of e.changedTouches){if(brushIds.has(t.identifier)){cb.onBrush(t.clientX,t.clientY,false);continue;}
-      if(t.identifier===joyId){let dx=t.clientX-jo.x,dy=t.clientY-jo.y;const d=Math.hypot(dx,dy),mx=50;if(d>mx){dx*=mx/d;dy*=mx/d;}J.x=dx/mx;J.y=dy/mx;if(knob)knob.style.transform='translate('+dx+'px,'+dy+'px)';}
+      if(t.identifier===joyId){let dx=t.clientX-jo.x,dy=t.clientY-jo.y;if(jt)jt.m=Math.max(jt.m,Math.abs(t.clientX-jt.x)+Math.abs(t.clientY-jt.y));const d=Math.hypot(dx,dy),mx=50;if(d>mx){dx*=mx/d;dy*=mx/d;}J.x=dx/mx;J.y=dy/mx;if(knob)knob.style.transform='translate('+dx+'px,'+dy+'px)';}
       else{const l=looks.get(t.identifier);if(l){const dx=t.clientX-l.x,dy=t.clientY-l.y;l.m+=Math.abs(dx)+Math.abs(dy);l.x=t.clientX;l.y=t.clientY;look(dx*1.15,dy*1.15);}}}},{passive:false});
-  const tend=e=>{e.preventDefault();for(const t of e.changedTouches){if(brushIds.delete(t.identifier))continue;if(t.identifier===joyId){joyId=null;J.x=J.y=0;if(joy)joy.style.display='none';}else{const l=looks.get(t.identifier);if(l){if(l.m<12&&performance.now()-l.t<400)cb.onTap(t.clientX,t.clientY);looks.delete(t.identifier);}}}};
+  const tend=e=>{e.preventDefault();for(const t of e.changedTouches){if(brushIds.delete(t.identifier))continue;if(t.identifier===joyId){joyId=null;J.x=J.y=0;if(joy)joy.style.display='none';if(jt&&jt.m<22&&performance.now()-jt.t<450)cb.onTap(t.clientX,t.clientY);jt=null;}else{const l=looks.get(t.identifier);if(l){if(l.m<22&&performance.now()-l.t<450)cb.onTap(t.clientX,t.clientY);looks.delete(t.identifier);}}}};
   canvas.addEventListener('touchend',tend,{passive:false});canvas.addEventListener('touchcancel',tend,{passive:false});
   let drag=null;
   let brushDrag=false;
