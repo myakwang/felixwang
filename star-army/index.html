@@ -623,7 +623,7 @@ function updateProj(){for(const p of G.proj){if(p.tg.dead&&!p.lx){if(p.splash){p
   if(dist<p.sp+6){p.life=0;FXNOW=p.src&&p.team>0?fxKeyFor(p.src):null;if(p.splash){splash(tx,p.team,p.splash,p.dmg);if(p.kind==='fire')fireBlast(tx,p);}else if(!dead){dmg(p.tg,p.dmg);burst(tx,ty,4);}FXNOW=null;if(p.src&&p.team>0)onHit(p.src,p.tg,p.dmg/(p.src.dmg||1));continue;}
   p.ang=Math.atan2(dy,dx);p.x+=dx/dist*p.sp;p.y+=dy/dist*p.sp;p.prog=clamp(1-dist/p.d0,0,1);}
   G.proj=G.proj.filter(p=>p.life>0);}
-function botCrowd(s){return G.mode==='story'&&G.units.filter(o=>o.team<0&&!o.dead&&!o.def.boss).length>=Math.min(16,6+Math.floor((s.n||0)/6));}   // never a million bugs on screen at once
+function botCrowd(s){return G.mode==='story'&&G.units.filter(o=>o.team<0&&!o.dead&&!o.def.boss).length>=Math.min(30,8+(s.n||0));}   // never a million bugs on screen at once
 function pickMix(mix){let tot=0;for(const k in mix)tot+=mix[k];let r=Math.random()*tot;for(const k in mix){r-=mix[k];if(r<=0)return k;}return 'bug';}
 function defendFull(){return 60*(G.mode==='story'?80-Math.min(30,stageIdx*3):50);}   // seconds of hiding on Defend until the bugs are at full courage (longer on the first stages)
 function spawner(){const s=G.s;
