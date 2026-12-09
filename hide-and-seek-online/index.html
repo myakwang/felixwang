@@ -214,9 +214,9 @@ function onMsg(m){const f=m.f|0;switch(m.t){
   case 'o':if(state==='play'&&f>0&&W.opens[m.i|0])HS.setOpen(m.i|0,!!m.v);break;
   case 'sp':if(state==='play'&&okVec(m.p)&&okVec(m.n)&&typeof m.c==='string')HS.splat(m.p,m.n,m.c,+m.r||0.28);break;
   case 'spx':if(state==='play'&&okVec(m.p)){HS.eraseSplats(m.p,0.5);HS.eraseDots(m.p,0.5);}break;
-  case 'ln':if(state==='play'&&okVec(m.a)&&okVec(m.b)&&okVec(m.n)&&typeof m.c==='string')HS.dotLine(m.a,m.b,m.n,m.c);break;
+  case 'ln':if(state==='play'&&okVec(m.a)&&okVec(m.b)&&okVec(m.n)&&typeof m.c==='string')HS.dotLine(m.a,m.b,m.n,m.c,+m.w||0.035);break;
   case 'lx':if(state==='play'&&okVec(m.p))HS.eraseDots(m.p,0.18);break;
-  case 'bl':{const fg=figOf(f);if(state==='play'&&fg&&Number.isInteger(m.b)&&okVec(m.a)&&okVec(m.z)&&okVec(m.n)&&typeof m.c==='string')HS.bodyLine(fg,m.b,m.a,m.z,m.n,m.c,HS.PARTS.includes(m.pt)?m.pt:null);}break;
+  case 'bl':{const fg=figOf(f);if(state==='play'&&fg&&Number.isInteger(m.b)&&okVec(m.a)&&okVec(m.z)&&okVec(m.n)&&typeof m.c==='string')HS.bodyLine(fg,m.b,m.a,m.z,m.n,m.c,HS.PARTS.includes(m.pt)?m.pt:null,+m.w||0.026);}break;
   case 'bx':{const fg=figOf(f);if(state==='play'&&fg&&Number.isInteger(m.b)&&okVec(m.p))HS.eraseBodyDots(fg,m.b,new THREE.Vector3(m.p[0],m.p[1],m.p[2]),0.08);}break;
   case 'bpc':{const fg=figOf(f);if(state==='play'&&fg&&HS.PARTS.includes(m.pt))HS.clearBodyDots(fg,m.pt);}break;
 }}
@@ -359,8 +359,8 @@ function setBrush(on){if(on===brushing)return;brushing=on;document.body.classLis
 $('paintBtn').onclick=e=>{e.stopPropagation();HS.ac();if(myRole()==='hide'&&G.ph==='hide')setBrush(true);};
 const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 const brushCb={picked:c=>{brushUI.setColor(c);toast('💧 Got that color! Now paint yourself.',1.8);},splat:(p,n,c,r)=>{if(splatsSent<450){splatsSent++;send({t:'sp',p:p.map(r2),n:n.map(r2),c,r:r2(r)});}},erase:p=>send({t:'spx',p:p.map(r2)}),
-  line:(a,b,n,c)=>{if(linesSent<5000){linesSent++;send({t:'ln',a:a.map(r2),b:b.map(r2),n:n.map(r2),c});}},lineErase:p=>send({t:'lx',p:p.map(r2)}),
-  bodyLine:(b,a,z,n,c,pt)=>{if(linesSent<5000){linesSent++;send({t:'bl',b,a:a.map(r3),z:z.map(r3),n:n.map(r3),c,pt});}},bodyErase:(b,lp)=>send({t:'bx',b,p:lp.toArray().map(r3)}),part:(pt)=>send({t:'bpc',pt})};
+  line:(a,b,n,c,w)=>{if(linesSent<5000){linesSent++;send({t:'ln',a:a.map(r2),b:b.map(r2),n:n.map(r2),c,w:r3(w)});}},lineErase:p=>send({t:'lx',p:p.map(r2)}),
+  bodyLine:(b,a,z,n,c,pt,w)=>{if(linesSent<5000){linesSent++;send({t:'bl',b,a:a.map(r3),z:z.map(r3),n:n.map(r3),c,pt,w:r3(w)});}},bodyErase:(b,lp)=>send({t:'bx',b,p:lp.toArray().map(r3)}),part:(pt)=>send({t:'bpc',pt})};
 $('sndBtn').onclick=e=>{e.stopPropagation();HS.sound=!HS.sound;$('sndBtn').textContent=HS.sound?'🔊':'🔇';HS.music&&HS.music.refresh();};
 // an old saved copy of the game files (from before an update) is missing the song: throw the old copy away and load again, once
 if(!HS.music&&/^https?:$/.test(location.protocol)){try{if(!sessionStorage.getItem('hideSeekFresh')){sessionStorage.setItem('hideSeekFresh','1');
