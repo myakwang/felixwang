@@ -1327,8 +1327,6 @@ function drawHUD(){seed(3);
   if(G.mode==='vs'&&G.cmd2==='defend'){seed(32);ctx.strokeStyle='rgba(192,57,43,.35)';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(W-300,GROUND-140);ctx.lineTo(W-300,GROUND);ctx.stroke();ctx.setLineDash([]);}
   if(G.mode==='night'){const p=Math.min(1,G.time/NIGHT_LEN),bw=360,bx=W/2-bw/2,by=94;seed(42);ctx.fillStyle='#fff';ctx.fillRect(bx,by,bw,14);hatch(bx,by,bw*p,14,4,'#e8a33a',2);ctx.strokeStyle=INK;ctx.lineWidth=2.2;srect(bx,by,bw,14,1);
     text('☾',bx-16,by+7,18,INK);text('☀',bx+bw+16,by+7,18,'#e8a33a');text('Sunrise in '+fmtTime(NIGHT_LEN-G.time),W/2,by+28,14,INK);}
-  if(G.cmd==='defend'){seed(31);ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(300,GROUND-140);ctx.lineTo(300,GROUND);ctx.stroke();ctx.setLineDash([]);
-    sline(300,GROUND-140,300,GROUND-170,0.6);ctx.fillStyle='#333';ctx.beginPath();ctx.moveTo(300,GROUND-170);ctx.lineTo(322,GROUND-162);ctx.lineTo(300,GROUND-154);ctx.fill();}
   if(bossAlive()){const b=G.boss,bw=360,bx=W/2-bw/2,by=G.mode==='night'?132:98;seed(41);ctx.fillStyle='#fff';ctx.fillRect(bx,by,bw,16);hatch(bx,by,bw*b.hp/b.max,16,4,RED,2);ctx.strokeStyle=INK;ctx.lineWidth=2.4;srect(bx,by,bw,16,1);
     text('BOSS: '+b.def.name,W/2,by+30,14,RED);}
   if(G.tipT>0){ctx.globalAlpha=Math.min(1,G.tipT/20);text(G.tipText,W/2,CARD_Y-18,18,RED);ctx.globalAlpha=1;}
