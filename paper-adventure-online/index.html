@@ -426,7 +426,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- sound ---------- */
 let AC=null;
-function initAudio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(AC&&AC.state==='suspended'&&!document.hidden)AC.resume().catch(()=>{});musicStart();}
+function initAudio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();AC.onstatechange=()=>{if(AC.state!=='running'&&!document.hidden)setTimeout(wakeAudio,200);};}catch(e){}}if(AC&&AC.state==='suspended'&&!document.hidden)AC.resume().catch(()=>{});musicStart();}
 function tone(f,d,type,slide,vol){if(!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,AC.currentTime);if(slide)o.frequency.exponentialRampToValueAtTime(slide,AC.currentTime+d);g.gain.setValueAtTime(vol||.08,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d);}catch(e){}}
 /* ---------- music: original tunes for Paper Adventure, played by WebAudio ----------
  one token per 8th note: note name, '-' = hold the note longer, '.' = rest
@@ -450,7 +450,7 @@ function musicStart(){
   if(!AC||mus.timer)return;
   mus.gain=AC.createGain();mus.gain.gain.value=mus.on?0.55:0;mus.gain.connect(AC.destination);
   const len=AC.sampleRate*0.3,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;mus.noise=buf;
-  mus.next=AC.currentTime+0.1;mus.timer=setInterval(musicTick,25);
+  mus.next=AC.currentTime+0.1;mus.timer=setInterval(musicTick,40);
   if(!mus.song)setSong(state==='play'&&lv&&lv.boss&&mobs.some(m=>m.type==='boss'&&m.hp>0)?'boss':'main');
 }
 function setSong(name){const S=name?SONGS[name]:null;if(S===mus.song)return;mus.song=S;mus.step=0;if(AC)mus.next=AC.currentTime+0.08;}
@@ -459,11 +459,12 @@ function voice(type,f,t0,dur,vol,f2){const o=AC.createOscillator(),g=AC.createGa
 function hiss(t0,dur,vol,hp){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=mus.noise;f.type='highpass';f.frequency.value=hp;
   g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);s.connect(f);f.connect(g);g.connect(mus.gain);s.start(t0);s.stop(t0+dur+0.02);}
 function musicTick(){
-  if(!AC||AC.state!=='running')return;
+  if(!AC)return;
+  if(AC.state!=='running'){wakeAudio();return;}
   if(!mus.song){mus.next=AC.currentTime+0.05;return;}
   const S=mus.song,e=60/S.bpm/2;
-  if(mus.next<AC.currentTime-0.2)mus.next=AC.currentTime+0.05;
-  while(mus.next<AC.currentTime+0.15){
+  if(mus.next<AC.currentTime-0.05)mus.next=AC.currentTime+0.05;
+  while(mus.next<AC.currentTime+0.5){
     const i=mus.step%S.len,t0=mus.next,v=S.vol,tk=S.tok[i];
     if(tk!=='-'&&tk!=='.'){let n=1;while(S.tok[(i+n)%S.len]==='-')n++;voice('square',nfreq(tk),t0,n*e*0.92,0.045*v);voice('square',nfreq(tk)*1.005,t0,n*e*0.6,0.012*v);}
     const bar=Math.floor(i/8),b8=i%8,ch=CHORD[S.ch[bar%S.ch.length]];
@@ -479,8 +480,10 @@ function setMusic(on){mus.on=on;try{localStorage.setItem('paperAdventureOnlineMu
   if(mus.gain)mus.gain.gain.setTargetAtTime(on?0.55:0,AC.currentTime,0.05);document.getElementById('music').textContent=on?'🎵':'🔇';}
 document.getElementById('music').textContent=mus.on?'🎵':'🔇';
 document.getElementById('music').addEventListener('click',e=>{e.stopPropagation();initAudio();setMusic(!mus.on);});
-document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend().catch(()=>{});else AC.resume().catch(()=>{});});
-document.addEventListener('pointerdown',()=>initAudio(),{once:true});
+let wakeAt=0;
+function wakeAudio(){if(!AC||document.hidden||AC.state==='running')return;const n=Date.now();if(n-wakeAt<400)return;wakeAt=n;try{AC.resume().catch(()=>{});}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend().catch(()=>{});else{AC.resume().catch(()=>{});mus.next=AC.currentTime+0.1;}});
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{initAudio();wakeAudio();},{passive:true}));
 const sfx={jump:()=>tone(330,.15,'square',660),spring:()=>tone(200,.3,'triangle',900),star:()=>{tone(880,.1,'square');setTimeout(()=>tone(1320,.15,'square'),80);},fall:()=>tone(400,.4,'sawtooth',90),crumble:()=>tone(120,.2,'sawtooth',60),
  win:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.18,'square'),i*120));},shoot:()=>tone(900,.08,'square',500,.05),squash:()=>tone(300,.15,'square',80),hurt:()=>tone(180,.3,'sawtooth',70,.1),boss:()=>tone(90,.25,'sawtooth',50,.1)};
 
