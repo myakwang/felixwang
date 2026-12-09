@@ -1320,12 +1320,16 @@ function apply3D(){const host=$('#pitch3d'),cv=$('#pitch');if(!host||!cv)return;
  loadThree().then(()=>{if(!P||!VIEW3D||M3||!$('#pitch3d'))return;host.style.display='block';cv.style.display='none';try{M3=make3DMatch(host,P)}catch(e){M3=null;host.style.display='none';cv.style.display='block'}}).catch(()=>{VIEW3D=false;host.style.display='none';cv.style.display='block'})}
 
 /* ---------- ONLINE (this site's own server relay /api/server/CODE?g=sm, 2 players; fixed nicknames, no chat) ---------- */
+/* Typed names (approved by the owner on 2026-12-09): letters, numbers and spaces only, up to 12 characters, no bad words, no more than 3 digits. Kept as the optional 3rd item of the nickname, myNick[2]. */
+function cleanName(s){s=String(s==null?'':s).normalize('NFKC').replace(/[^A-Za-z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,12).trim();if(!s||(s.match(/[0-9]/g)||[]).length>3)return '';const t=s.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t'),l=t.replace(/[^a-z]/g,''),l2=l.replace(/(.)\1+/g,'$1'),w=t.split(' ');
+  for(const b of ['fuck','shit','bitch','cunt','penis','vagina','porn','nazi','rapist','nigg','fagg','whore','slut','pussy','dildo','hitler','molest','suicide'])if(l.includes(b)||l2.includes(b.replace(/(.)\1+/g,'$1')))return '';
+  for(const b of ['ass','dick','cock','sex','sexy','fag','tit','tits','boob','boobs','anal','kkk','die','kill','cum','nude'])if(w.includes(b))return '';return s;}
 const NICK_A=['Captain','Super','Mega','Turbo','Sneaky','Brave','Lucky','Speedy','Mighty','Cosmic','Silly','Ninja','Rocket','Thunder','Pixel','Sparkle'];
 const NICK_B=['Comet','Star','Pencil','Giant','Dragon','Tiger','Shark','Wizard','Robot','Panda','Falcon','Knight','Puppy','Taco','Volcano','Penguin'];
 const ROLES=['GK','DEF','MID','FWD'];
-let myNick=[rnd(0,15),rnd(0,15)];try{const v=JSON.parse(localStorage.getItem('soccerMgrNick')||'null');if(Array.isArray(v)&&NICK_A[v[0]]&&NICK_B[v[1]])myNick=v}catch(e){}
+let myNick=[rnd(0,15),rnd(0,15)];try{const v=JSON.parse(localStorage.getItem('soccerMgrNick')||'null');if(Array.isArray(v)&&NICK_A[v[0]]&&NICK_B[v[1]])myNick=[v[0],v[1],cleanName(v[2])]}catch(e){}
 const okNick=n=>Array.isArray(n)&&NICK_A[n[0]]!==undefined&&NICK_B[n[1]]!==undefined;
-const nickText=n=>okNick(n)?NICK_A[n[0]]+' '+NICK_B[n[1]]:'A player';
+const nickText=n=>okNick(n)?(cleanName(n[2])||NICK_A[n[0]]+' '+NICK_B[n[1]]):'A player';
 function setNick(n){myNick=n;try{localStorage.setItem('soccerMgrNick',JSON.stringify(n))}catch(e){}if(NET.state==='in')sendHi();render()}
 const NET={ws:null,id:0,host:0,code:null,pub:true,state:'idle',timer:0,opp:null,msg:'',list:[],listT:0,codeIn:''};
 const CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -1378,8 +1382,9 @@ setInterval(()=>{if(S&&S.tab==='online'&&!M&&NET.state==='idle'&&!document.hidde
 function onlineView(){const back=`<button class="small gray" onclick="go('match')">← Back</button>`;
  if(!SITE)return `<div class="card" style="text-align:center"><div class="big">🌐</div><h2>Play online</h2><p>Online play works in the game on felixplayground.com. Open it there to play a real person!</p>${back}</div>`;
  const rec=S.online?`<span class="chip">Online: ${S.online.w}W ${S.online.d}D ${S.online.l}L</span>`:'';
- const nickSel=`<div class="row" style="justify-content:center"><select id="nA" onchange="setNick([+this.value,myNick[1]])">${NICK_A.map((w,i)=>`<option value="${i}" ${i===myNick[0]?'selected':''}>${w}</option>`).join('')}</select>
-  <select id="nB" onchange="setNick([myNick[0],+this.value])">${NICK_B.map((w,i)=>`<option value="${i}" ${i===myNick[1]?'selected':''}>${w}</option>`).join('')}</select><button class="small gray" onclick="setNick([rnd(0,15),rnd(0,15)])">🎲</button></div>`;
+ const nickSel=`<div class="row" style="justify-content:center"><select id="nA" onchange="setNick([+this.value,myNick[1],myNick[2]])">${NICK_A.map((w,i)=>`<option value="${i}" ${i===myNick[0]?'selected':''}>${w}</option>`).join('')}</select>
+  <select id="nB" onchange="setNick([myNick[0],+this.value,myNick[2]])">${NICK_B.map((w,i)=>`<option value="${i}" ${i===myNick[1]?'selected':''}>${w}</option>`).join('')}</select><button class="small gray" onclick="setNick([rnd(0,15),rnd(0,15),''])">🎲</button></div>
+ <div class="row" style="justify-content:center"><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="…or type your own name" value="${esc(myNick[2]||'')}" oninput="myNick[2]=cleanName(this.value);try{localStorage.setItem('soccerMgrNick',JSON.stringify(myNick))}catch(e){}" onchange="setNick([myNick[0],myNick[1],cleanName(this.value)])"></div><div class="muted" style="text-align:center;font-size:12px">Strangers can see your name in the room list. Use a fun name, not your real name!</div>`;
  if(NET.state==='in'){const op=NET.opp,R=myR(),host=isHost();
   return `<div class="card" style="text-align:center"><div class="row">${back}<span class="sp"></span>${rec}</div><h2>🌐 Room <span style="color:var(--gold);letter-spacing:3px">${esc(NET.code||'')}</span></h2>
    <div class="muted">${NET.pub?'🌍 Public room: anyone can join from the list.':'🔒 Friends room: tell your friend the code.'}</div>

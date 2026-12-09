@@ -103,6 +103,8 @@
     <div class="row"><button class="chip" id="musChip">🎵 Music: on</button></div>
     <p><b>1. Pick your nickname</b></p>
     <div class="row"><select id="nameA"></select><select id="nameB"></select><button class="btn" id="dice" style="font-size:20px;padding:3px 10px">🎲</button></div>
+    <div class="row"><input id="nameT" maxlength="12" autocomplete="off" spellcheck="false" placeholder="…or type your own name" aria-label="Type your own name"></div>
+    <p class="sub" style="font-size:14px">Strangers can see your name in the server list. Use a fun name, not your real name!</p>
     <p><b>2. Find a server, or make one</b></p>
     <div class="row"><button class="btn big yellow" id="listBtn">🌍 Server list</button></div>
     <div class="row"><button class="btn green" id="makePub">⭐ Make a public server</button><button class="btn blue" id="makeFr">🔒 Make a friends-only server</button></div>
@@ -149,17 +151,22 @@ if(!window.THREE||!HS.init($('c'))){document.body.innerHTML='<p style="padding:3
 const P=HS.P;
 const SEEK_TIME=180,MAXP=6;
 /* ---------- nicknames (sent as list positions only) ---------- */
+/* Typed names (approved by the owner on 2026-12-09): letters, numbers and spaces only, up to 12 characters, no bad words, no more than 3 digits. Kept as the optional 3rd item of the nickname, myNick[2]. */
+function cleanName(s){s=String(s==null?'':s).normalize('NFKC').replace(/[^A-Za-z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,12).trim();if(!s||(s.match(/[0-9]/g)||[]).length>3)return '';const t=s.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t'),l=t.replace(/[^a-z]/g,''),l2=l.replace(/(.)\1+/g,'$1'),w=t.split(' ');
+  for(const b of ['fuck','shit','bitch','cunt','penis','vagina','porn','nazi','rapist','nigg','fagg','whore','slut','pussy','dildo','hitler','molest','suicide'])if(l.includes(b)||l2.includes(b.replace(/(.)\1+/g,'$1')))return '';
+  for(const b of ['ass','dick','cock','sex','sexy','fag','tit','tits','boob','boobs','anal','kkk','die','kill','cum','nude'])if(w.includes(b))return '';return s;}
 const NICK_A=['Captain','Super','Mega','Turbo','Sneaky','Brave','Lucky','Speedy','Mighty','Cosmic','Silly','Ninja','Rocket','Thunder','Pixel','Sparkle'];
 const NICK_B=['Comet','Star','Pencil','Giant','Dragon','Tiger','Shark','Wizard','Robot','Panda','Falcon','Knight','Puppy','Taco','Volcano','Penguin'];
 let myNick=[(Math.random()*16)|0,(Math.random()*16)|0];
-try{const v=JSON.parse(localStorage.getItem('hideSeekOnlineName')||'null');if(Array.isArray(v)&&NICK_A[v[0]]&&NICK_B[v[1]])myNick=v;}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('hideSeekOnlineName')||'null');if(Array.isArray(v)&&NICK_A[v[0]]&&NICK_B[v[1]])myNick=[v[0],v[1],cleanName(v[2])];}catch(e){}
 const okNick=n=>Array.isArray(n)&&NICK_A[n[0]]!==undefined&&NICK_B[n[1]]!==undefined;
-const nickText=n=>okNick(n)?NICK_A[n[0]]+' '+NICK_B[n[1]]:'A player';
+const nickText=n=>okNick(n)?(cleanName(n[2])||NICK_A[n[0]]+' '+NICK_B[n[1]]):'A player';
 NICK_A.forEach((w,i)=>$('nameA').add(new Option(w,i)));NICK_B.forEach((w,i)=>$('nameB').add(new Option(w,i)));
-function fillNick(){$('nameA').value=myNick[0];$('nameB').value=myNick[1];}
+function fillNick(){$('nameA').value=myNick[0];$('nameB').value=myNick[1];$('nameT').value=myNick[2]||'';}
 function setNick(n){myNick=n;try{localStorage.setItem('hideSeekOnlineName',JSON.stringify(n));}catch(e){}fillNick();}
-$('nameA').onchange=()=>setNick([+$('nameA').value,myNick[1]]);$('nameB').onchange=()=>setNick([myNick[0],+$('nameB').value]);
-$('dice').onclick=()=>setNick([(Math.random()*16)|0,(Math.random()*16)|0]);fillNick();
+$('nameA').onchange=()=>setNick([+$('nameA').value,myNick[1],myNick[2]]);$('nameB').onchange=()=>setNick([myNick[0],+$('nameB').value,myNick[2]]);
+$('nameT').oninput=()=>{myNick[2]=cleanName($('nameT').value);try{localStorage.setItem('hideSeekOnlineName',JSON.stringify(myNick));}catch(e){}};$('nameT').onchange=()=>setNick([myNick[0],myNick[1],cleanName($('nameT').value)]);['keydown','keyup','pointerdown'].forEach(ev=>$('nameT').addEventListener(ev,e=>e.stopPropagation()));
+$('dice').onclick=()=>setNick([(Math.random()*16)|0,(Math.random()*16)|0,'']);fillNick();
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- network: this site's own server relay (/api/server/CODE, up to 6 players) ---------- */
@@ -207,9 +214,9 @@ function onMsg(m){const f=m.f|0;switch(m.t){
   case 'join':{pl(m.id|0);NET.host=m.host|0;send({t:'hi',n:myNick,to:m.id|0});if(isHost()){send({t:'g',g:G,to:m.id|0});listInfo();}renderLobby();}break;
   case 'leave':{const id=m.id|0;const p=PL.get(id);const nm=nameOf(id);if(p){dropFig(p);PL.delete(id);}const was=isHost();NET.host=m.host|0;
     if(state==='play'||state==='lobby')toast(nm+' left the server',1.8);if(isHost()){if(!was)toast('👑 You are the host now!',2.2);hostOnLeave(id);}renderLobby();}break;
-  case 'hi':if(f>0&&okNick(m.n)){pl(f).nick=[m.n[0]|0,m.n[1]|0];renderLobby();if(state==='over')renderOverList();}break;
+  case 'hi':if(f>0&&okNick(m.n)){pl(f).nick=[m.n[0]|0,m.n[1]|0,cleanName(m.n[2])];renderLobby();if(state==='over')renderOverList();}break;
   case 'g':if(f>0&&f===NET.host&&!isHost())applyG(m.g);break;
-  case 'p':if(f>0){const p=pl(f);p.last=m;if(okNick(m.n))p.nick=[m.n[0]|0,m.n[1]|0];}break;
+  case 'p':if(f>0){const p=pl(f);p.last=m;if(okNick(m.n))p.nick=[m.n[0]|0,m.n[1]|0,cleanName(m.n[2])];}break;
   case 'tag':if(isHost())hostTag(f,m.v|0);break;
   case 'o':if(state==='play'&&f>0&&W.opens[m.i|0])HS.setOpen(m.i|0,!!m.v);break;
   case 'sp':if(state==='play'&&okVec(m.p)&&okVec(m.n)&&typeof m.c==='string')HS.splat(m.p,m.n,m.c,+m.r||0.28);break;
@@ -288,7 +295,7 @@ async function loadList(){const el=$('slist');if(!listHtml)$('slistMsg').textCon
   try{const r=await fetch(base()+'/api/servers',{cache:'no-store'});const arr=await r.json();if(!$('list').classList.contains('show'))return;
     const ok=(Array.isArray(arr)?arr:[]).filter(s=>s&&typeof s.c==='string'&&/^[A-Z]{4}$/.test(s.c));
     const nh=ok.map(s=>{const m=HS.maps[s.m];const place=s.m==='random'?'🎲 Surprise!':m?m.emoji+' '+m.name:'';
-      return '<div class="prow"><span class="nm">'+esc(nickText(Array.isArray(s.h)?[s.h[0]|0,s.h[1]|0]:null))+'\'s server<br><span class="sub">'+esc(place)+(s.ph==='play'?' · playing a round':' · waiting')+'</span></span><span>👥 '+(s.n|0)+'/'+MAXP+'</span><button class="btn green kick" data-j="'+s.c+'">Join</button></div>';}).join('');
+      return '<div class="prow"><span class="nm">'+esc(nickText(Array.isArray(s.h)?[s.h[0]|0,s.h[1]|0,cleanName(s.h[2])]:null))+'\'s server<br><span class="sub">'+esc(place)+(s.ph==='play'?' · playing a round':' · waiting')+'</span></span><span>👥 '+(s.n|0)+'/'+MAXP+'</span><button class="btn green kick" data-j="'+s.c+'">Join</button></div>';}).join('');
     // only touch the list when something changed, so a tap on Join is never lost while the list refreshes
     if(nh!==listHtml){listHtml=nh;el.innerHTML=nh;}
     $('slistMsg').textContent=ok.length?'Tap Join to play!':'No public servers right now. Go back and make one!';}

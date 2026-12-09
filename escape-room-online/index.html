@@ -998,11 +998,15 @@ function showPlayerNumber(n){const el=document.createElement('div');el.id='playe
    Nicknames come from a fixed list and are sent as list positions only. Nothing is typed, stored or chatted.
    Messages: game moves (which things were opened or picked up), where each player stands, and race progress. */
 window.OL=(function(){
+/* Typed names (approved by the owner on 2026-12-09): letters, numbers and spaces only, up to 12 characters, no bad words, no more than 3 digits. Kept as the optional 3rd item of the nickname, myNick[2]. */
+function cleanName(s){s=String(s==null?'':s).normalize('NFKC').replace(/[^A-Za-z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,12).trim();if(!s||(s.match(/[0-9]/g)||[]).length>3)return '';const t=s.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t'),l=t.replace(/[^a-z]/g,''),l2=l.replace(/(.)\1+/g,'$1'),w=t.split(' ');
+  for(const b of ['fuck','shit','bitch','cunt','penis','vagina','porn','nazi','rapist','nigg','fagg','whore','slut','pussy','dildo','hitler','molest','suicide'])if(l.includes(b)||l2.includes(b.replace(/(.)\1+/g,'$1')))return '';
+  for(const b of ['ass','dick','cock','sex','sexy','fag','tit','tits','boob','boobs','anal','kkk','die','kill','cum','nude'])if(w.includes(b))return '';return s;}
 const NICK_A=['Captain','Super','Mega','Turbo','Sneaky','Brave','Lucky','Speedy','Mighty','Cosmic','Silly','Ninja','Rocket','Thunder','Pixel','Sparkle'];
 const NICK_B=['Comet','Star','Pencil','Giant','Dragon','Tiger','Shark','Wizard','Robot','Panda','Falcon','Knight','Bug Smasher','Taco','Volcano','Penguin'];
 let myNick=[(Math.random()*NICK_A.length)|0,(Math.random()*NICK_B.length)|0];
-try{ const v=JSON.parse(localStorage.getItem('escapeRoomOnlineName')||'null'); if(Array.isArray(v)&&NICK_A[v[0]]&&NICK_B[v[1]]) myNick=v; }catch(e){}
-const nickText=n=>n&&NICK_A[n[0]]&&NICK_B[n[1]]?NICK_A[n[0]]+' '+NICK_B[n[1]]:null;
+try{ const v=JSON.parse(localStorage.getItem('escapeRoomOnlineName')||'null'); if(Array.isArray(v)&&NICK_A[v[0]]&&NICK_B[v[1]]) myNick=[v[0],v[1],cleanName(v[2])]; }catch(e){}
+const nickText=n=>n&&NICK_A[n[0]]&&NICK_B[n[1]]?(cleanName(n[2])||NICK_A[n[0]]+' '+NICK_B[n[1]]):null;
 const CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ';
 const NET={ws:null,role:null,code:null,state:'idle',want:null,timer:0,friend:null};
 const O={on:false,kind:null,goal:5,cleared:0,fc:0,fl:0,over:false,sent:{},silent:false,acc:0,acc2:0,fp:null,av:null,cfg:{k:'co',d:'easy',g:5}};
@@ -1015,10 +1019,11 @@ const optStyle=document.createElement('style'); optStyle.textContent='.opt{margi
 const hudEl=document.createElement('div'); hudEl.id='olhud'; document.body.appendChild(hudEl);
 function hud(){ if(!O.on){ hudEl.style.display='none'; return; } hudEl.style.display='block';
   hudEl.textContent=O.kind==='co'?'👥 Together with '+fname():'🏁 Race to '+O.goal+' rooms · You '+O.cleared+' · '+fname()+' '+O.fc+(O.fl?' (room '+(O.fl)+')':''); }
-function nickHtml(){ let a='<select id="nA" aria-label="Nickname, first word">',b='<select id="nB" aria-label="Nickname, second word">'; NICK_A.forEach((w,i)=>a+=`<option value="${i}"${i===myNick[0]?' selected':''}>${w}</option>`); NICK_B.forEach((w,i)=>b+=`<option value="${i}"${i===myNick[1]?' selected':''}>${w}</option>`); return '<div class="nickrow">'+a+'</select> '+b+'</select> <button class="chip" id="dice" aria-label="Random nickname">🎲</button></div>'; }
-function readNick(el){ const a=el.querySelector('#nA'),b=el.querySelector('#nB'); if(a&&b){ myNick=[+a.value,+b.value]; try{ localStorage.setItem('escapeRoomOnlineName',JSON.stringify(myNick)); }catch(e){} } }
+function nickHtml(){ let a='<select id="nA" aria-label="Nickname, first word">',b='<select id="nB" aria-label="Nickname, second word">'; NICK_A.forEach((w,i)=>a+=`<option value="${i}"${i===myNick[0]?' selected':''}>${w}</option>`); NICK_B.forEach((w,i)=>b+=`<option value="${i}"${i===myNick[1]?' selected':''}>${w}</option>`); return '<div class="nickrow">'+a+'</select> '+b+'</select> <button class="chip" id="dice" aria-label="Random nickname">🎲</button></div><div class="nickrow"><input id="nT" maxlength="12" autocomplete="off" spellcheck="false" placeholder="…or type your own name" aria-label="Type your own name" value="'+(myNick[2]||'')+'"></div>'; }
+function readNick(el){ const a=el.querySelector('#nA'),b=el.querySelector('#nB'),t=el.querySelector('#nT'); if(a&&b){ myNick=[+a.value,+b.value,cleanName(t?t.value:'')]; try{ localStorage.setItem('escapeRoomOnlineName',JSON.stringify(myNick)); }catch(e){} } }
 function entry(note){ netClose(); sheet('Escape Rooms Online',(note?`<p><b>${note}</b></p>`:'')+'<p>Escape together, or race a friend on another device. Pick a fun nickname:</p>'+nickHtml()+'<p><button class="btn go" id="mk">Make a room</button></p><p>Or join your friend’s room. Type their 4 letters:</p><p><input class="word" id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Room code"> <button class="btn go" id="jn">Join</button></p>',el=>{
-  el.querySelector('#dice').onclick=()=>{ myNick=[(Math.random()*NICK_A.length)|0,(Math.random()*NICK_B.length)|0]; el.querySelector('#nA').value=myNick[0]; el.querySelector('#nB').value=myNick[1]; };
+  el.querySelector('#dice').onclick=()=>{ myNick=[(Math.random()*NICK_A.length)|0,(Math.random()*NICK_B.length)|0,'']; el.querySelector('#nA').value=myNick[0]; el.querySelector('#nB').value=myNick[1]; el.querySelector('#nT').value=''; };
+  ['keydown','keyup'].forEach(ev=>el.querySelector('#nT').addEventListener(ev,e=>e.stopPropagation()));
   el.querySelector('#mk').onclick=()=>{ readNick(el); open(randCode(),'p1'); };
   const join=()=>{ readNick(el); const c=el.querySelector('#jc').value.toUpperCase().replace(/[^A-Z]/g,''); if(c.length!==4) return toast('Type the 4 letters of the code.'); open(c,'p2'); };
   el.querySelector('#jn').onclick=join; el.querySelector('#jc').onkeydown=e=>{ if(e.key==='Enter') join(); }; }); }
@@ -1034,8 +1039,8 @@ function onMsg(m){ switch(m.t){
     NET.state='waiting'; if(m.role==='p1') sheet('Your room code','<div class="codebig">'+NET.code+'</div><p>Tell your friend this code. They tap <b>Join</b> and type it. Waiting for them…</p><button class="btn" id="cx">Cancel</button>',el=>el.querySelector('#cx').onclick=()=>entry());
     else sheet('Joining…','<p>Joined room '+NET.code+'! Saying hi…</p>'); break;
   case 'full': netClose(); entry('That room already has two players.'); break;
-  case 'ready': NET.state='ready'; send({t:'name',a:myNick[0],b:myNick[1]}); if(NET.role==='p1') hostPick(); else guestWait(); break;
-  case 'name': { const a=m.a|0,b=m.b|0; if(NICK_A[a]&&NICK_B[b]){ NET.friend=[a,b]; if(!O.on){ if(NET.role==='p1') hostPick(); else guestWait(); } else hud(); } } break;
+  case 'ready': NET.state='ready'; send({t:'name',a:myNick[0],b:myNick[1],s:cleanName(myNick[2])}); if(NET.role==='p1') hostPick(); else guestWait(); break;
+  case 'name': { const a=m.a|0,b=m.b|0; if(NICK_A[a]&&NICK_B[b]){ NET.friend=[a,b,cleanName(m.s)]; if(!O.on){ if(NET.role==='p1') hostPick(); else guestWait(); } else hud(); } } break;
   case 'cfg': if(NET.role==='p2') begin({k:m.k==='race'?'race':'co',d:['easy','medium','hard'].includes(m.d)?m.d:'easy',g:Math.max(1,Math.min(20,m.g|0)),sd:m.sd|0}); break;
   case 'p': if(m.l===S.lvl||true){ O.fp={x:+m.x||0,z:+m.z||0,y:+m.y||0,r:m.r|0,l:m.l|0}; } break;
   case 'st': if(O.on&&O.kind==='co') recvSt(m); break;

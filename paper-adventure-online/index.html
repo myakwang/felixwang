@@ -528,11 +528,15 @@ function trophyCount(){try{return parseInt(localStorage.getItem('paperAdventureO
  site's own room relay at /api/room/<CODE>. Nicknames come from a fixed list and are sent as list
  positions only. Nothing is stored.
 --------------------------------------------------- */
+/* Typed names (approved by the owner on 2026-12-09): letters, numbers and spaces only, up to 12 characters, no bad words, no more than 3 digits. Kept as the optional 3rd item of the nickname, myNick[2]. */
+function cleanName(s){s=String(s==null?'':s).normalize('NFKC').replace(/[^A-Za-z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,12).trim();if(!s||(s.match(/[0-9]/g)||[]).length>3)return '';const t=s.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t'),l=t.replace(/[^a-z]/g,''),l2=l.replace(/(.)\1+/g,'$1'),w=t.split(' ');
+  for(const b of ['fuck','shit','bitch','cunt','penis','vagina','porn','nazi','rapist','nigg','fagg','whore','slut','pussy','dildo','hitler','molest','suicide'])if(l.includes(b)||l2.includes(b.replace(/(.)\1+/g,'$1')))return '';
+  for(const b of ['ass','dick','cock','sex','sexy','fag','tit','tits','boob','boobs','anal','kkk','die','kill','cum','nude'])if(w.includes(b))return '';return s;}
 const NICK_A=['Captain','Super','Mega','Turbo','Sneaky','Brave','Lucky','Speedy','Mighty','Cosmic','Silly','Ninja','Rocket','Thunder','Pixel','Sparkle'];
 const NICK_B=['Comet','Star','Pencil','Giant','Dragon','Tiger','Shark','Wizard','Robot','Panda','Falcon','Knight','Bug Smasher','Taco','Volcano','Penguin'];
 let myNick=[(Math.random()*NICK_A.length)|0,(Math.random()*NICK_B.length)|0];
-try{const v=JSON.parse(localStorage.getItem('paperAdventureOnlineName')||'null');if(Array.isArray(v)&&NICK_A[v[0]]&&NICK_B[v[1]])myNick=v;}catch(e){}
-function nickText(n){return n&&NICK_A[n[0]]&&NICK_B[n[1]]?NICK_A[n[0]]+' '+NICK_B[n[1]]:null;}
+try{const v=JSON.parse(localStorage.getItem('paperAdventureOnlineName')||'null');if(Array.isArray(v)&&NICK_A[v[0]]&&NICK_B[v[1]])myNick=[v[0],v[1],cleanName(v[2])];}catch(e){}
+function nickText(n){if(!(n&&NICK_A[n[0]]&&NICK_B[n[1]]))return null;return cleanName(n[2])||NICK_A[n[0]]+' '+NICK_B[n[1]];}
 function friendName(){return nickText(NET.friend)||'your friend';}
 const NET={ws:null,friend:null,role:null,code:null,state:'idle',want:null,timer:0};
 const CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -555,9 +559,9 @@ function netOnMsg(m){switch(m.t){
     if(NET.want==='p2'&&m.role!=='p2'){netClose();menu('There is no room with the code '+NET.code+'. Check the code and try again.');return;}
     NET.state='waiting';if(m.role==='p1')showWait();else showOv('Joining…','<p>Joined room '+NET.code+'! Saying hi…</p>','Cancel',()=>{netClose();menu();});break;
   case 'full':netClose();menu('That room already has two players.');break;
-  case 'ready':NET.state='ready';netSend({t:'name',a:myNick[0],b:myNick[1]});fr={x:60,y:420,f:1,w:0,g:true,door:false,seen:false,tx:60,ty:420};
+  case 'ready':NET.state='ready';netSend({t:'name',a:myNick[0],b:myNick[1],s:cleanName(myNick[2])});fr={x:60,y:420,f:1,w:0,g:true,door:false,seen:false,tx:60,ty:420};
     if(NET.role==='p1')hostPick();else guestWait();break;
-  case 'name':{const a=m.a|0,b=m.b|0;if(NICK_A[a]&&NICK_B[b]){NET.friend=[a,b];if(state==='title'){if(NET.role==='p1')hostPick();else guestWait();}}}break;
+  case 'name':{const a=m.a|0,b=m.b|0;if(NICK_A[a]&&NICK_B[b]){NET.friend=[a,b,cleanName(m.s)];if(state==='title'){if(NET.role==='p1')hostPick();else guestWait();}}}break;
   case 'start':if(NET.role==='p2'){startLevel(Math.max(0,Math.min(LEVELS.length-1,m.lv|0)));}break;
   case 'p':if(fr){fr.tx=+m.x||0;fr.ty=+m.y||0;fr.f=m.f<0?-1:1;fr.w=+m.w||0;fr.g=!!m.g;fr.door=!!m.d;if(!fr.seen){fr.x=fr.tx;fr.y=fr.ty;fr.seen=true;}}break;
   case 'key':if(state==='play'&&!hasKey){hasKey=true;if(keyItem)keyItem.got=true;sfx.star();msg=friendName()+' got the key! 🔑';msgT=130;}break;
@@ -567,7 +571,7 @@ function netLost(){const fn=friendName(),was=NET.state==='ready';netClose();
   if(state==='connecting'||!was){menu('The connection was closed. Try again.');return;}
   state='title';showOv(fn.charAt(0).toUpperCase()+fn.slice(1)+' left','<p>The game ended because your friend left or lost the internet.</p>','OK',()=>menu());}
 function myNickHtml(){let a='<select id="nA">',b='<select id="nB">';NICK_A.forEach((w,i)=>a+='<option value="'+i+'"'+(i===myNick[0]?' selected':'')+'>'+w+'</option>');
-  NICK_B.forEach((w,i)=>b+='<option value="'+i+'"'+(i===myNick[1]?' selected':'')+'>'+w+'</option>');return a+'</select> '+b+'</select> <button data-a="dice" class="lvb">🎲</button>';}
+  NICK_B.forEach((w,i)=>b+='<option value="'+i+'"'+(i===myNick[1]?' selected':'')+'>'+w+'</option>');return a+'</select> '+b+'</select> <button data-a="dice" class="lvb">🎲</button><br><input id="nT" maxlength="12" autocomplete="off" spellcheck="false" placeholder="…or type your own name" value="'+(myNick[2]||'')+'" style="margin-top:6px;font:inherit;text-align:center">';}
 function menu(note){if(NET.ws&&NET.state!=='idle')netClose();state='title';if(!lv)load(0);setSong('main');ovh.classList.add('hide');
   showOv("Paper Adventure Together",'<p>Two players, two devices. Work together through Felix\'s paper levels:<br>stand on your friend\'s head 🧍‍♂️, hold the button for each other, and <b>both</b> reach the door!</p>'+
    '<div class="row">Your name: '+myNickHtml()+'</div>'+
@@ -576,10 +580,11 @@ function menu(note){if(NET.ws&&NET.state!=='idle')netClose();state='title';if(!l
    '<p id="netNote" style="color:#c0392b;min-height:1em">'+(note||'')+'</p>'+(innerHeight>innerWidth?'<p><small>Tip: turn your phone sideways.</small></p>':'<p><small>Keys: ← → move · Space jump</small></p>'),
    ON_SITE?'🏠 All games':'',()=>{if(ON_SITE)goHome();else menu();});
   if(!ON_SITE)ovb.classList.add('hide');
-  const ci=document.getElementById('codeIn');if(ci){ci.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ovAct('join');});}}
-function readNick(){const a=document.getElementById('nA'),b=document.getElementById('nB');if(a&&b){myNick=[+a.value,+b.value];try{localStorage.setItem('paperAdventureOnlineName',JSON.stringify(myNick));}catch(e){}}}
+  const ci=document.getElementById('codeIn');if(ci){ci.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ovAct('join');});}
+  const nt=document.getElementById('nT');if(nt){['keydown','keyup'].forEach(ev=>nt.addEventListener(ev,e=>e.stopPropagation()));}}
+function readNick(){const a=document.getElementById('nA'),b=document.getElementById('nB'),t=document.getElementById('nT');if(a&&b){myNick=[+a.value,+b.value,cleanName(t?t.value:'')];try{localStorage.setItem('paperAdventureOnlineName',JSON.stringify(myNick));}catch(e){}}}
 function ovAct(a){initAudio();
-  if(a==='dice'){myNick=[(Math.random()*NICK_A.length)|0,(Math.random()*NICK_B.length)|0];const x=document.getElementById('nA'),y=document.getElementById('nB');if(x){x.value=myNick[0];y.value=myNick[1];}readNick();return;}
+  if(a==='dice'){myNick=[(Math.random()*NICK_A.length)|0,(Math.random()*NICK_B.length)|0,''];const x=document.getElementById('nA'),y=document.getElementById('nB'),z=document.getElementById('nT');if(x){x.value=myNick[0];y.value=myNick[1];if(z)z.value='';}readNick();return;}
   if(a==='make'){readNick();netOpen(randCode(),'p1');showOv('Making a room…','<p>Connecting…</p>','Cancel',()=>{netClose();menu();});return;}
   if(a==='join'){readNick();const c=(document.getElementById('codeIn').value||'').toUpperCase().replace(/[^A-Z]/g,'');
     if(c.length!==4){const n=document.getElementById('netNote');if(n)n.textContent='The code has 4 letters.';return;}

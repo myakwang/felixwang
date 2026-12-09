@@ -51,6 +51,7 @@ input{-webkit-user-select:text;user-select:text}
 .namebox{border:2px solid #222;border-radius:9px 13px 10px 12px;background:#fff;padding:10px;margin:8px 0 12px}
 .namesel{display:flex;gap:6px;justify-content:center;margin:8px 0 4px;flex-wrap:wrap}
 .namesel select{font:inherit;font-size:18px;font-weight:bold;border:2px solid #222;border-radius:8px;padding:4px 6px;background:#fff;color:#222;touch-action:manipulation}
+.namesel input{font:inherit;font-size:18px;font-weight:bold;text-align:center;width:min(260px,90%);border:2px solid #222;border-radius:8px;padding:4px 6px;background:#fff;color:#222}
 .namesel button{font-size:20px;border:2px solid #222;border-radius:8px;background:#fff;cursor:pointer;padding:2px 10px;touch-action:manipulation}
 .nameshow{font-size:26px;font-weight:bold;margin:2px 0}
 #codeIn{font:inherit;font-size:30px;font-weight:bold;letter-spacing:10px;text-transform:uppercase;width:170px;text-align:center;border:3px solid #222;border-radius:9px;padding:4px;margin:0 0 8px;background:#fff;color:#222;touch-action:manipulation}
@@ -90,8 +91,9 @@ input{-webkit-user-select:text;user-select:text}
   <p class="onlinenow" id="onlineNet"></p>
   <div class="namebox"><b>1. Pick your nickname</b>
     <div class="namesel"><select id="nameA" aria-label="Nickname first word"></select><select id="nameB" aria-label="Nickname second word"></select><button id="nameDice" title="Random nickname">🎲</button></div>
+    <div class="namesel"><input id="nameT" maxlength="12" autocomplete="off" spellcheck="false" placeholder="…or type your own name" aria-label="Type your own name"></div>
     <div class="nameshow" id="nameShow"></div>
-    <div class="small">Your friend will see this name. Pick a different one from your friend so you don't get mixed up!</div>
+    <div class="small">Your friend will see this name. Please use a fun name, not your real name or phone number!</div>
   </div>
   <b>2. Make or join a room</b>
   <div class="modes">
@@ -1052,15 +1054,19 @@ function getBG(){const th=G?G.theme:0,key=th+'_'+cv.width+'x'+cv.height;
 /* ---------- online play (two devices) ---------- */
 // The host (Black team, left) runs the battle and sends snapshots; the guest (Blue team, right)
 // sends its taps to the host. Messages go through this site's own room relay at /api/room/<CODE>.
+/* Typed names (approved by the owner on 2026-12-09): letters, numbers and spaces only, up to 12 characters, no bad words, no more than 3 digits. Kept as the optional 3rd item of the nickname, myNick[2]. */
+function cleanName(s){s=String(s==null?'':s).normalize('NFKC').replace(/[^A-Za-z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,12).trim();if(!s||(s.match(/[0-9]/g)||[]).length>3)return '';const t=s.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t'),l=t.replace(/[^a-z]/g,''),l2=l.replace(/(.)\1+/g,'$1'),w=t.split(' ');
+  for(const b of ['fuck','shit','bitch','cunt','penis','vagina','porn','nazi','rapist','nigg','fagg','whore','slut','pussy','dildo','hitler','molest','suicide'])if(l.includes(b)||l2.includes(b.replace(/(.)\1+/g,'$1')))return '';
+  for(const b of ['ass','dick','cock','sex','sexy','fag','tit','tits','boob','boobs','anal','kkk','die','kill','cum','nude'])if(w.includes(b))return '';return s;}
 const NICK_A=['Captain','Super','Mega','Turbo','Sneaky','Brave','Lucky','Speedy','Mighty','Cosmic','Silly','Ninja','Rocket','Thunder','Pixel','Sparkle'];
 const NICK_B=['Comet','Star','Pencil','Giant','Dragon','Tiger','Shark','Wizard','Robot','Panda','Falcon','Knight','Bug Smasher','Taco','Volcano','Penguin'];
 let myNick=[(Math.random()*NICK_A.length)|0,(Math.random()*NICK_B.length)|0];
-try{const v=JSON.parse(localStorage.getItem('starArmyOnlineName')||'null');if(Array.isArray(v)&&NICK_A[v[0]]&&NICK_B[v[1]])myNick=v;}catch(e){}
-function nickText(n){return n&&NICK_A[n[0]]&&NICK_B[n[1]]?NICK_A[n[0]]+' '+NICK_B[n[1]]:null;}
-function sameNick(){return NET.friend&&NET.friend[0]===myNick[0]&&NET.friend[1]===myNick[1];}
+try{const v=JSON.parse(localStorage.getItem('starArmyOnlineName')||'null');if(Array.isArray(v)&&NICK_A[v[0]]&&NICK_B[v[1]])myNick=[v[0],v[1],cleanName(v[2])];}catch(e){}
+function nickText(n){if(!(n&&NICK_A[n[0]]&&NICK_B[n[1]]))return null;return cleanName(n[2])||NICK_A[n[0]]+' '+NICK_B[n[1]];}
+function sameNick(){return !!NET.friend&&nickText(NET.friend)===nickText(myNick);}
 function myName(){const n=nickText(myNick);return sameNick()?n+(NET.role==='p1'?' (Black)':' (Blue)'):n;}
 function friendName(){const n=nickText(NET.friend);if(!n)return 'Your friend';return sameNick()?n+(NET.role==='p1'?' (Blue)':' (Black)'):n;}
-function sendNick(){netSend({t:'name',a:myNick[0],b:myNick[1]});}
+function sendNick(){netSend({t:'name',a:myNick[0],b:myNick[1],s:cleanName(myNick[2])});}
 const NET={ws:null,friend:null,role:null,code:null,state:'idle',want:null,meAgain:false,otherAgain:false,timer:0};
 const CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ';
 function isHost(){return !!(G&&G.net&&G.net.role==='p1');}
@@ -1092,7 +1098,7 @@ function netOnMsg(m){switch(m.t){
     NET.state='waiting';if(m.role==='p1')showWait(NET.code);else $('netMsg').textContent='Joined! Starting the game…';break;
   case 'full':netFail('That room already has two players.');break;
   case 'ready':NET.state='ready';sendNick();if(NET.role==='p1')hostStart();break;
-  case 'name':{const a=m.a|0,b=m.b|0;if(NICK_A[a]&&NICK_B[b]){const first=!NET.friend;NET.friend=[a,b];if(first&&G&&G.net&&state==='play'){G.bannerText=friendName()+' joined!';G.banner=100;}}}break;
+  case 'name':{const a=m.a|0,b=m.b|0;if(NICK_A[a]&&NICK_B[b]){const first=!NET.friend;NET.friend=[a,b,cleanName(m.s)];if(first&&G&&G.net&&state==='play'){G.bannerText=friendName()+' joined!';G.banner=100;}}}break;
   case 'start':if(NET.role==='p2')startNet(m.th);break;
   case 's':if(NET.role==='p2'&&G&&G.net&&state==='play')applySnap(m);break;
   case 'act':if(NET.role==='p1'&&G&&G.net&&state==='play')hostAct(m);break;
@@ -1143,12 +1149,14 @@ function netAgain(){NET.meAgain=true;netSend({t:'again'});if(NET.role==='p1'&&NE
 function netLeave(){netClose();state='title';hideAll();$('title').classList.add('on');}
 function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function fillNick(){const a=$('nameA'),b=$('nameB');if(!a.options.length){NICK_A.forEach((w,i)=>a.add(new Option(w,i)));NICK_B.forEach((w,i)=>b.add(new Option(w,i)));}
-  a.value=myNick[0];b.value=myNick[1];$('nameShow').textContent=nickText(myNick);}
+  a.value=myNick[0];b.value=myNick[1];$('nameT').value=myNick[2]||'';$('nameShow').textContent=nickText(myNick);}
 function setNick(n){myNick=n;try{localStorage.setItem('starArmyOnlineName',JSON.stringify(n));}catch(e){}fillNick();}
-$('nameA').onchange=()=>setNick([+$('nameA').value,myNick[1]]);
-$('nameB').onchange=()=>setNick([myNick[0],+$('nameB').value]);
-$('nameDice').onclick=()=>{unlockAudio();setNick([(Math.random()*NICK_A.length)|0,(Math.random()*NICK_B.length)|0]);sfx('deploy',true);};
-['nameA','nameB'].forEach(id=>{$(id).addEventListener('keydown',e=>e.stopPropagation());$(id).addEventListener('pointerdown',e=>e.stopPropagation());});
+$('nameA').onchange=()=>setNick([+$('nameA').value,myNick[1],myNick[2]]);
+$('nameB').onchange=()=>setNick([myNick[0],+$('nameB').value,myNick[2]]);
+$('nameT').oninput=()=>{myNick[2]=cleanName($('nameT').value);try{localStorage.setItem('starArmyOnlineName',JSON.stringify(myNick));}catch(e){}$('nameShow').textContent=nickText(myNick);};
+$('nameT').onchange=()=>setNick([myNick[0],myNick[1],cleanName($('nameT').value)]);
+$('nameDice').onclick=()=>{unlockAudio();setNick([(Math.random()*NICK_A.length)|0,(Math.random()*NICK_B.length)|0,'']);sfx('deploy',true);};
+['nameA','nameB','nameT'].forEach(id=>{$(id).addEventListener('keydown',e=>e.stopPropagation());$(id).addEventListener('pointerdown',e=>e.stopPropagation());});
 fillNick();
 $('hostBtn').onclick=()=>{unlockAudio();$('netMsg').textContent='Making a room…';netOpen(randCode(),'p1');};
 $('joinBtn').onclick=()=>{unlockAudio();const c=$('codeIn').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){$('netMsg').textContent='The code has 4 letters.';return;}$('netMsg').textContent='Joining room '+c+'…';netOpen(c,'p2');};

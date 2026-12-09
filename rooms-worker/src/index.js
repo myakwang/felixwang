@@ -123,7 +123,12 @@ export class Room {
 // player, and, for servers made "public", keeps a tiny entry in the public server
 // list: the code, the host's nickname as two list positions, the place, how many
 // players and whether a round is being played. The entry is removed when the
-// server empties. No free text is ever accepted.
+// server empties. The only free text accepted is the host's typed name (see hn), which is cleaned again here.
+// Typed names (approved by the owner on 2026-12-09) in the host nickname of the public lists: letters, numbers and spaces, up to 12 characters, no bad words.
+function cleanName(s){s=String(s==null?'':s).normalize('NFKC').replace(/[^A-Za-z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,12).trim();if(!s||(s.match(/[0-9]/g)||[]).length>3)return '';const t=s.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t'),l=t.replace(/[^a-z]/g,''),l2=l.replace(/(.)\1+/g,'$1'),w=t.split(' ');
+  for(const b of ['fuck','shit','bitch','cunt','penis','vagina','porn','nazi','rapist','nigg','fagg','whore','slut','pussy','dildo','hitler','molest','suicide'])if(l.includes(b)||l2.includes(b.replace(/(.)\1+/g,'$1')))return '';
+  for(const b of ['ass','dick','cock','sex','sexy','fag','tit','tits','boob','boobs','anal','kkk','die','kill','cum','nude'])if(w.includes(b))return '';return s;}
+const hn = h => { if (!Array.isArray(h)) return [0, 0]; const o = [(h[0] | 0) & 15, (h[1] | 0) & 15], t = cleanName(h[2]); if (t) o.push(t); return o; };
 const MAXP = 6;
 // Felix's Soccer Manager uses the same servers for its online matches (g=sm): 2 players, own public list.
 const maxFor = g => (g === 'sm' ? 2 : MAXP);
@@ -179,7 +184,7 @@ export class Server {
     if (m.t === 'list') {
       if (id !== host) return; const info = await this.info(); if (!info) return;
       info.m = typeof m.m === 'string' && /^[a-z]{1,16}$/.test(m.m) ? m.m : info.g === 'sm' ? 'soccer' : 'house';
-      info.h = Array.isArray(m.h) ? [(m.h[0] | 0) & 15, (m.h[1] | 0) & 15] : [0, 0];
+      info.h = hn(m.h);
       info.ph = m.ph === 'play' ? 'play' : 'lobby';
       await this.ctx.storage.put('info', info); await this.publish(); return;
     }
@@ -208,7 +213,7 @@ export class Listing {
       if (typeof b.code !== 'string' || !/^[A-Z]{4}$/.test(b.code)) return new Response('bad', { status: 400 });
       const n = b.n | 0;
       const g = b.g === 'sm' ? 'sm' : 'hs';
-      if (b.pub && n > 0 && n <= maxFor(g)) await this.ctx.storage.put('l:' + b.code, { g, n, m: typeof b.m === 'string' && /^[a-z]{1,16}$/.test(b.m) ? b.m : 'house', h: Array.isArray(b.h) ? [(b.h[0] | 0) & 15, (b.h[1] | 0) & 15] : [0, 0], ph: b.ph === 'play' ? 'play' : 'lobby', ts: Date.now() });
+      if (b.pub && n > 0 && n <= maxFor(g)) await this.ctx.storage.put('l:' + b.code, { g, n, m: typeof b.m === 'string' && /^[a-z]{1,16}$/.test(b.m) ? b.m : 'house', h: hn(b.h), ph: b.ph === 'play' ? 'play' : 'lobby', ts: Date.now() });
       else await this.ctx.storage.delete('l:' + b.code);
       return new Response('ok');
     }
