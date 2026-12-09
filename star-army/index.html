@@ -600,7 +600,7 @@ let ctlMode='keys';try{if(PREVIEW&&localStorage.getItem('starArmyCtlMode')==='mo
 const HERO_BTNS=[{k:'hb',hb:'ice',x:512,y:248,r:23,label:'❄'},{k:'hb',hb:'fire',x:566,y:248,r:23,label:'🔥'},{k:'hb',hb:'heal',x:620,y:248,r:23,label:'✚'},{k:'hb',hb:'undead',x:674,y:248,r:23,label:'☠'},{k:'hb',hb:'fly',x:728,y:248,r:23,label:'FLY'}];
 function ctlBtns(){const a=CTL_BTNS.filter(b=>ctlMode==='keys'||(b.k!=='l'&&b.k!=='r'));return(G&&G.ctl&&G.ctl.type==='hero')?a.concat(HERO_BTNS):a;}
 const ctlIn={l:false,r:false,kl:false,kr:false},ctlPtr={};let ctlAtk=0;
-function takeControl(u){if(!G||G.ending)return;if(G.ctl===u)return;G.ctl=u;u.goX=null;G.ctlEver=true;G.bannerText='You are the '+u.def.name+'!'+(ctlMode==='mouse'?' Click to walk':'');G.banner=110;sfx('buy');}
+function takeControl(u){if(!G||G.ending)return;if(G.ctl===u)return;G.ctl=u;G.camFree=false;u.goX=null;G.ctlEver=true;G.bannerText='You are the '+u.def.name+'!'+(ctlMode==='mouse'?' Click to walk':'');G.banner=110;sfx('buy');}
 function releaseControl(){if(G&&G.ctl){G.ctl=null;sfx('deploy');}ctlIn.l=ctlIn.r=false;for(const k in ctlPtr)delete ctlPtr[k];}
 function foeAt(x,y){let best=null,bd=1e9;for(const u of G.units){if(u.team>0||u.dead)continue;if(Math.abs(x-u.x)<u.def.w/2+16&&y>u.y-u.def.h-40&&y<u.y+16){const d=Math.abs(x-u.x);if(d<bd){bd=d;best=u;}}}return best;}
 function ctlGo(x,y){const h=G.ctl;if(!h||h.dead)return;let gx=x;const foe=foeAt(x,y);if(foe)gx=foe.x-Math.sign(foe.x-h.x||1)*(h.def.range*0.7+foe.def.w/2);h.goX=clamp(gx,150,G.mode==='night'?WL()-220:WL()-148);}
@@ -782,6 +782,7 @@ function camWY(y){return camOn()?(y-GROUND)/CAMZ+GROUND:y;}
 function camStep(){if(!G||G.mode==='vs')return;if(G.camX===undefined){G.camX=W/2;G.camT=W/2;G.camDir=0;}
   if(G.camDir){G.camHeld=(G.camHeld||0)+1;if(G.camHeld>8)G.camT+=G.camDir*9;}
   else if(G.ctl&&!G.ctl.dead&&!G.camFree)G.camT=G.ctl.x;   // while you control a soldier the view follows him
+  if(G.ctl&&!G.ctl.dead&&G.camFree&&!(G.cine>0)){const lim=W/(2*CAMZ)-60;G.camT=Math.max(G.ctl.x-lim,Math.min(G.ctl.x+lim,G.camT));}   // you can look around, but the soldier you control stays on screen
   G.camT=Math.max(camMin(),Math.min(camMax(),G.camT));G.camX+=(G.camT-G.camX)*0.14;}
 function camPress(e,x,y){if(!camOn()||y<150||y>CARD_Y-40)return false;const d=x<64?-1:x>W-64?1:0;if(!d)return false;
   G.camDir=d;G.camHeld=0;G.camPtr=e.pointerId;G.camFree=true;G.camT=Math.max(camMin(),Math.min(camMax(),G.camT+d*130));return true;}
@@ -962,11 +963,14 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();if(state!
   for(const b of G.cmdBtns)if(x>=b.x-4&&x<=b.x+b.w+4&&y>=b.y-6&&y<=b.y+b.h+6){setCmd(b.k,b.team);return;}
   if(y>=CARD_Y-6&&y<=CARD_Y+CARD_H+6){for(const sl of G.tray)if(x>=sl.x-3&&x<=sl.x+sl.w+3){useSlot(sl);return;}return;}
   const h=heroAt(wx,wy);if(h&&h!==G.ctl){takeControl(h);return;}
-  if(y>110&&y<CARD_Y-10&&ctlMode==='mouse'&&G.ctl&&!G.ctl.dead&&state==='play'){ctlGo(wx,wy);}});
+  if(y>110&&y<CARD_Y-10&&ctlMode==='mouse'&&G.ctl&&!G.ctl.dead&&state==='play'){ctlGo(wx,wy);}
+  else if(camOn()&&y>110&&y<CARD_Y-10)G.drag={px:e.pointerId,x0:x,c0:G.camT};});
+cv.addEventListener('wheel',e=>{if(!camOn()||state!=='play')return;e.preventDefault();G.camFree=true;G.camT+=Math.sign(e.deltaX||e.deltaY)*70;},{passive:false});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 function syncCtl(){ctlIn.l=Object.values(ctlPtr).includes('l');ctlIn.r=Object.values(ctlPtr).includes('r');}
-['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,e=>{if(G&&G.camPtr===e.pointerId){G.camDir=0;G.camPtr=null;}if(e.pointerId in ctlPtr){delete ctlPtr[e.pointerId];syncCtl();}}));
-cv.addEventListener('pointermove',e=>{if(!(e.pointerId in ctlPtr))return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;ctlPtr[e.pointerId]=x<214?'l':'r';syncCtl();});
+['pointerup','pointercancel'].forEach(ev=>addEventListener(ev,e=>{if(G&&G.drag&&G.drag.px===e.pointerId)G.drag=null;if(G&&G.camPtr===e.pointerId){G.camDir=0;G.camPtr=null;}if(e.pointerId in ctlPtr){delete ctlPtr[e.pointerId];syncCtl();}}));
+cv.addEventListener('pointermove',e=>{if(G&&G.drag&&G.drag.px===e.pointerId&&camOn()){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;if(Math.abs(x-G.drag.x0)>6){G.camFree=true;G.camT=G.drag.c0-(x-G.drag.x0)/CAMZ;}}
+  if(!(e.pointerId in ctlPtr))return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W;ctlPtr[e.pointerId]=x<214?'l':'r';syncCtl();});
 function useSlot(sl){if(sl.team<0)deploy2(sl.k);else useCard(sl.k);}
 function useCard(k){if(k==='wallcannon')buyCannon();else if(k==='bolt')lightning();else if(k==='mine')upgradeMine();else deploy(k);}
 addEventListener('keydown',e=>{if(state==='title'&&e.code==='Enter'){$('playBtn').click();return;}
