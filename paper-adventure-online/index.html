@@ -413,6 +413,7 @@ addEventListener('keydown',e=>{
   const k=KM[e.code];if(k){setKey(k,true);e.preventDefault();}
 });
 addEventListener('keyup',e=>{const k=KM[e.code];if(k)setKey(k,false);});
+addEventListener('blur',()=>{keys.l=keys.r=false;});document.addEventListener('visibilitychange',()=>{if(document.hidden)keys.l=keys.r=false;});
 [['bl','l'],['br','r'],['bj','j'],['bf','f']].forEach(([id,k])=>{
   const el=document.getElementById(id);
   const on=e=>{e.preventDefault();initAudio();setKey(k,true);el.classList.add('on');};
@@ -657,7 +658,7 @@ function step(dt){
   // control
   const dir=(keys.r?1:0)-(keys.l?1:0);
   if(p.kb>0)p.kb-=dt;
-  else{if(dir)p.face=dir;p.vx+=(dir*SPEED-p.vx)*Math.min(1,(p.grounded?0.4:0.2)*dt);}
+  else{if(dir)p.face=dir;const turn=dir&&p.vx*dir<0,k=p.grounded?(!dir?0.8:turn?0.7:0.45):(!dir?0.4:turn?0.35:0.22);p.vx+=(dir*SPEED-p.vx)*Math.min(1,k*dt);if(!dir&&Math.abs(p.vx)<0.3)p.vx=0;}
   if(p.inv>0)p.inv-=dt;
   // wind
   const cx=p.x+p.w/2,cy=p.y+p.h/2;
