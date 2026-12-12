@@ -448,7 +448,7 @@ function frame(now){
   if(role==='hide'&&(G.ph==='hide'||G.ph==='seek')&&(boxT-=dt)<=0){boxT=0.25;const near=P.inside>=0?P.inside:(G.ph==='hide'?HS.nearOpen(P.x,P.z,1.0):-1);const bb=$('boxBtn');bb.style.display=near>=0?'inline-block':'none';bb.textContent=P.inside>=0?'🚪 Get out':'📦 Hide inside';}
   if(role==='seek'&&G.ph==='hide')myPose='cover';
   if(role==='hide'){
-    HS.setLie(meFig,myPose==='lie');meFig.position.set(P.x,P.feet,P.z);meFig.rotation.set(0,P.yaw+Math.PI,0);HS.pose(meFig.userData.inner,myPose,T);HS.tickPaint(meFig,dt);
+    HS.setLie(meFig,myPose==='lie');meFig.position.set(P.x,P.feet,P.z);if(moving||myPose==='stand')window.__by=P.yaw;meFig.rotation.set(0,(window.__by==null?P.yaw:window.__by)+Math.PI,0);HS.pose(meFig.userData.inner,myPose,T);HS.tickPaint(meFig,dt);
     if(third){meFig.visible=true;meFig.userData.inner.userData.head.getWorldPosition(head);if(brushing){const cc=HS.figPoints(meFig)[1];cc.y+=0.25;HS.orbitCamera(cc,orbit,myPose==='lie'?-0.6:-0.15,2.7);}else HS.thirdPerson(head,3.4);}
     else{meFig.visible=false;HS.firstPerson();}
     const c=$('camo');let sk=null;PL.forEach(p=>{if(p.fig&&p.role==='seek'&&(!sk||Math.hypot(p.x-P.x,p.z-P.z)<Math.hypot(sk.x-P.x,sk.z-P.z)))sk=p;});
