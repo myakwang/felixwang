@@ -45,7 +45,7 @@ button{font-family:inherit;font-weight:bold;cursor:pointer;border:0;border-radiu
 .pads{display:grid;grid-template-columns:1fr 1fr;gap:10px;height:100%}
 .pads button{opacity:.45;border-radius:18px}
 .pads button.lit{opacity:1;box-shadow:0 0 24px #fff}
-.tgt{position:absolute;width:48px;height:48px;border-radius:50%;background:radial-gradient(#fff 0 22%,#ff4d6d 24% 55%,#fff 57% 72%,#ff4d6d 74%);padding:0}
+.tgt{position:absolute;width:66px;height:66px;border-radius:50%;background:radial-gradient(#fff 0 22%,#ff4d6d 24% 55%,#fff 57% 72%,#ff4d6d 74%);padding:0}
 .rpad{width:100%;height:100%;font-size:34px;background:#d62839;border-radius:20px}
 .rpad.g{background:#06d6a0;color:#04221a}
 .grid5{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;height:100%}
@@ -331,20 +331,20 @@ const CH=[
   st.querySelector('.stopb').onpointerdown=()=>done(p>=zl&&p<=zl+zw);
   timer(7,()=>done(false));}},
 {name:'Copy Cat',how:'Watch the colors light up, then tap them in the same order.',run(st,done,hard){
-  const cols=['#ff4d6d','#3a86ff','#ffd60a','#06d6a0'],fr=[330,440,550,660],n=hard?7:6,seq=[];for(let i=0;i<n;i++)seq.push(rnd(4));
+  const cols=['#ff4d6d','#3a86ff','#ffd60a','#06d6a0'],fr=[330,440,550,660],n=hard?5:4,seq=[];for(let i=0;i<n;i++)seq.push(rnd(4));
   st.innerHTML='<div class="pads">'+cols.map((c,i)=>'<button data-i="'+i+'" style="background:'+c+'"></button>').join('')+'</div>';
   const pads=st.querySelectorAll('button');let ok=false,idx=0;
-  const flash=i=>{pads[i].classList.add('lit');tone(fr[i],.25);later(()=>pads[i].classList.remove('lit'),220);};
-  seq.forEach((s,i)=>later(()=>flash(s),600+i*430));
-  later(()=>{ok=true;timer(hard?7:9,()=>done(false));},600+n*430);
+  const flash=i=>{pads[i].classList.add('lit');tone(fr[i],.25);later(()=>pads[i].classList.remove('lit'),340);};
+  seq.forEach((s,i)=>later(()=>flash(s),700+i*650));
+  later(()=>{ok=true;timer(hard?12:15,()=>done(false));},700+n*650);
   pads.forEach(p=>p.onpointerdown=()=>{if(!ok)return;const i=+p.dataset.i;flash(i);if(i!==seq[idx]){done(false);return;}idx++;if(idx>=n)done(true);});}},
 {name:'Target Tapper',how:'Tap all the targets before time runs out.',run(st,done,hard){
-  const need=hard?12:10;let got=0;
+  const need=hard?8:6;let got=0;
   st.innerHTML='<div class="cnt" style="position:absolute;right:4px;top:0;font-weight:bold"></div><button class="tgt"></button>';
   const t=st.querySelector('.tgt'),c=st.querySelector('.cnt');
-  const mv=()=>{t.style.left=rnd(78)+'%';t.style.top=(8+rnd(62))+'%';c.textContent=got+' / '+need;};mv();
+  const mv=()=>{t.style.left=rnd(74)+'%';t.style.top=(8+rnd(62))+'%';c.textContent=got+' / '+need;};mv();
   t.onpointerdown=e=>{e.preventDefault();got++;sfx.tick();if(got>=need)done(true);else mv();};
-  timer(hard?6.5:7.5,()=>done(false));}},
+  timer(hard?10:12,()=>done(false));}},
 {name:'Lightning Hands',how:'Wait for GREEN, then tap as fast as you can. Do not tap early!',run(st,done,hard){
   st.innerHTML='<button class="rpad">WAIT…</button>';const p=st.querySelector('.rpad');let go=false;
   later(()=>{go=true;p.classList.add('g');p.textContent='TAP!';tone(880,.1);later(()=>done(false),hard?380:500);},1500+Math.random()*3500);
@@ -632,7 +632,7 @@ cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',end
 let jx=0,jy=0;const joy=$('#joy'),jk=joy.querySelector('i');
 const touch=window.matchMedia&&window.matchMedia('(pointer:coarse)').matches;
 if(touch)joy.style.display='block';
-$('#hint').textContent=touch?'Drag to look · tap a button · joystick to walk':'Drag to look · click a button · WASD / arrows to walk';
+$('#hint').textContent=touch?'Drag to look · tap a button · joystick to walk':'Drag to look · click a button · W = forward · S = back · arrow keys = look';
 const jmove=e=>{const r=joy.getBoundingClientRect();let x=(e.clientX-r.left-55)/40,y=(e.clientY-r.top-55)/40;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}jx=x;jy=y;jk.style.transform='translate('+x*32+'px,'+y*32+'px)';};
 joy.addEventListener('pointerdown',e=>{try{joy.setPointerCapture(e.pointerId);}catch(_){ }jmove(e);});
 joy.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')jmove(e);});
@@ -646,8 +646,8 @@ let last=performance.now();
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now;
  if(!busy){
-  if(keys['arrowleft']||keys['q'])yaw+=1.8*dt;if(keys['arrowright']||keys['e'])yaw-=1.8*dt;
-  const f=(keys['w']||keys['arrowup']?1:0)-(keys['s']||keys['arrowdown']?1:0)-jy,s=(keys['d']?1:0)-(keys['a']?1:0)+jx;
+  if(keys['arrowleft'])yaw+=1.8*dt;if(keys['arrowright'])yaw-=1.8*dt;if(keys['arrowup'])pitch=Math.min(1.1,pitch+1.5*dt);if(keys['arrowdown'])pitch=Math.max(-1.1,pitch-1.5*dt);
+  const f=(keys['w']?1:0)-(keys['s']||keys['b']?1:0)-jy,s=jx;
   if(f||s){const sp=3.2*dt;camera.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*sp;camera.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*sp;
    camera.position.x=Math.max(-4.8,Math.min(4.8,camera.position.x));camera.position.z=Math.max(-4.8,Math.min(4.8,camera.position.z));}
  }
