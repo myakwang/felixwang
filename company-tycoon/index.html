@@ -96,6 +96,14 @@ th{opacity:.7;font-size:.82em}
 #homeBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:5}
 .coin{display:inline-block;animation:pop .5s ease-out}
 @keyframes pop{0%{transform:scale(.3) rotate(-30deg)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+#lc{background:#fff8e7;border:3px solid var(--gold);border-radius:16px;touch-action:none;width:100%;max-width:300px;display:block;margin:6px auto;cursor:crosshair}
+.sw{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.sw button{width:34px;height:34px;padding:0;border-radius:50%;border:3px solid #ffffff55;box-shadow:none}
+.sw button.on{border-color:#fff;transform:scale(1.18)}
+.lg{display:inline-block;border-radius:22%;object-fit:cover;vertical-align:middle;background:#fff8e7}
+#clock{font-family:"Lilita One";font-size:1.5em;color:var(--gold);text-align:center;line-height:1}
+.dbar{height:8px;background:#00000066;border-radius:99px;overflow:hidden;margin-top:4px}
+.dbar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#59b7e8,#ffc83d)}
 </style>
 </head>
 <body>
@@ -124,11 +132,11 @@ function cleanName(s,max){s=String(s==null?'':s).normalize('NFKC').replace(/[^A-
   for(const b of ['ass','dick','cock','sex','sexy','fag','tit','tits','boob','boobs','anal','kkk','die','kill','cum','nude'])if(w.includes(b))return '';return s;}
 
 /* ---------- data ---------- */
-const CATS={food:{e:'🍔',n:'Food'},pets:{e:'🐾',n:'Pets'},toys:{e:'🧸',n:'Toys'},fun:{e:'⚽',n:'Fun'},home:{e:'🛋️',n:'Home'},tech:{e:'💻',n:'Tech'}};
+const CATS={food:{e:'🍔',n:'Food'},pets:{e:'🐾',n:'Pets'},toys:{e:'🧸',n:'Toys'},fun:{e:'⚽',n:'Fun'},home:{e:'🛋️',n:'Home'},tech:{e:'💻',n:'Tech'},cars:{e:'🚗',n:'Cars'}};
 /* id, emoji, name, category, cost to make, market price, customers/day, work points, unlock price, spoil share per night */
 const BASE=[
- ['dog','🐶','Dog food','pets',2,5,60,1,0,0],
- ['ice','🍦','Ice cream','food',1,3,90,1,0,.3],
+ ['dog','🐶','Dog food','pets',2,5,60,1,150,0],
+ ['ice','🍦','Ice cream','food',1,3,90,1,100,.3],
  ['cat','🐱','Cat toys','pets',1.5,4,55,1,250,0],
  ['pizza','🍕','Pizza','food',3,8,50,1.5,300,.5],
  ['teddy','🧸','Teddy bears','toys',4,10,40,2,400,0],
@@ -138,28 +146,36 @@ const BASE=[
  ['rocket','🚀','Mini rockets','fun',30,80,8,8,2500,0],
  ['couch','🛋️','Couches','home',120,260,4,15,3000,0],
  ['console','🎮','Game consoles','tech',150,320,4,20,5000,0],
- ['phone','📱','Phones','tech',200,450,3,25,8000,0]
+ ['phone','📱','Phones','tech',200,450,3,25,8000,0],
+ ['pillow','🛏️','Pillows','home',6,15,30,2,350,0],
+ ['hphone','🎧','Headphones','tech',12,30,22,3,500,0],
+ ['kart','🏎️','Go-karts','cars',120,260,2.5,15,1500,0],
+ ['tv','📺','TVs','tech',250,560,3.5,22,3500,0],
+ ['car','🚗','Family cars','cars',3000,6500,.5,70,8000,0],
+ ['race','🏁','Race cars','cars',9000,20000,.25,150,25000,0]
 ].map(a=>({id:a[0],e:a[1],n:a[2],cat:a[3],cost:a[4],mp:a[5],base:a[6],work:a[7],unlock:a[8],spoil:a[9]}));
 const TIERS=[
  {n:'Cheap',e:'🥉',cost:3,mp:7,base:55,work:1.5,unlock:200,d:'Sells a lot, little profit each'},
  {n:'Normal',e:'🥈',cost:18,mp:42,base:18,work:5,unlock:900,d:'A nice middle'},
- {n:'Fancy',e:'🥇',cost:90,mp:210,base:6,work:14,unlock:3500,d:'Few buyers, big profit each'}
+ {n:'Fancy',e:'🥇',cost:90,mp:210,base:6,work:14,unlock:3500,d:'Few buyers, big profit each'},
+ {n:'Luxury',e:'💎',cost:900,mp:2200,base:1.5,work:45,unlock:12000,d:'Very few buyers, HUGE profit each (cars, giant TVs…)'}
 ];
-const INV_EMOJI=['🍩','🍪','🧁','🥤','🍫','🥪','🦴','🐟','🪀','🎈','🎨','🪁','🛹','🏀','🧩','🪑','🕯️','🧸','🎧','⌚','📷','🔦','🧦','🎒','👟','🧢','🪴','🚁','🛴','🎸'];
+const INV_EMOJI=['🍩','🍪','🧁','🥤','🍫','🥪','🦴','🐟','🪀','🎈','🎨','🪁','🛹','🏀','🧩','🪑','🕯️','🧸','🎧','⌚','📷','🔦','🧦','🎒','👟','🧢','🪴','🚁','🛴','🎸','📺','🚗','🚚','🛏️','💻','📱','🎮','🏎️','🚁','🐴'];
 const STORES=[
  {id:'corner',e:'🏪',n:'Corner Shop',cats:['food','pets'],rep:0,sc:.25},
  {id:'pet',e:'🐕',n:'Pet Palace',cats:['pets'],rep:12,sc:.4},
  {id:'toy',e:'🎠',n:'Toy Town',cats:['toys','fun'],rep:18,sc:.35},
  {id:'home',e:'🏡',n:'Home & Co',cats:['home'],rep:30,sc:.3},
  {id:'tech',e:'🖥️',n:'Tech Zone',cats:['tech'],rep:35,sc:.35},
- {id:'super',e:'🛒',n:'SuperMart',cats:['food','pets','toys','fun','home','tech'],rep:45,sc:.5},
- {id:'mall',e:'🏬',n:'Mega Mall',cats:['food','pets','toys','fun','home','tech'],rep:65,sc:.8}
+ {id:'auto',e:'🚙',n:'Auto Land',cats:['cars'],rep:40,sc:.6},
+ {id:'super',e:'🛒',n:'SuperMart',cats:['food','pets','toys','fun','home','tech','cars'],rep:45,sc:.5},
+ {id:'mall',e:'🏬',n:'Mega Mall',cats:['food','pets','toys','fun','home','tech','cars'],rep:65,sc:.8}
 ];
 const FACT=[{cap:120,rent:25,up:0},{cap:250,rent:60,up:600},{cap:450,rent:130,up:2000},{cap:800,rent:260,up:6000},{cap:1400,rent:520,up:15000},{cap:2500,rent:1000,up:40000}];
 const ADS=[{n:'No ads',cost:0,m:1,e:'🔇'},{n:'Flyers',cost:25,m:1.25,e:'📄'},{n:'Radio',cost:70,m:1.6,e:'📻'},{n:'TV',cost:160,m:2,e:'📺'}];
 const DIFF={easy:{n:'Easy',e:'😎',cash:1500,rent:.7,dem:1.1},normal:{n:'Normal',e:'🙂',cash:800,rent:1,dem:1},hard:{n:'Hard',e:'😤',cash:400,rent:1.3,dem:.9}};
-const RANKS=[[0,'Tiny Shop'],[1000,'Garage Startup'],[5000,'Little Company'],[15000,'Local Brand'],[30000,'Big Business'],[50000,'Mega Corp 🏆']];
-const WIN_AT=50000, BANK_DAYS=10, MAX_CUSTOM=5, CREDIT=50;
+const RANKS=[[0,'Tiny Shop'],[600,'Garage Startup'],[1500,'Little Company'],[2500,'Local Brand'],[4000,'Big Business'],[6000,'Mega Corp 🏆']];
+const WIN_AT=6000, BANK_DAYS=10, MAX_CUSTOM=10, CREDIT=50, DAY_SECS=120, MAXSHOPS=5;
 const LOGOS=['🏭','🐶','🚀','🍕','⭐','🦁','🐉','⚽','🌈','🤖','🦄','🔥'];
 const EVENTS=[
  {id:'sun',e:'☀️',t:'Hot sunny day!',d:'Everybody wants ice cream.',pid:{ice:1.9,pizza:.9}},
@@ -171,10 +187,35 @@ const EVENTS=[
  {id:'fair',e:'📢',t:'Tech fair',d:'Tech and home stuff are hot.',cat:{tech:1.6,home:1.4}}
 ];
 
+/* your own stores (up to 5). Each type sells different kinds of stuff */
+const MYTYPES=[
+ {id:'food',e:'🍔',n:'Food Shop',cats:['food']},
+ {id:'pets',e:'🐾',n:'Pet Shop',cats:['pets']},
+ {id:'toys',e:'🧸',n:'Toy Store',cats:['toys','fun']},
+ {id:'home',e:'🛋️',n:'Furniture Store',cats:['home']},
+ {id:'tech',e:'📺',n:'TV & Tech Store',cats:['tech']},
+ {id:'cars',e:'🚗',n:'Car Lot',cats:['cars']}
+];
+const STARTER={food:'ice',pets:'dog',toys:'teddy',home:'pillow',tech:'hphone',cars:'kart'};
+const SHOPFEE={open:[0,400,1500,5000,12000],rent:[0,20,50,110,200]};
+const ENDS=[{n:'No star',e:'🙅',cost:0,m:1,rep:0},{n:'Coach Sparky',e:'🌟',cost:90,m:1.25,rep:.3},{n:'Superstar Zed',e:'🤩',cost:260,m:1.5,rep:.7}];
+/* typing a product name guesses what it is */
+const KW=[[/tv|television|screen|monitor/i,'tech','📺'],[/phone|iphone|mobile/i,'tech','📱'],[/laptop|computer|pc\b|tablet/i,'tech','💻'],[/console|video ?game|xbox|playstation|switch/i,'tech','🎮'],[/camera/i,'tech','📷'],[/headphone|speaker|music/i,'tech','🎧'],[/drone|helicopter/i,'tech','🚁'],[/watch/i,'tech','⌚'],
+ [/truck/i,'cars','🚚'],[/van|bus/i,'cars','🚐'],[/jeep|suv/i,'cars','🚙'],[/car|auto|taxi|limo|ferrari|lambo|tesla|motorcycle|scooter|boat|plane|jet/i,'cars','🚗'],
+ [/sofa|couch|bed|pillow/i,'home','🛏️'],[/chair|table|desk|shelf|cabinet|lamp|rug|curtain|mirror|plant/i,'home','🪑'],
+ [/dog|puppy|cat|kitten|fish|bird|hamster|bone|pet|horse/i,'pets','🐾'],
+ [/pizza|burger|cake|cookie|candy|ice|juice|soda|sandwich|taco|donut|snack|chocolate|bread|pasta/i,'food','🍕'],
+ [/toy|doll|lego|robot|teddy|puzzle|bear/i,'toys','🧸'],
+ [/ball|bike|skate|kite|sport|skateboard|surf|ski|guitar|piano|game/i,'fun','⚽']];
+function guessInv(txt){for(const k of KW)if(k[0].test(txt)){INV.cat=k[1];INV.e=k[2];return}}
+function validImg(v){return typeof v==='string'&&v.length<90000&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(v)}
+const logoHtml=(img,emo,sz)=>img?`<img class="lg" src="${img}" width="${sz}" height="${sz}" alt="">`:`<span style="font-size:${Math.round(sz*.85)}px;line-height:1">${esc(emo)}</span>`;
+
 /* ---------- state ---------- */
 let S=null;            // the game
 let TAB='make';        // current tab
-let INV={name:'',e:'🍩',cat:'food',tier:0};
+let INV={name:'',e:'🍩',cat:'food',tier:0,man:false};
+let NS={type:'food',name:''};
 let MUTE=false;try{MUTE=localStorage.getItem(MUTEKEY)==='1'}catch(e){}
 
 function defs(){return BASE.concat((S&&S.custom)||[])}
@@ -182,16 +223,20 @@ function P(id){return defs().find(p=>p.id===id)}
 function uc(id){const p=P(id);return r2(p.cost*(1+.1*(S.q[id]||0)))}           // real cost to make one
 function mpE(id){const p=P(id);return r2(p.mp*(1+.18*(S.q[id]||0)))}         // market price with quality
 function unlocked(){return defs().filter(p=>S.un[p.id])}
+function shopMult(cat){const n=S.shops.filter(sh=>MYTYPES.find(t=>t.id===sh.type).cats.includes(cat)).length;return n?1+.7*(n-1):0}
+function sellable(id){return shopMult(P(id).cat)>0||Object.values(S.stores).some(x=>(x.st==='trial'||x.st==='listed')&&x.pid===id)}
+function shopRent(){let n=0;for(let i=0;i<S.shops.length;i++)n+=SHOPFEE.rent[i];return n}
+const prob=x=>Math.floor(x)+(Math.random()<x-Math.floor(x)?1:0);
 function level(){return FACT[S.fac-1]}
-function rentToday(){return Math.round((level().rent+6*unlocked().length)*DIFF[S.diff].rent)}
-function adCost(){return ADS[S.ad].cost}
+function rentToday(){return Math.round((level().rent+6*unlocked().length+shopRent())*DIFF[S.diff].rent)}
+function adCost(){return ADS[S.ad].cost+ENDS[S.endorse].cost}
 function netWorth(){let n=S.cash;for(const p of unlocked())n+=(S.stock[p.id]||0)*uc(p.id);return Math.round(n)}
 function rank(){let r=RANKS[0][1];for(const a of RANKS)if(netWorth()>=a[0])r=a[1];return r}
 
-function newGame(name,logo,diff){
-  const d=DIFF[diff];
-  S={v:1,name,logo,diff,day:1,cash:d.cash,rep:15,fac:1,ad:0,custom:[],un:{},stock:{},q:{},pr:{},plan:{},stores:{},offers:[],bank:0,hist:[],last:null,fore:null,won:false,over:false,lastSold:{},stats:{sold:0,made:0,earned:0}};
-  for(const p of BASE)if(p.unlock===0)S.un[p.id]=true;
+function newGame(name,logo,diff,first,img){
+  const d=DIFF[diff];first=first||'pets';
+  S={v:2,name,logo,logoImg:validImg(img)?img:'',diff,day:1,t:0,paused:false,cash:d.cash,rep:15,fac:1,ad:0,endorse:0,shops:[{name:MYTYPES.find(x=>x.id===first).n,type:first}],custom:[],un:{},stock:{},q:{},pr:{},plan:{},stores:{},offers:[],bank:0,hist:[],last:null,fore:null,won:false,over:false,lastSold:{},stats:{sold:0,made:0,earned:0}};
+  S.un[STARTER[first]]=true;
   for(const p of defs()){S.stock[p.id]=0;S.q[p.id]=0;S.pr[p.id]=p.mp;S.plan[p.id]=0}
   for(const s of STORES)S.stores[s.id]={st:'none'};
   S.fore=rollForecast();
@@ -199,7 +244,7 @@ function newGame(name,logo,diff){
   save();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.v===1&&v.name&&v.stores&&v.un)return v}catch(e){}return null}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.v===2&&v.name&&v.stores&&v.un&&Array.isArray(v.shops)&&v.shops.length){if(!validImg(v.logoImg))v.logoImg='';return v}}catch(e){}return null}
 
 /* ---------- economy ---------- */
 function evMult(ev,p){if(!ev)return 1;let m=1;if(ev.all)m*=ev.all;if(ev.cat&&ev.cat[p.cat])m*=ev.cat[p.cat];if(ev.pid&&ev.pid[p.id])m*=ev.pid[p.id];return m}
@@ -208,7 +253,7 @@ function priceF(price,mp){if(price<=0)return 2;if(price>mp*2.2)return 0;return c
 function wantExp(id,price,ev){
   const p=P(id);
   const repF=.5+S.rep/100;
-  return p.base*repF*ADS[S.ad].m*DIFF[S.diff].dem*evMult(ev,p)*priceF(price,mpE(id));
+  return p.base*repF*ADS[S.ad].m*ENDS[S.endorse].m*DIFF[S.diff].dem*evMult(ev,p)*priceF(price,mpE(id))*shopMult(p.cat);
 }
 function rollForecast(){return Math.random()<.4?pick(EVENTS):null}
 
@@ -217,7 +262,7 @@ function planPreview(){
   const cap=level().cap;let capLeft=cap,spend=Math.max(S.cash,0)>0?S.cash:CREDIT;if(S.cash<0)spend=CREDIT;
   const made={};let cost=0,work=0,limited=null;
   for(const p of unlocked()){
-    let n=Math.max(0,Math.floor(S.plan[p.id]||0));if(!n){continue}
+    let n=Math.max(0,Math.floor(S.plan[p.id]||0));if(!n||!sellable(p.id)){continue}
     const byCap=Math.floor(capLeft/p.work+1e-9),byCash=Math.floor((spend+1e-9)/uc(p.id));
     const m=Math.min(n,byCap,byCash);
     if(m<n)limited=limited||(byCap<byCash?'cap':'cash');
@@ -279,7 +324,7 @@ function endDay(){
   S.lastSold={};
   for(const p of unlocked()){
     const price=S.pr[p.id];
-    const want=Math.round(wantExp(p.id,price,ev)*(.9+Math.random()*.2));
+    const want=prob(wantExp(p.id,price,ev)*(.9+Math.random()*.2));
     const have=S.stock[p.id]||0;const sold=Math.min(have,want);
     S.stock[p.id]=have-sold;const rev=r2(sold*price);S.cash=r2(S.cash+rev);S.stats.sold+=sold;S.stats.earned+=rev;
     soldAll+=sold;ratioSum+=sold*(price/mpE(p.id));
@@ -302,13 +347,13 @@ function endDay(){
   /* 6. reputation */
   const rep0=S.rep;
   if(soldAll>0){const ratio=ratioSum/soldAll;S.rep+=ratio<=1.05?1.2:ratio<=1.25?.3:ratio<=1.5?-.6:-1.5}
-  S.rep-=Math.min(unhappy,2)*.4;
+  S.rep-=Math.min(unhappy,2)*.4;S.rep+=ENDS[S.endorse].rep;
   S.rep=clamp(r2(S.rep),0,100);R.repd=r2(S.rep-rep0);
   /* 7. bankrupt? */
   if(S.cash<0){S.bank++;if(S.bank>=BANK_DAYS){S.over=true}}else S.bank=0;
   R.cash1=S.cash;R.profit=r2(S.cash-R.cash0);
   /* 8. next day */
-  S.day++;
+  S.day++;S.t=0;
   pushOffers();
   S.fore=rollForecast();
   S.hist.push({day:S.day,nw:netWorth()});if(S.hist.length>60)S.hist.shift();
@@ -334,16 +379,18 @@ function showPlayerNumber(n){const el=document.createElement('div');el.textConte
   document.body.appendChild(el);setTimeout(()=>{el.style.opacity='0'},4500);setTimeout(()=>el.remove(),5200);}
 
 /* ---------- screens ---------- */
-let TT={name:'',logo:'🏭',diff:'normal'};
+let TT={name:'',logo:'🏭',logoImg:'',diff:'normal',first:'pets'};
 function titleScreen(){
   const sv=load();
   $('#sticky').classList.add('hide');
   $('#app').innerHTML=`${homeBtn()}<div class="title"><div class="big">🏭💰</div><h1>Company Tycoon</h1>
   <p class="sub" style="font-size:1.05em">Name your company, make your own stuff, set your prices and win the stores over.<br>Stay out of debt for more than ${BANK_DAYS} days or it's game over!</p>
-  ${sv?`<div class="card"><div class="row sp"><div><span style="font-size:1.8em">${esc(sv.logo)}</span> <b class="disp" style="font-size:1.3em">${esc(sv.name)}</b><div class="sub">Day ${sv.day} · ${fm(sv.cash)}${sv.over?' · game over':''}</div></div><button class="green" data-a="cont">▶ Continue</button></div></div>`:''}
+  ${sv?`<div class="card"><div class="row sp"><div>${logoHtml(sv.logoImg,sv.logo,40)} <b class="disp" style="font-size:1.3em">${esc(sv.name)}</b><div class="sub">Day ${sv.day} · ${fm(sv.cash)}${sv.over?' · game over':''}</div></div><button class="green" data-a="cont">▶ Continue</button></div></div>`:''}
   <div class="card" style="text-align:left"><h3>${sv?'🆕 Start a new company':'🆕 Start your company'}</h3>
    <div class="sub">Company name</div><input type="text" id="cname" maxlength="16" placeholder="Felix's Mega Co." value="${esc(TT.name)}" autocomplete="off">
-   <div class="sub" style="margin-top:10px">Logo</div><div class="emo">${LOGOS.map(l=>`<button data-a="logo" data-v="${l}" class="${TT.logo===l?'on':''}">${l}</button>`).join('')}</div>
+   <div class="sub" style="margin-top:10px">Your logo</div><div class="row" style="margin:4px 0 8px"><span>${logoHtml(TT.logoImg,TT.logo,64)}</span><button class="gold" data-a="drawlogo">🎨 Draw my own logo</button></div>
+   <div class="sub">…or pick one:</div><div class="emo">${LOGOS.map(l=>`<button data-a="logo" data-v="${l}" class="${!TT.logoImg&&TT.logo===l?'on':''}">${l}</button>`).join('')}</div>
+   <div class="sub" style="margin-top:10px">What does your first store sell? (You can open up to ${MAXSHOPS} stores later!)</div><div class="opt">${MYTYPES.map(t=>`<button data-a="first" data-v="${t.id}" class="${TT.first===t.id?'on':''}">${t.e} ${t.n}</button>`).join('')}</div>
    <div class="sub" style="margin-top:10px">How hard?</div><div class="opt">${Object.keys(DIFF).map(k=>`<button data-a="diff" data-v="${k}" class="${TT.diff===k?'on':''}">${DIFF[k].e} ${DIFF[k].n}<br><span class="sub">start ${fm(DIFF[k].cash)}</span></button>`).join('')}</div>
    <div style="text-align:center;margin-top:12px"><button class="gold" data-a="start" style="font-size:1.2em">🚀 Open for business!</button></div>
   </div>
@@ -351,13 +398,15 @@ function titleScreen(){
 }
 function startGame(){
   const nm=cleanName($('#cname')?$('#cname').value:TT.name,16)||'Felix Co';
-  TT.name=nm;newGame(nm,TT.logo,TT.diff);TAB='make';playerNumber('ct');render();
-  modal(`<h2>👋 Welcome, boss of ${esc(S.logo)} ${esc(S.name)}!</h2>
+  TT.name=nm;newGame(nm,TT.logo,TT.diff,TT.first,TT.logoImg);TAB='make';playerNumber('ct');render();
+  modal(`<h2>👋 Welcome, boss of ${esc(S.name)}!</h2>
    <div class="hint" style="line-height:1.5">
-   1️⃣ <b>Make</b> stuff: pick how many to make today (it costs money).<br>
+   1️⃣ <b>Make</b> stuff: pick how many to make (it costs money).<br>
    2️⃣ <b>Price</b> it: too cheap = no profit, too pricey = no buyers.<br>
-   3️⃣ Tap <b>End Day</b> and watch the shoppers come!<br>
-   🏪 Stores will offer <b>trials</b>: sell enough fast and they stock you forever.<br>
+   ⏱️ <b>Each day lasts 2 minutes.</b> You can't skip it! When the clock runs out your stuff is made and the shoppers come.<br>
+   🏪 Open up to <b>${MAXSHOPS} stores</b>. Each kind sells different stuff (TVs, furniture, cars, pets, toys…).<br>
+   ✨ <b>Invent</b> anything you like. Just type its name!<br>
+   📬 Big chains will offer <b>trials</b>: sell enough fast and they stock you forever.<br>
    ⚠️ If your money is below $0 for <b>${BANK_DAYS} days in a row</b>, you go bankrupt and lose.<br>
    🏆 Grow your company to be worth <b>${fm(WIN_AT)}</b> to win!</div>`,[{t:'Let\'s go! 💪',c:'gold'}]);
 }
@@ -366,21 +415,22 @@ function render(){
   if(!S){titleScreen();return}
   const nw=netWorth();
   const bankLeft=BANK_DAYS-S.bank;
-  let h=`${homeBtn()}<div class="hdr" style="${SITE?'margin-top:44px':''}"><div class="logo">${esc(S.logo)}</div>
+  let h=`${homeBtn()}<div class="hdr" style="${SITE?'margin-top:44px':''}"><div class="logo">${logoHtml(S.logoImg,S.logo,56)}</div>
    <div style="min-width:0"><div class="tn">${esc(S.name)}</div><div class="rk">${rank()} · worth ${fm(nw)}</div>
-   <div class="chips"><span class="chip">📅 Day ${S.day}</span><span class="chip">⭐ Rep ${Math.round(S.rep)}</span><span class="chip">🏭 Factory ${S.fac}</span></div></div>
+   <div class="chips"><span class="chip">📅 Day ${S.day}</span><span class="chip">⭐ Rep ${Math.round(S.rep)}</span><span class="chip">🏭 Factory ${S.fac}</span><span class="chip">🏪 ${S.shops.length}/${MAXSHOPS} stores</span></div></div>
    <div class="cash"><div class="sub">Cash</div><div class="v ${S.cash<0?'neg':''}" id="cashv">${fm(S.cash)}</div></div></div>`;
   if(S.cash<0)h+=`<div class="banner bad">🚨 <b>BANKRUPT!</b> You're in debt. Get back above $0 in <b>${bankLeft}</b> day${bankLeft===1?'':'s'} or you lose!<br><span class="sub">Sell stock, turn off ads and make stuff people want. (Suppliers give you up to ${fm(CREDIT)} of credit a day.)</span></div>`;
   else if(S.cash<rentToday()+adCost()+20)h+=`<div class="banner bad">⚠️ Careful: your cash is almost used up by tomorrow's costs (${fm(rentToday()+adCost())}).</div>`;
   if(S.fore)h+=`<div class="banner info">${S.fore.e} <b>Today: ${S.fore.t}</b> — ${S.fore.d}</div>`;
+  if(S.paused)h+=`<div class="banner info">⏸️ <b>Paused.</b> The clock is stopped. Tap ▶ at the bottom to keep going.</div>`;
   const nOff=S.offers.length;
-  h+=`<div class="tabs">${[['make','🏭 Make'],['shop','🛒 New stuff'],['stores','🏪 Stores'],['boost','🛠️ Upgrades'],['rep','📊 Report']].map(t=>`<button data-a="tab" data-v="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}${t[0]==='stores'&&nOff?`<span class="dot">${nOff}</span>`:''}</button>`).join('')}</div>`;
-  h+=`<div id="tabbody">${({make:tabMake,shop:tabShop,stores:tabStores,boost:tabBoost,rep:tabReport})[TAB]()}</div>`;
+  h+=`<div class="tabs">${[['make','🏭 Make'],['shop','🛒 New stuff'],['mystores','🏪 My stores'],['stores','📬 Deals'],['boost','🛠️ Upgrades'],['rep','📊 Report']].map(t=>`<button data-a="tab" data-v="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}${t[0]==='stores'&&nOff?`<span class="dot">${nOff}</span>`:''}</button>`).join('')}</div>`;
+  h+=`<div id="tabbody">${({make:tabMake,shop:tabShop,mystores:tabMyStores,stores:tabStores,boost:tabBoost,rep:tabReport})[TAB]()}</div>`;
   h+=`<div style="text-align:center;margin:16px 0"><button class="small gray" data-a="mute">${MUTE?'🔇 Sound off':'🔊 Sound on'}</button> <button class="small gray" data-a="menu">☰ Menu</button></div>`;
   $('#app').innerHTML=h;
   const st=$('#sticky');st.classList.remove('hide');
-  st.innerHTML=`<div class="in"><div class="sum" id="sum"></div><button class="gold" data-a="end" ${S.over?'disabled':''}>▶ End Day ${S.day}</button></div>`;
-  liveUpdate();
+  st.innerHTML=`<div class="in"><div class="sum" id="sum"></div><div style="min-width:78px"><div class="sub" style="line-height:1;text-align:center">⏱️ Day ${S.day}</div><div id="clock">2:00</div><div class="dbar"><i id="dfill"></i></div></div><button class="${S.paused?'green':'gray'}" id="pausebtn" data-a="pause" style="padding:12px 15px;font-size:1.1em" aria-label="Pause">${S.paused?'▶':'⏸'}</button></div>`;
+  liveUpdate();clockUpdate();
 }
 
 function faceFor(id,price){
@@ -390,19 +440,20 @@ function faceFor(id,price){
 }
 function estText(id){
   const e=wantExp(id,S.pr[id],S.fore);
-  if(e<1)return 'about 0 customers';
+  if(!shopMult(P(id).cat))return 'none (no store of yours sells it)';if(e<.3)return 'hardly anyone';if(e<1.5)return 'maybe 1 customer';
   const a=Math.max(0,Math.floor(e*.85)),b=Math.ceil(e*1.15);
   return `about ${a}–${b} customers`;
 }
 function tabMake(){
   const pv=planPreview();
-  let h=`<div class="hint" style="margin:6px 2px">Set your <b>price</b> and how many to <b>make today</b>. Then tap <b>End Day</b>. 🏭 Work today: <b id="wk">${pv.work}/${pv.cap}</b></div>`;
+  let h=`<div class="hint" style="margin:6px 2px">Set your <b>price</b> and how many to <b>make today</b>. The day ends by itself when the ⏱️ clock runs out. 🏭 Work today: <b id="wk">${pv.work}/${pv.cap}</b></div>`;
   for(const p of unlocked()){
     const id=p.id,price=S.pr[id],f=faceFor(id,price),ls=S.lastSold[id];
     const step=mpE(id)<20?.05:mpE(id)<100?.5:1;
     h+=`<div class="card pc" data-p="${id}">
      <div class="pt"><span class="big">${p.e}</span><span class="nm">${esc(p.n)}</span><span class="chip">📦 <b id="st-${id}">${S.stock[id]||0}</b></span><span class="chip">costs ${fp(uc(id))}</span>${p.spoil?`<span class="chip r">spoils</span>`:''}${S.q[id]?`<span class="chip g">⭐×${S.q[id]}</span>`:''}</div>
      <div class="sub">Market price: ${fp(mpE(id))} · 💪 ${p.work} work each</div>
+     ${shopMult(p.cat)>0?'':`<div class="banner bad" style="margin:6px 0">${sellable(id)?'📬 Only your chain deal buys this.':'🚫 None of your stores sell '+CATS[p.cat].e+' '+CATS[p.cat].n+'!'} Open a ${MYTYPES.filter(t=>t.cats.includes(p.cat)).map(t=>t.e+' '+t.n).join(' or ')} in 🏪 My stores to sell it to shoppers.</div>`}
      <div class="pr"><button class="small" data-a="pm" data-id="${id}" data-d="-1">−</button><div class="val" id="pv-${id}">${fp(price)}</div><button class="small" data-a="pm" data-id="${id}" data-d="1">+</button><div class="face" id="pf-${id}">${f[0]}</div><div class="sub" id="pt-${id}" style="flex:1">${f[1]}</div></div>
      <input type="range" id="pr-${id}" data-k="price" data-id="${id}" min="${r2(Math.max(step,mpE(id)*.5))}" max="${r2(mpE(id)*2.2)}" step="${step}" value="${price}">
      <div class="row sp" style="margin-top:2px"><b>Make today: <span id="mk-${id}" style="color:var(--gold);font-family:'Lilita One';font-size:1.3em">${S.plan[id]||0}</span></b><span class="row"><button class="small gray" data-a="mk0" data-id="${id}">0</button><button class="small green" data-a="mkauto" data-id="${id}">🤖 Auto</button></span></div>
@@ -434,27 +485,51 @@ function liveUpdate(){
 
 function tabShop(){
   let h=`<div class="hint" style="margin:6px 2px">Buy the recipe for new stuff, or <b>invent your own</b>!</div>`;
-  for(const p of BASE.filter(p=>!S.un[p.id])){
+  for(const p of BASE.filter(p=>!S.un[p.id]).sort((a,b)=>a.unlock-b.unlock)){
     h+=`<div class="card pc"><div class="pt"><span class="big">${p.e}</span><span class="nm">${esc(p.n)}</span><span class="chip">${CATS[p.cat].e} ${CATS[p.cat].n}</span></div>
      <div class="sub">Costs ${fp(p.cost)} to make · sells for about ${fp(p.mp)} · ~${p.base} customers a day · 💪 ${p.work} work each</div>
      <div style="margin-top:6px"><button class="gold" data-a="buy" data-id="${p.id}" ${S.cash<p.unlock?'disabled':''}>Buy for ${fm(p.unlock)}</button></div></div>`;
   }
   if(!BASE.some(p=>!S.un[p.id]))h+=`<div class="card">🎉 You own every recipe!</div>`;
-  const t=TIERS[INV.tier];
   h+=`<div class="card"><h3>✨ Invent your own product</h3>
    ${S.custom.length>=MAX_CUSTOM?`<div class="sub">You invented ${MAX_CUSTOM} products already. That's the max!</div>`:`
-   <div class="sub">Name it</div><input type="text" id="invname" maxlength="14" placeholder="Rainbow Cookies" value="${esc(INV.name)}" autocomplete="off">
-   <div class="sub" style="margin-top:8px">Picture</div><div class="emo">${INV_EMOJI.map(e=>`<button data-a="ie" data-v="${e}" class="${INV.e===e?'on':''}">${e}</button>`).join('')}</div>
-   <div class="sub" style="margin-top:8px">What kind of thing is it?</div><div class="opt">${Object.keys(CATS).map(k=>`<button data-a="ic" data-v="${k}" class="${INV.cat===k?'on':''}">${CATS[k].e} ${CATS[k].n}</button>`).join('')}</div>
-   <div class="sub">How fancy?</div><div class="opt">${TIERS.map((x,i)=>`<button data-a="it" data-v="${i}" class="${INV.tier===i?'on':''}">${x.e} ${x.n}</button>`).join('')}</div>
-   <div class="hint">${t.d}. Costs ${fp(t.cost)} to make, sells for about ${fp(t.mp)}, ~${t.base} customers a day.${INV.cat==='food'?' Food spoils a bit each night.':''}</div>
-   <div style="margin-top:8px"><button class="gold" data-a="invent" ${S.cash<t.unlock?'disabled':''}>Invent it for ${fm(t.unlock)}</button></div>`}
+   <div class="sub">Name it (type anything: TV, car, pizza…)</div><input type="text" id="invname" maxlength="14" placeholder="Giant TV" value="${esc(INV.name)}" autocomplete="off">
+   <div class="sub" style="margin-top:8px">Picture</div><div class="emo" id="ieg">${invEmo()}</div>
+   <div class="sub" style="margin-top:8px">What kind of thing is it?</div><div class="opt" id="icg">${invCat()}</div>
+   <div class="sub">How fancy?</div><div class="opt" id="itg">${invTier()}</div>
+   <div class="hint" id="inote"></div>
+   <div style="margin-top:8px"><button class="gold" id="ibtn" data-a="invent"></button></div>`}
   </div>`;
+  return h;
+}
+const invEmo=()=>INV_EMOJI.map(e=>`<button data-a="ie" data-v="${e}" class="${INV.e===e?'on':''}">${e}</button>`).join('');
+const invCat=()=>Object.keys(CATS).map(k=>`<button data-a="ic" data-v="${k}" class="${INV.cat===k?'on':''}">${CATS[k].e} ${CATS[k].n}</button>`).join('');
+const invTier=()=>TIERS.map((x,i)=>`<button data-a="it" data-v="${i}" class="${INV.tier===i?'on':''}">${x.e} ${x.n}</button>`).join('');
+function refreshInv(){
+  const g=id=>document.getElementById(id);if(!g('ieg')||!S)return;
+  const t=TIERS[INV.tier];
+  g('ieg').innerHTML=invEmo();g('icg').innerHTML=invCat();g('itg').innerHTML=invTier();
+  const need=MYTYPES.filter(x=>x.cats.includes(INV.cat));
+  g('inote').innerHTML=t.d+'. Costs '+fp(t.cost)+' to make, sells for about '+fp(t.mp)+', ~'+t.base+' customers a day.'+(INV.cat==='food'?' Food spoils a bit each night.':'')+(shopMult(INV.cat)>0?'':'<br><span class="warn">⚠️ You need a '+need.map(x=>x.e+' '+x.n).join(' or ')+' to sell this to shoppers.</span>');
+  const b=g('ibtn');b.textContent='Invent it for '+fm(t.unlock);b.disabled=S.cash<t.unlock;
+}
+function tabMyStores(){
+  let h=`<div class="hint" style="margin:6px 2px">Shoppers only buy what your stores sell. You can have up to <b>${MAXSHOPS}</b> stores and each kind sells different stuff. A 2nd store of the same kind brings extra shoppers!</div>`;
+  S.shops.forEach((sh,i)=>{const t=MYTYPES.find(x=>x.id===sh.type);
+    h+=`<div class="card"><div class="row sp"><b style="font-size:1.15em">${t.e} ${esc(sh.name)}</b><span class="chip">${i?'rent '+fm(SHOPFEE.rent[i])+'/day':'no rent'}</span></div><div class="sub">Sells: ${t.cats.map(c=>CATS[c].e+' '+CATS[c].n).join(', ')}</div></div>`});
+  if(S.shops.length<MAXSHOPS){
+    const fee=SHOPFEE.open[S.shops.length],rent=SHOPFEE.rent[S.shops.length];
+    h+=`<div class="card"><h3>🏗️ Open store #${S.shops.length+1}</h3>
+     <div class="sub">What does it sell?</div><div class="opt">${MYTYPES.map(t=>`<button data-a="nst" data-v="${t.id}" class="${NS.type===t.id?'on':''}">${t.e} ${t.n}</button>`).join('')}</div>
+     <div class="sub">Store name</div><input type="text" id="shopname" maxlength="16" placeholder="${esc(MYTYPES.find(t=>t.id===NS.type).n)}" value="${esc(NS.name)}" autocomplete="off">
+     <div class="hint" style="margin-top:6px">Costs <b>${fm(fee)}</b> to build, then <b>${fm(rent)}</b> rent every day.</div>
+     <div style="margin-top:8px"><button class="gold" data-a="openshop" ${S.cash<fee?'disabled':''}>Open it for ${fm(fee)}</button></div></div>`;
+  }else h+=`<div class="card">🎉 You have all ${MAXSHOPS} stores!</div>`;
   return h;
 }
 
 function tabStores(){
-  let h=`<div class="hint" style="margin:6px 2px">Stores ask you to prove yourself. Deliver enough in time and they'll <b>buy from you every day</b>. Their orders come <b>before</b> your own shoppers.</div>`;
+  let h=`<div class="hint" style="margin:6px 2px">Big chain stores ask you to prove yourself. Deliver enough in time and they'll <b>buy from you every day</b>. Their orders come <b>before</b> your own shoppers.</div>`;
   if(S.offers.length){
     h+=`<h3>📬 Offers</h3>`;
     S.offers.forEach((o,i)=>{const st=STORES.find(s=>s.id===o.sid),p=P(o.pid);
@@ -464,7 +539,7 @@ function tabStores(){
   }
   const act=STORES.filter(s=>['trial','listed'].includes(S.stores[s.id].st));
   if(act.length){
-    h+=`<h3>🚚 Your stores</h3>`;
+    h+=`<h3>🚚 Chains that buy from you</h3>`;
     for(const st of act){const ss=S.stores[st.id],p=P(ss.pid);
       if(ss.st==='trial')h+=`<div class="card"><div class="row sp"><b>${st.e} ${st.n} <span class="chip m">TRIAL</span></b><span class="sub">${ss.left} day${ss.left===1?'':'s'} left</span></div>
         <div class="sub">${p.e} ${esc(p.n)}: ${ss.q}/day at ${fp(ss.w)}</div><div class="bar" style="margin:6px 0"><i style="width:${clamp(ss.got/ss.target*100,0,100)}%"></i></div><div class="hint">${fm(ss.got)} of ${fm(ss.target)} sold · stock now: <b>${S.stock[ss.pid]||0}</b></div></div>`;
@@ -485,6 +560,7 @@ function tabBoost(){
   let h=`<div class="card"><h3>🏭 Factory ${S.fac}</h3><div class="hint">Makes <b>${L.cap}</b> work points a day. Rent: <b>${fm(rentToday())}</b>/day.</div>
    ${nx?`<div class="hint">Next: <b>${nx.cap}</b> points a day, rent ${fm(Math.round(nx.rent*DIFF[S.diff].rent))}/day.</div><div style="margin-top:6px"><button class="gold" data-a="fac" ${S.cash<nx.up?'disabled':''}>⬆️ Upgrade for ${fm(nx.up)}</button></div>`:'<div class="ok">🎉 Biggest factory!</div>'}</div>`;
   h+=`<div class="card"><h3>📣 Ads</h3><div class="hint">More ads = more shoppers. You pay <b>every day</b>.</div><div class="opt">${ADS.map((a,i)=>`<button data-a="ad" data-v="${i}" class="${S.ad===i?'on':''}">${a.e} ${a.n}<br><span class="sub">${a.cost?fm(a.cost)+'/day':'free'} · ×${a.m}</span></button>`).join('')}</div></div>`;
+  h+=`<div class="card"><h3>🌟 Endorsement</h3><div class="hint">A star shows off your stuff: more shoppers and a better reputation. You pay <b>every day</b>.</div><div class="opt">${ENDS.map((a,i)=>`<button data-a="endorse" data-v="${i}" class="${S.endorse===i?'on':''}">${a.e} ${a.n}<br><span class="sub">${a.cost?fm(a.cost)+'/day':'free'} · ×${a.m}</span></button>`).join('')}</div></div>`;
   h+=`<div class="card"><h3>⭐ Better quality</h3><div class="hint">Better stuff sells for a higher market price, but costs 10% more to make.</div>`;
   for(const p of unlocked()){const q=S.q[p.id]||0;const tier=p.unlock>=3000?8:p.unlock>=900?3:1;const c=Math.round(200*(q+1)*tier);
     h+=`<div class="row sp" style="margin-top:8px"><span>${p.e} ${esc(p.n)} ${'⭐'.repeat(q)||'<span class="sub">(basic)</span>'}</span>${q>=3?'<span class="ok">MAX</span>':`<button class="small gold" data-a="qual" data-id="${p.id}" ${S.cash<c?'disabled':''}>Upgrade ${fm(c)}</button>`}</div>`}
@@ -547,39 +623,47 @@ function act(a,el){
   const id=el.dataset.id,v=el.dataset.v;
   switch(a){
     case 'home':location.href=new window.URL('../',location.href).href;break;
-    case 'logo':TT.logo=v;TT.name=$('#cname').value;titleScreen();break;
+    case 'logo':TT.logo=v;TT.logoImg='';TT.name=$('#cname').value;titleScreen();break;
+    case 'first':TT.first=v;TT.name=$('#cname').value;titleScreen();break;
+    case 'drawlogo':TT.name=$('#cname').value;logoEditor(false);break;
     case 'diff':TT.diff=v;TT.name=$('#cname').value;titleScreen();break;
     case 'start':startGame();break;
     case 'cont':S=load();TAB='make';render();if(S.over)gameOver();break;
     case 'mute':MUTE=!MUTE;try{localStorage.setItem(MUTEKEY,MUTE?'1':'0')}catch(e){}if(S)render();else titleScreen();break;
-    case 'menu':modal(`<h2>☰ Menu</h2><div class="hint">Your company is saved on this device after every day.</div>`,[{t:'🏠 Title screen',c:'gray',f:()=>{S=null;titleScreen()}},{t:'🔁 Start over',c:'red',f:()=>modal('<h3>Start over?</h3><div class="hint">Your current company will be deleted.</div>',[{t:'Yes, start over',c:'red',f:()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}titleScreen()}},{t:'No',c:'gray'}])},{t:'Close',c:'gold'}]);break;
+    case 'menu':modal(`<h2>☰ Menu</h2><div class="hint">Your company is saved on this device after every day.</div>`,[{t:'🎨 Change logo',c:'gray',f:()=>logoEditor(true)},{t:'🏠 Title screen',c:'gray',f:()=>{S=null;titleScreen()}},{t:'🔁 Start over',c:'red',f:()=>modal('<h3>Start over?</h3><div class="hint">Your current company will be deleted.</div>',[{t:'Yes, start over',c:'red',f:()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}titleScreen()}},{t:'No',c:'gray'}])},{t:'Close',c:'gold'}]);break;
     case 'tab':TAB=v;render();break;
     case 'pm':{const e=$('#pr-'+id);setPrice(id,S.pr[id]+parseFloat(e.step)*parseInt(el.dataset.d)*(parseFloat(e.step)<1?2:1));break}
     case 'mk0':S.plan[id]=0;$('#mkr-'+id).value=0;liveUpdate();break;
     case 'mkauto':autoMake(id);break;
     case 'sell':{const n=S.stock[id]||0;if(!n)break;const money=r2(n*mpE(id)*.55);modal(`<h3>💸 Sell all ${n} ${P(id).e}?</h3><div class="hint">You get ${fm(money)} right now.</div>`,[{t:'Sell',c:'red',f:()=>{S.cash=r2(S.cash+money);S.stock[id]=0;save();sCash();render()}},{t:'No',c:'gray'}]);break}
     case 'buy':{const p=P(id);if(S.cash<p.unlock)break;S.cash=r2(S.cash-p.unlock);S.un[id]=true;S.pr[id]=p.mp;S.plan[id]=0;save();sCash();render();break}
-    case 'ie':INV.e=v;INV.name=$('#invname').value;render();break;
-    case 'ic':INV.cat=v;INV.name=$('#invname').value;render();break;
-    case 'it':INV.tier=parseInt(v);INV.name=$('#invname').value;render();break;
+    case 'ie':INV.e=v;INV.man=true;refreshInv();break;
+    case 'ic':INV.cat=v;INV.man=true;refreshInv();break;
+    case 'it':INV.tier=parseInt(v);refreshInv();break;
     case 'invent':{
       const nm=cleanName($('#invname').value,14);if(!nm){modal('<h3>🤔 Pick a name</h3><div class="hint">Use letters, numbers and spaces (up to 14), and keep it friendly!</div>',[{t:'OK',c:'gold'}]);break}
       const t=TIERS[INV.tier];if(S.cash<t.unlock||S.custom.length>=MAX_CUSTOM)break;
       const pid='c'+(Date.now().toString(36));
       const p={id:pid,e:INV.e,n:nm,cat:INV.cat,cost:t.cost,mp:t.mp,base:t.base,work:t.work,unlock:t.unlock,spoil:INV.cat==='food'?.3:0,custom:true};
-      S.custom.push(p);S.cash=r2(S.cash-t.unlock);S.un[pid]=true;S.stock[pid]=0;S.q[pid]=0;S.pr[pid]=p.mp;S.plan[pid]=0;INV.name='';save();sCash();TAB='make';render();break}
+      INV.man=false;S.custom.push(p);S.cash=r2(S.cash-t.unlock);S.un[pid]=true;S.stock[pid]=0;S.q[pid]=0;S.pr[pid]=p.mp;S.plan[pid]=0;INV.name='';save();sCash();TAB='make';render();break}
     case 'accept':{const o=S.offers[parseInt(el.dataset.i)];if(!o)break;if(STORES.filter(s=>S.stores[s.id].st==='trial').length>=2){modal('<h3>✋ Too many trials</h3><div class="hint">You can only run 2 trials at once. Finish one first!</div>',[{t:'OK',c:'gold'}]);break}
       S.stores[o.sid]={st:'trial',pid:o.pid,q:o.q,w:o.w,target:o.target,got:0,left:o.days,miss:0};S.offers.splice(parseInt(el.dataset.i),1);save();render();break}
     case 'decline':S.offers.splice(parseInt(el.dataset.i),1);save();render();break;
     case 'fac':{const nx=FACT[S.fac];if(nx&&S.cash>=nx.up){S.cash=r2(S.cash-nx.up);S.fac++;save();sCash();render()}break}
     case 'ad':S.ad=parseInt(v);save();render();break;
     case 'qual':{const q=S.q[id]||0,p=P(id),tier=p.unlock>=3000?8:p.unlock>=900?3:1,c=Math.round(200*(q+1)*tier);if(q<3&&S.cash>=c){S.cash=r2(S.cash-c);S.q[id]=q+1;S.pr[id]=Math.max(S.pr[id],0);S.pr[id]=r2(mpE(id));save();sCash();render()}break}
-    case 'end':{const res=endDay();afterDay(res);break}
+    case 'pause':S.paused=!S.paused;save();render();break;
+    case 'endorse':S.endorse=parseInt(v);save();render();break;
+    case 'nst':NS.name=$('#shopname').value;NS.type=v;render();break;
+    case 'openshop':{const i=S.shops.length;if(i>=MAXSHOPS)break;const fee=SHOPFEE.open[i];if(S.cash<fee)break;
+      const nm=cleanName($('#shopname').value,16)||MYTYPES.find(t=>t.id===NS.type).n;
+      S.cash=r2(S.cash-fee);S.shops.push({name:nm,type:NS.type});NS.name='';save();sCash();render();break}
   }
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;sTap();act(el.dataset.a,el)});
 document.addEventListener('input',e=>{
-  const el=e.target;if(!el.dataset||!el.dataset.k)return;
+  const el=e.target;if(el.id==='invname'){INV.name=el.value;if(!INV.man)guessInv(el.value);refreshInv();return}
+  if(!el.dataset||!el.dataset.k)return;
   const id=el.dataset.id;
   if(el.dataset.k==='price'){S.pr[id]=r2(parseFloat(el.value));liveUpdate()}
   else if(el.dataset.k==='make'){S.plan[id]=parseInt(el.value)||0;liveUpdate()}
@@ -587,8 +671,61 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{if(S&&e.target.dataset&&e.target.dataset.k)save()});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('button'))e.preventDefault()});
 
+/* ---------- logo drawing pad ---------- */
+const LCOLS=['#e0393e','#ff8a1f','#ffc83d','#5cf29a','#18b85f','#3fa0ff','#1d4fd0','#a855f7','#ff7ac8','#7a4d00','#222222','#ffffff'];
+let LG={col:'#e0393e',size:9,erase:false};
+function logoEditor(inGame){
+  modal(`<h3>🎨 Draw your logo</h3><canvas id="lc" width="240" height="240"></canvas>
+   <div class="sw" id="lcols">${LCOLS.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="colour"></button>`).join('')}</div>
+   <div class="opt" id="lsz"><button data-s="4">Thin</button><button data-s="9">Medium</button><button data-s="20">Fat</button><button id="lers">🧽 Eraser</button></div>
+   <div class="opt"><button id="lund">↩️ Undo</button><button id="lfill">🪣 Fill all</button><button id="lclr">🗑️ Clear</button></div>`,
+   [{t:'✅ Use this logo',c:'green',f:()=>{
+     const t=document.createElement('canvas');t.width=t.height=120;t.getContext('2d').drawImage($('#lc'),0,0,120,120);
+     const url=t.toDataURL('image/png');
+     if(inGame&&S){S.logoImg=url;save();render()}else{TT.logoImg=url;titleScreen()}}},{t:'Cancel',c:'gray'}]);
+  const cv=$('#lc'),cx=cv.getContext('2d'),BG='#fff8e7';cx.fillStyle=BG;cx.fillRect(0,0,240,240);cx.lineCap='round';cx.lineJoin='round';
+  const old=inGame&&S?S.logoImg:TT.logoImg;
+  if(old){const im=new Image();im.onload=()=>cx.drawImage(im,0,0,240,240);im.src=old}
+  LG.erase=false;const undo=[];
+  const snap=()=>{undo.push(cv.toDataURL());if(undo.length>15)undo.shift()};
+  const col=()=>LG.erase?BG:LG.col;
+  const mark=()=>{document.querySelectorAll('#lcols button').forEach(b=>b.classList.toggle('on',!LG.erase&&b.dataset.c===LG.col));document.querySelectorAll('#lsz button[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===LG.size));$('#lers').classList.toggle('on',LG.erase)};
+  let down=false,lx=0,ly=0;
+  const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*240/r.width,(e.clientY-r.top)*240/r.height]};
+  cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}snap();down=true;[lx,ly]=pos(e);cx.fillStyle=col();cx.beginPath();cx.arc(lx,ly,LG.size/2,0,7);cx.fill()};
+  cv.onpointermove=e=>{if(!down)return;const [x,y]=pos(e);cx.strokeStyle=col();cx.lineWidth=LG.size;cx.beginPath();cx.moveTo(lx,ly);cx.lineTo(x,y);cx.stroke();lx=x;ly=y};
+  cv.onpointerup=cv.onpointercancel=()=>{down=false};
+  $('#lcols').onclick=e=>{const b=e.target.closest('button');if(!b)return;LG.col=b.dataset.c;LG.erase=false;mark()};
+  $('#lsz').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='lers')LG.erase=!LG.erase;else LG.size=+b.dataset.s;mark()};
+  $('#lund').onclick=()=>{const u=undo.pop();if(!u)return;const im=new Image();im.onload=()=>{cx.fillStyle=BG;cx.fillRect(0,0,240,240);cx.drawImage(im,0,0)};im.src=u};
+  $('#lfill').onclick=()=>{snap();cx.fillStyle=col();cx.fillRect(0,0,240,240)};
+  $('#lclr').onclick=()=>{snap();cx.fillStyle=BG;cx.fillRect(0,0,240,240)};
+  mark();
+}
+
+/* ---------- the day clock: every day lasts DAY_SECS seconds of real time ---------- */
+let LAST=Date.now(),SAVEAT=0;
+const modalOpen=()=>!$('#modal').classList.contains('hide');
+function clockUpdate(){
+  if(!S)return;const c=$('#clock');if(!c)return;
+  const left=Math.max(0,Math.ceil(DAY_SECS-S.t));
+  c.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  const f=$('#dfill');if(f)f.style.width=(S.t/DAY_SECS*100)+'%';
+}
+function advance(dt){
+  S.t+=dt;
+  if(S.t>=DAY_SECS){const res=endDay();afterDay(res);return}
+  clockUpdate();
+  if(Date.now()-SAVEAT>10000){SAVEAT=Date.now();save()}
+}
+setInterval(()=>{
+  const now=Date.now(),dt=Math.min(1,(now-LAST)/1000);LAST=now;
+  if(!S||S.over||S.paused||document.hidden||modalOpen())return;
+  advance(dt);
+},250);
+
 /* test hooks (used by the tests, harmless in play) */
-window.__ct={get S(){return S},newGame,endDay,planPreview,wantExp,netWorth,unlocked,P,mpE,uc,pushOffers,STORES,BASE,FACT,ADS,WIN_AT,BANK_DAYS,save,render,act};
+window.__ct={get S(){return S},newGame,endDay,planPreview,wantExp,netWorth,unlocked,P,mpE,uc,pushOffers,STORES,BASE,FACT,ADS,MYTYPES,SHOPFEE,WIN_AT,BANK_DAYS,DAY_SECS,sellable,shopMult,save,render,act,advance};
 titleScreen();
 </script>
 <script>
