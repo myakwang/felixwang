@@ -294,7 +294,7 @@ let spec=false,specMark=null,bodyYaw=0;
 function setSpec(on){if(on===spec)return;spec=on;HS.releaseJoy&&HS.releaseJoy();$('specBtn').textContent=on?'↩ Back to me':'👁 Spectate';
   if(!specMark){specMark=HS.sprite('🔍 Seeker',{w:1.5,h:0.5,bg:'#fff3b0',font:48});specMark.visible=false;HS.scene.add(specMark);}
   specMark.visible=on;if(on){P.yaw=sk.yaw+Math.PI;toast('👁 Spectating: drag to look around. Your body stays hidden.',2.6);}}
-$('specBtn').onclick=e=>{e.stopPropagation();HS.ac();if(state==='search'&&!brushing)setSpec(!spec);};
+$('specBtn').onclick=e=>{e.stopPropagation();HS.ac();if(state==='search'){if(brushing)setBrush(false);setSpec(!spec);}};
 $('viewBtn').onclick=e=>{e.stopPropagation();third=!third;$('viewBtn').textContent=third?'👁 My eyes':'📷 See me';};
 const POSES=['stand','crouch','lie'],POSE_LBL={stand:'🧎 Crouch',crouch:'🛌 Lie down',lie:'🧍 Stand up'};
 $('poseBtn').onclick=e=>{e.stopPropagation();myPose=POSES[(POSES.indexOf(myPose)+1)%3];$('poseBtn').textContent=POSE_LBL[myPose];};
@@ -324,7 +324,7 @@ $('boxBtn').onclick=e=>{e.stopPropagation();HS.ac();if(state!=='hideRun')return;
   toast(o.kind==='chest'?'🤫 You closed the lid!':'🤫 You closed the door!',1.8);};
 $('action').onclick=e=>{e.stopPropagation();HS.ac();if(state==='hideRun')count=Math.min(count,3.01);};
 $('shooBtn').onclick=e=>{e.stopPropagation();const p=HS.randomSpot();HS.dogGoTo(dog,p[0],p[1],null,4.5);dog.hold=0;dogTimer=9;HS.sfx.bark();toast('🐶 Go play over there!',1.5);};
-function startSearch(){state='search';setSpec(false);sk.checked=new Set();sk.opening=null;btn('boxBtn',false);searchTime=Math.round(75*(W.def.time||1));HS.sfx.go();HS.say('Ready or not, here I come!');HS.pose(seekerFig.userData.inner,'stand');
+function startSearch(){state='search';setSpec(false);btn('specBtn',true);sk.checked=new Set();sk.opening=null;btn('boxBtn',false);searchTime=Math.round(75*(W.def.time||1));HS.sfx.go();HS.say('Ready or not, here I come!');HS.pose(seekerFig.userData.inner,'stand');
   $('big').style.display='none';setBrush(false);btn('action',false);btn('paintBtn',true);
   // the seeker checks the usual hiding places, plus some random places
   sk.wps=W.spots.map(s=>s.look).sort(()=>Math.random()-0.5);for(let i=0;i<6;i++)sk.wps.splice((Math.random()*sk.wps.length)|0,0,HS.randomSpot());
@@ -418,7 +418,7 @@ function frame(now){
   if(canMove()){const m=HS.moveVec(dt,lastMode==='hide'&&myPose!=='stand'?2.2:4.3);moving=m[2]||!P.ground;HS.movePlayer(m[0],m[1],dt);}else if(!(P.inside>=0))HS.movePlayer(0,0,dt);
   if(state==='hideRun'&&(boxT-=dt)<=0){boxT=0.25;const near=P.inside>=0?P.inside:HS.nearOpen(P.x,P.z,1.0);btn('boxBtn',near>=0);$('boxBtn').textContent=P.inside>=0?'🚪 Get out':'📦 Hide inside';}
   if(lastMode==='hide'&&state!=='menu'){me.position.set(P.x,P.feet,P.z);if(moving||myPose==='stand')bodyYaw=P.yaw;me.rotation.set(0,bodyYaw+Math.PI,0);const ps=moving?'walk':myPose;HS.setLie(me,ps==='lie');HS.pose(me.userData.inner,ps,T);}
-  if((state==='hideRun'||state==='search')&&(camoT-=dt)<=0){camoT=0.4;updateCamoTip();btn('specBtn',state==='search'&&!brushing&&P.inside<0);if(state==='search')btn('paintBtn',!spec&&!brushing&&P.inside<0);}
+  if((state==='hideRun'||state==='search')&&(camoT-=dt)<=0){camoT=0.4;updateCamoTip();btn('specBtn',state==='search');if(state==='search')btn('paintBtn',!spec&&!brushing&&P.inside<0);}
   // camera
   if(state==='menu'){me.visible=false;const b=W.def.bounds,a=T*0.08;HS.camera.position.set(Math.cos(a)*(b.x1-b.x0)*0.32,W.def.env.sky?6:4.6,Math.sin(a)*(b.z1-b.z0)*0.3);HS.camera.lookAt(0,1.4,0);}
   else if(spec&&state==='search'){me.visible=true;const c=new THREE.Vector3(sk.x,sk.y+1.6,sk.z);HS.orbitCamera(c,P.yaw,-0.5,7);specMark.position.set(sk.x,sk.y+3.0+Math.sin(T*4)*0.12,sk.z);const dd=HS.camera.position.distanceTo(specMark.position),kk=Math.min(2.5,Math.max(1,dd*0.12));specMark.scale.set(1.5*kk,0.5*kk,1);}
