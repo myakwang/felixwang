@@ -132,7 +132,7 @@ function cleanName(s,max){s=String(s==null?'':s).normalize('NFKC').replace(/[^A-
   for(const b of ['ass','dick','cock','sex','sexy','fag','tit','tits','boob','boobs','anal','kkk','die','kill','cum','nude'])if(w.includes(b))return '';return s;}
 
 /* ---------- data ---------- */
-const CATS={food:{e:'🍔',n:'Food'},pets:{e:'🐾',n:'Pets'},toys:{e:'🧸',n:'Toys'},fun:{e:'⚽',n:'Fun'},home:{e:'🛋️',n:'Home'},tech:{e:'💻',n:'Tech'},cars:{e:'🚗',n:'Cars'}};
+const CATS={food:{e:'🍔',n:'Food'},pets:{e:'🐾',n:'Pets'},toys:{e:'🧸',n:'Toys'},fun:{e:'⚽',n:'Fun'},home:{e:'🛋️',n:'Home'},tech:{e:'💻',n:'Tech'},cars:{e:'🚗',n:'Cars'},gems:{e:'💍',n:'Jewelry'}};
 /* id, emoji, name, category, cost to make, market price, customers/day, work points, unlock price, spoil share per night */
 const BASE=[
  ['dog','🐶','Dog food','pets',2,5,60,1,150,0],
@@ -152,7 +152,21 @@ const BASE=[
  ['kart','🏎️','Go-karts','cars',120,260,2.5,15,1500,0],
  ['tv','📺','TVs','tech',250,560,3.5,22,3500,0],
  ['car','🚗','Family cars','cars',3000,6500,.5,70,8000,0],
- ['race','🏁','Race cars','cars',9000,20000,.25,150,25000,0]
+ ['race','🏁','Race cars','cars',9000,20000,.25,150,25000,0],
+ /* food */
+ ['juice','🥤','Juice','food',1,3,80,1,150,.3],['cookie','🍪','Cookies','food',1.2,3.5,70,1,200,.2],['taco','🌮','Tacos','food',2,6,50,1.5,350,.5],['burger','🍔','Burgers','food',2.5,7,45,1.5,450,.5],['cake','🎂','Cakes','food',8,22,18,3,700,.4],['sushi','🍣','Sushi','food',10,28,12,3,1200,.6],
+ /* pets */
+ ['bone','🦴','Dog treats','pets',1.5,4.5,55,1,200,0],['leash','🦮','Dog leashes','pets',8,22,22,2,500,0],['petbed','🧺','Pet beds','pets',18,45,14,5,800,0],['birdcage','🐦','Bird cages','pets',35,90,7,7,1300,0],['fishtank','🐠','Fish tanks','pets',40,100,8,8,1500,0],['cattree','🐈','Cat trees','pets',70,170,5,12,2200,0],
+ /* toys and fun */
+ ['kite','🪁','Kites','fun',4,11,35,1.5,300,0],['puzzle','🧩','Puzzles','toys',3.5,9,45,1.5,350,0],['doll','🪆','Dolls','toys',5,13,40,2,500,0],['board','🎲','Board games','toys',8,22,28,2.5,650,0],['blocks','🧱','Building blocks','toys',9,24,25,3,700,0],['train','🚂','Toy trains','toys',25,65,10,6,1500,0],['skate','🛹','Skateboards','fun',35,85,10,8,1800,0],
+ /* home */
+ ['lamp','💡','Lamps','home',14,36,18,4,900,0],['rug','🧶','Rugs','home',40,95,9,7,1300,0],['mirror','🪞','Mirrors','home',30,80,12,6,1400,0],['chair','🪑','Chairs','home',45,110,10,9,2000,0],['shelf','📚','Bookshelves','home',60,140,8,10,2200,0],['table','🪵','Tables','home',90,210,6,12,2600,0],['bed','🛌','Beds','home',160,380,4,22,4000,0],
+ /* tech */
+ ['speaker','🔊','Speakers','tech',25,60,14,5,900,0],['camera','📷','Cameras','tech',90,210,6,12,2500,0],['watch','⌚','Smart watches','tech',70,170,7,10,2400,0],['drone','🚁','Drones','tech',100,240,5,14,2800,0],['tablet','📲','Tablets','tech',120,280,5,15,3000,0],['laptop','💻','Laptops','tech',300,650,3,30,6000,0],['bigtv','🖥️','Giant TVs','tech',900,2000,1.2,60,12000,0],
+ /* cars */
+ ['moto','🏍️','Motorbikes','cars',1500,3400,.8,45,5000,0],['jeep','🚙','Jeeps','cars',4000,8800,.45,85,11000,0],['truck','🚚','Trucks','cars',5000,11000,.4,100,14000,0],
+ /* jewelry and antiques */
+ ['bead','📿','Bead bracelets','gems',3,9,35,1,150,0],['sring','💍','Silver rings','gems',25,65,8,3,600,0],['coin','🪙','Rare coins','gems',60,160,5,6,1800,0],['pearl','🦪','Pearl necklaces','gems',80,200,4,8,1800,0],['vase','🏺','Antique vases','gems',150,380,3,12,3000,0],['chain','⛓️','Gold chains','gems',250,600,2,20,4500,0],['aclock','🕰️','Antique clocks','gems',400,950,1.5,25,5500,0],['diamond','💎','Diamond rings','gems',2000,4600,.6,55,9000,0],['crown','👑','Royal crowns','gems',9000,20000,.25,150,25000,0]
 ].map(a=>({id:a[0],e:a[1],n:a[2],cat:a[3],cost:a[4],mp:a[5],base:a[6],work:a[7],unlock:a[8],spoil:a[9]}));
 const TIERS=[
  {n:'Cheap',e:'🥉',cost:3,mp:7,base:55,work:1.5,unlock:200,d:'Sells a lot, little profit each'},
@@ -168,8 +182,9 @@ const STORES=[
  {id:'home',e:'🏡',n:'Home & Co',cats:['home'],rep:30,sc:.3},
  {id:'tech',e:'🖥️',n:'Tech Zone',cats:['tech'],rep:35,sc:.35},
  {id:'auto',e:'🚙',n:'Auto Land',cats:['cars'],rep:40,sc:.6},
- {id:'super',e:'🛒',n:'SuperMart',cats:['food','pets','toys','fun','home','tech','cars'],rep:45,sc:.5},
- {id:'mall',e:'🏬',n:'Mega Mall',cats:['food','pets','toys','fun','home','tech','cars'],rep:65,sc:.8}
+ {id:'gem',e:'💎',n:'Gem Gallery',cats:['gems'],rep:38,sc:.4},
+ {id:'super',e:'🛒',n:'SuperMart',cats:['food','pets','toys','fun','home','tech','cars','gems'],rep:45,sc:.5},
+ {id:'mall',e:'🏬',n:'Mega Mall',cats:['food','pets','toys','fun','home','tech','cars','gems'],rep:65,sc:.8}
 ];
 const FACT=[{cap:120,rent:25,up:0},{cap:250,rent:60,up:600},{cap:450,rent:130,up:2000},{cap:800,rent:260,up:6000},{cap:1400,rent:520,up:15000},{cap:2500,rent:1000,up:40000}];
 const ADS=[{n:'No ads',cost:0,m:1,e:'🔇'},{n:'Flyers',cost:25,m:1.25,e:'📄'},{n:'Radio',cost:70,m:1.6,e:'📻'},{n:'TV',cost:160,m:2,e:'📺'}];
@@ -194,13 +209,14 @@ const MYTYPES=[
  {id:'toys',e:'🧸',n:'Toy Store',cats:['toys','fun']},
  {id:'home',e:'🛋️',n:'Furniture Store',cats:['home']},
  {id:'tech',e:'📺',n:'TV & Tech Store',cats:['tech']},
- {id:'cars',e:'🚗',n:'Car Lot',cats:['cars']}
+ {id:'cars',e:'🚗',n:'Car Lot',cats:['cars']},
+ {id:'gems',e:'💍',n:'Jewelry & Antiques',cats:['gems']}
 ];
-const STARTER={food:'ice',pets:'dog',toys:'teddy',home:'pillow',tech:'hphone',cars:'kart'};
+const STARTER={food:'ice',pets:'dog',toys:'teddy',home:'pillow',tech:'hphone',cars:'kart',gems:'bead'};
 const SHOPFEE={open:[0,400,1500,5000,12000],rent:[0,20,50,110,200]};
 const ENDS=[{n:'No star',e:'🙅',cost:0,m:1,rep:0},{n:'Coach Sparky',e:'🌟',cost:90,m:1.25,rep:.3},{n:'Superstar Zed',e:'🤩',cost:260,m:1.5,rep:.7}];
 /* typing a product name guesses what it is */
-const KW=[[/tv|television|screen|monitor/i,'tech','📺'],[/phone|iphone|mobile/i,'tech','📱'],[/laptop|computer|pc\b|tablet/i,'tech','💻'],[/console|video ?game|xbox|playstation|switch/i,'tech','🎮'],[/camera/i,'tech','📷'],[/headphone|speaker|music/i,'tech','🎧'],[/drone|helicopter/i,'tech','🚁'],[/watch/i,'tech','⌚'],
+const KW=[[/ring|diamond|gold|silver|necklace|bracelet|jewel|gem|earring|crown|antique|vase|coin|pearl|treasure/i,'gems','💍'],[/tv|television|screen|monitor/i,'tech','📺'],[/phone|iphone|mobile/i,'tech','📱'],[/laptop|computer|pc\b|tablet/i,'tech','💻'],[/console|video ?game|xbox|playstation|switch/i,'tech','🎮'],[/camera/i,'tech','📷'],[/headphone|speaker|music/i,'tech','🎧'],[/drone|helicopter/i,'tech','🚁'],[/watch/i,'tech','⌚'],
  [/truck/i,'cars','🚚'],[/van|bus/i,'cars','🚐'],[/jeep|suv/i,'cars','🚙'],[/car|auto|taxi|limo|ferrari|lambo|tesla|motorcycle|scooter|boat|plane|jet/i,'cars','🚗'],
  [/sofa|couch|bed|pillow/i,'home','🛏️'],[/chair|table|desk|shelf|cabinet|lamp|rug|curtain|mirror|plant/i,'home','🪑'],
  [/dog|puppy|cat|kitten|fish|bird|hamster|bone|pet|horse/i,'pets','🐾'],
@@ -216,6 +232,7 @@ let S=null;            // the game
 let TAB='make';        // current tab
 let INV={name:'',e:'🍩',cat:'food',tier:0,man:false};
 let NS={type:'food',name:''};
+const MORE={};
 let MUTE=false;try{MUTE=localStorage.getItem(MUTEKEY)==='1'}catch(e){}
 
 function defs(){return BASE.concat((S&&S.custom)||[])}
@@ -228,7 +245,7 @@ function sellable(id){return shopMult(P(id).cat)>0||Object.values(S.stores).some
 function shopRent(){let n=0;for(let i=0;i<S.shops.length;i++)n+=SHOPFEE.rent[i];return n}
 const prob=x=>Math.floor(x)+(Math.random()<x-Math.floor(x)?1:0);
 function level(){return FACT[S.fac-1]}
-function rentToday(){return Math.round((level().rent+6*unlocked().length+shopRent())*DIFF[S.diff].rent)}
+function rentToday(){return Math.round((level().rent+3*unlocked().length+shopRent())*DIFF[S.diff].rent)}
 function adCost(){return ADS[S.ad].cost+ENDS[S.endorse].cost}
 function netWorth(){let n=S.cash;for(const p of unlocked())n+=(S.stock[p.id]||0)*uc(p.id);return Math.round(n)}
 function rank(){let r=RANKS[0][1];for(const a of RANKS)if(netWorth()>=a[0])r=a[1];return r}
@@ -404,7 +421,7 @@ function startGame(){
    1️⃣ <b>Make</b> stuff: pick how many to make (it costs money).<br>
    2️⃣ <b>Price</b> it: too cheap = no profit, too pricey = no buyers.<br>
    ⏱️ <b>Each day lasts 2 minutes.</b> You can't skip it! When the clock runs out your stuff is made and the shoppers come.<br>
-   🏪 Open up to <b>${MAXSHOPS} stores</b>. Each kind sells different stuff (TVs, furniture, cars, pets, toys…).<br>
+   🏪 Open up to <b>${MAXSHOPS} stores</b>. Each kind sells different stuff (toys, TVs & tech, furniture, cars, pets, food, jewelry & antiques…).<br>
    ✨ <b>Invent</b> anything you like. Just type its name!<br>
    📬 Big chains will offer <b>trials</b>: sell enough fast and they stock you forever.<br>
    ⚠️ If your money is below $0 for <b>${BANK_DAYS} days in a row</b>, you go bankrupt and lose.<br>
@@ -447,7 +464,9 @@ function estText(id){
 function tabMake(){
   const pv=planPreview();
   let h=`<div class="hint" style="margin:6px 2px">Set your <b>price</b> and how many to <b>make today</b>. The day ends by itself when the ⏱️ clock runs out. 🏭 Work today: <b id="wk">${pv.work}/${pv.cap}</b></div>`;
-  for(const p of unlocked()){
+  const tix=c=>MYTYPES.findIndex(t=>t.cats.includes(c));let lastT=-2;
+  for(const p of unlocked().slice().sort((a,b)=>tix(a.cat)-tix(b.cat))){
+    if(tix(p.cat)!==lastT){lastT=tix(p.cat);const t=MYTYPES[lastT];if(t)h+=`<h3 style="margin:14px 2px 0">${t.e} ${t.n} stuff</h3>`}
     const id=p.id,price=S.pr[id],f=faceFor(id,price),ls=S.lastSold[id];
     const step=mpE(id)<20?.05:mpE(id)<100?.5:1;
     h+=`<div class="card pc" data-p="${id}">
@@ -485,10 +504,18 @@ function liveUpdate(){
 
 function tabShop(){
   let h=`<div class="hint" style="margin:6px 2px">Buy the recipe for new stuff, or <b>invent your own</b>!</div>`;
-  for(const p of BASE.filter(p=>!S.un[p.id]).sort((a,b)=>a.unlock-b.unlock)){
-    h+=`<div class="card pc"><div class="pt"><span class="big">${p.e}</span><span class="nm">${esc(p.n)}</span><span class="chip">${CATS[p.cat].e} ${CATS[p.cat].n}</span></div>
-     <div class="sub">Costs ${fp(p.cost)} to make · sells for about ${fp(p.mp)} · ~${p.base} customers a day · 💪 ${p.work} work each</div>
-     <div style="margin-top:6px"><button class="gold" data-a="buy" data-id="${p.id}" ${S.cash<p.unlock?'disabled':''}>Buy for ${fm(p.unlock)}</button></div></div>`;
+  for(const t of MYTYPES){
+    const items=BASE.filter(p=>!S.un[p.id]&&t.cats.includes(p.cat)).sort((a,b)=>a.unlock-b.unlock);
+    if(!items.length)continue;
+    const own=S.shops.some(sh=>sh.type===t.id),have=BASE.filter(p=>S.un[p.id]&&t.cats.includes(p.cat)).length,all=BASE.filter(p=>t.cats.includes(p.cat)).length;
+    h+=`<h3 style="margin-top:14px">${t.e} ${t.n} <span class="sub">(you make ${have} of ${all})</span>${own?'':' <span class="chip r">no store yet</span>'}</h3>`;
+    const shown=MORE[t.id]?items:items.slice(0,4);
+    for(const p of shown){
+      h+=`<div class="card pc"><div class="pt"><span class="big">${p.e}</span><span class="nm">${esc(p.n)}</span></div>
+       <div class="sub">Costs ${fp(p.cost)} to make · sells for about ${fp(p.mp)} · ~${p.base} customers a day · 💪 ${p.work} work each</div>
+       <div style="margin-top:6px"><button class="gold" data-a="buy" data-id="${p.id}" ${S.cash<p.unlock?'disabled':''}>Buy for ${fm(p.unlock)}</button></div></div>`;
+    }
+    if(items.length>4)h+=`<div style="text-align:center"><button class="small gray" data-a="more" data-v="${t.id}">${MORE[t.id]?'▲ Show fewer':'▼ Show '+(items.length-4)+' more '+t.n+' things'}</button></div>`;
   }
   if(!BASE.some(p=>!S.un[p.id]))h+=`<div class="card">🎉 You own every recipe!</div>`;
   h+=`<div class="card"><h3>✨ Invent your own product</h3>
@@ -516,7 +543,7 @@ function refreshInv(){
 function tabMyStores(){
   let h=`<div class="hint" style="margin:6px 2px">Shoppers only buy what your stores sell. You can have up to <b>${MAXSHOPS}</b> stores and each kind sells different stuff. A 2nd store of the same kind brings extra shoppers!</div>`;
   S.shops.forEach((sh,i)=>{const t=MYTYPES.find(x=>x.id===sh.type);
-    h+=`<div class="card"><div class="row sp"><b style="font-size:1.15em">${t.e} ${esc(sh.name)}</b><span class="chip">${i?'rent '+fm(SHOPFEE.rent[i])+'/day':'no rent'}</span></div><div class="sub">Sells: ${t.cats.map(c=>CATS[c].e+' '+CATS[c].n).join(', ')}</div></div>`});
+    h+=`<div class="card"><div class="row sp"><b style="font-size:1.15em">${t.e} ${esc(sh.name)}</b><span class="chip">${i?'rent '+fm(SHOPFEE.rent[i])+'/day':'no rent'}</span></div><div class="sub">Sells: ${t.cats.map(c=>CATS[c].e+' '+CATS[c].n).join(', ')} · you make <b>${unlocked().filter(p=>t.cats.includes(p.cat)).length}</b> of <b>${defs().filter(p=>t.cats.includes(p.cat)).length}</b> things for it</div></div>`});
   if(S.shops.length<MAXSHOPS){
     const fee=SHOPFEE.open[S.shops.length],rent=SHOPFEE.rent[S.shops.length];
     h+=`<div class="card"><h3>🏗️ Open store #${S.shops.length+1}</h3>
@@ -652,6 +679,7 @@ function act(a,el){
     case 'fac':{const nx=FACT[S.fac];if(nx&&S.cash>=nx.up){S.cash=r2(S.cash-nx.up);S.fac++;save();sCash();render()}break}
     case 'ad':S.ad=parseInt(v);save();render();break;
     case 'qual':{const q=S.q[id]||0,p=P(id),tier=p.unlock>=3000?8:p.unlock>=900?3:1,c=Math.round(200*(q+1)*tier);if(q<3&&S.cash>=c){S.cash=r2(S.cash-c);S.q[id]=q+1;S.pr[id]=Math.max(S.pr[id],0);S.pr[id]=r2(mpE(id));save();sCash();render()}break}
+    case 'more':MORE[v]=!MORE[v];render();break;
     case 'pause':S.paused=!S.paused;save();render();break;
     case 'endorse':S.endorse=parseInt(v);save();render();break;
     case 'nst':NS.name=$('#shopname').value;NS.type=v;render();break;
