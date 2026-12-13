@@ -470,12 +470,38 @@ function clickCannon(c){if(state!=='play'||G.ending)return;if(c.clickCd>0){tip('
 function tip(m){G.tipText=m;G.tipT=70;sfx('no');}
 
 /* ---------- combat ---------- */
-function bossHand(u){const wx=G.ebase.x-G.ebase.w/2,t=u.emerge,y=GROUND-Math.min(70,u.def.h*0.4),A=t>200,r=A?Math.min(1,(300-t)/50):1,hx=A?wx-8-r*80+Math.sin(G.time*0.35)*5:wx-6;
-  ctx.save();seed(u.id+7);ctx.strokeStyle=INK;ctx.fillStyle='#fff';ctx.lineWidth=3;ctx.lineCap='round';
-  if(A){ctx.beginPath();ctx.moveTo(wx,y-8);ctx.lineTo(hx+8,y-8);ctx.lineTo(hx+8,y+8);ctx.lineTo(wx,y+8);ctx.closePath();ctx.fill();ctx.stroke();}
-  ctx.beginPath();ctx.arc(hx,y,12,0,7);ctx.fill();ctx.stroke();
-  for(let i=0;i<4;i++){const a=(A?-0.9+i*0.6+Math.sin(G.time*0.3+i)*0.15:-0.8+i*0.55),l=A?20:15;ctx.beginPath();ctx.moveTo(hx-Math.cos(a)*9,y+Math.sin(a)*9);ctx.lineTo(hx-Math.cos(a)*(9+l),y+Math.sin(a)*(9+l));ctx.stroke();}
-  ctx.beginPath();ctx.moveTo(hx+4,y+8);ctx.lineTo(hx-8,y+20);ctx.stroke();
+/* the boss crawls out of The Crack: first one big arm reaches out of the rift and slaps the ground (hand grows toward you), then two arms push on the wall while the body slides out */
+function armBone(x0,y0,x1,y1,w0,w1){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,sg=ny<0?-1:1;
+  ctx.beginPath();ctx.moveTo(x0+nx*w0,y0+ny*w0);ctx.lineTo(x1+nx*w1,y1+ny*w1);ctx.lineTo(x1-nx*w1,y1-ny*w1);ctx.lineTo(x0-nx*w0,y0-ny*w0);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.save();ctx.lineWidth=1.2;ctx.globalAlpha=.5;for(let k=1;k<7;k++){const f=k/7,px=x0+dx*f,py=y0+dy*f,ww=w0+(w1-w0)*f;ctx.beginPath();ctx.moveTo(px+nx*sg*ww*0.15,py+ny*sg*ww*0.15);ctx.lineTo(px+nx*sg*ww*.92-dx*.05,py+ny*sg*ww*.92-dy*.05);ctx.stroke();}ctx.restore();}
+function armIK(sx,sy,hx,hy,la,lb,down){let dx=hx-sx,dy=hy-sy,d=Math.hypot(dx,dy)||1;const mx=la+lb-1;if(d>mx){hx=sx+dx/d*mx;hy=sy+dy/d*mx;d=mx;}
+  const base=Math.atan2(hy-sy,hx-sx),c=Math.max(-1,Math.min(1,(la*la+d*d-lb*lb)/(2*la*d))),A=Math.acos(c),e=base+(down?-A:A);return {ex:sx+Math.cos(e)*la,ey:sy+Math.sin(e)*la,hx,hy};}
+function bigHand(x,y,sc,open,dirx){ctx.save();ctx.translate(x,y);ctx.scale(sc*dirx,sc);
+  ctx.beginPath();ctx.ellipse(0,0,15,12,0,0,7);ctx.fill();ctx.stroke();
+  for(let i=0;i<4;i++){const a=Math.PI+(-0.55+i*0.37)*(0.25+0.75*open)+(1-open)*0.35,l1=12+(i===1||i===2?3:0),kx=Math.cos(a)*13,ky=Math.sin(a)*10,jx=kx+Math.cos(a)*l1,jy=ky+Math.sin(a)*l1,a2=a+(1-open)*1.5,tx=jx+Math.cos(a2)*(l1-2),ty=jy+Math.sin(a2)*(l1-2);
+    ctx.lineWidth=5.5;ctx.strokeStyle=INK;ctx.beginPath();ctx.moveTo(kx,ky);ctx.lineTo(jx,jy);ctx.lineTo(tx,ty);ctx.stroke();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.beginPath();ctx.moveTo(kx,ky);ctx.lineTo(jx,jy);ctx.lineTo(tx,ty);ctx.stroke();}
+  ctx.strokeStyle=INK;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-2,8);ctx.lineTo(-12,15+open*2);ctx.stroke();
+  ctx.lineWidth=1.2;ctx.globalAlpha=.45;for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(-8+k*4,2);ctx.lineTo(-10+k*4,10);ctx.stroke();}ctx.restore();}
+function bossHand(u){const wx=G.ebase.x-G.ebase.w/2,t=u.emerge,W0=u.def.w,L=Math.max(34,W0*0.3),LA=Math.max(56,W0*0.42),y0=GROUND-Math.min(90,u.def.h*0.45);
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=INK;ctx.fillStyle='#fff';ctx.lineWidth=3;
+  const A=t>200,r=A?(300-t)/100:1,e=A?1-Math.pow(1-Math.min(1,r),3):1;
+  if(A){ /* the rift opens in the wall */
+    const w=6+e*20;ctx.fillStyle='#111';ctx.beginPath();ctx.moveTo(wx+2,y0-95);ctx.lineTo(wx-w*0.6,y0-48);ctx.lineTo(wx+w*0.3,y0-20);ctx.lineTo(wx-w,y0+10);ctx.lineTo(wx+w*0.2,y0+40);ctx.lineTo(wx-w*0.7,y0+80);ctx.lineTo(wx+10,y0+80);ctx.lineTo(wx+10,y0-95);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fff';
+    const lift=Math.sin(Math.min(1,r*1.15)*Math.PI)*60,hx=wx-14-e*(LA*1.8),hy=y0+22+e*(GROUND-14-(y0+22))*Math.pow(e,2)-lift*(1-e*0.2),sc=1+e*0.75;
+    ctx.globalAlpha=0.28;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(hx,GROUND+3,14*sc,4*sc,0,0,7);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle='#fff';
+    if(r>0.35){const k=Math.min(1,(r-0.35)/0.5),gx=wx-4,gy=y0-34,m=armIK(wx+8,y0-48,gx-k*6,gy,LA*0.3,LA*0.3,false);armBone(wx+8,y0-48,m.ex,m.ey,5,4);armBone(m.ex,m.ey,m.hx,m.hy,4,3.5);bigHand(m.hx,m.hy,0.75,0.4,1);}  /* the other hand grips the crack */
+    const m=armIK(wx+14,y0+4,hx,hy,LA*0.85,LA*0.85,true),ws=6+e*3;
+    armBone(wx+14,y0+4,m.ex,m.ey,ws*0.8,ws);ctx.beginPath();ctx.arc(m.ex,m.ey,ws,0,7);ctx.fill();ctx.stroke();armBone(m.ex,m.ey,m.hx,m.hy,ws,ws*0.7);
+    bigHand(m.hx,m.hy,sc,Math.max(0,Math.min(1,(r-0.25)/0.55)),1);
+  }else{ /* both hands press the wall and push the body out */
+    const p=(200-t)/200,fade=t<25?t/25:1;ctx.globalAlpha=fade;
+    const sx=u.x+W0*0.42,hs=GROUND-u.def.h*0.55;
+    for(let i=0;i<2;i++){const shx=sx-i*10,shy=hs+i*14,hxw=wx-2-i*3,hyw=y0+(i?24:-14),m=armIK(shx,shy,hxw,hyw,L,L,i===0);
+      ctx.fillStyle='#fff';armBone(shx,shy,m.ex,m.ey,6.5,5);ctx.beginPath();ctx.arc(m.ex,m.ey,5.5,0,7);ctx.fill();ctx.stroke();armBone(m.ex,m.ey,m.hx,m.hy,5,4.5);
+      bigHand(m.hx,m.hy,0.95,0.9,-1);}
+    if(t%30<2){ctx.globalAlpha=0.5*fade;ctx.strokeStyle='#222';ctx.lineWidth=2;for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(wx-6,y0-8+k*14);ctx.lineTo(wx-16-k*3,y0-12+k*14);ctx.stroke();}}
+  }
   ctx.restore();}
 function spawnBoss(){const s=G.s;G.bossSpawned=true;G.boss=spawnEnemy(s.boss,0);const b2=s.boss2?spawnEnemy(s.boss2,70):null;if(G.mode!=='vs'){for(const b of [G.boss,b2])if(b){b.emerge=b.emN=300;b.x=G.ebase.x-G.ebase.w/2+b.def.w/2-(b===b2?30:0);b.emV=(b.def.w+20)/200;}G.cine=300;G.camBack=G.camT===undefined?W/2:G.camT;G.camFree=true;sfx('boom');}G.bannerText='BOSS: '+G.boss.def.name+' comes out of '+(G.ebase.kind==='grave'?'the Graveyard':'The Crack')+'!';G.banner=170;sfx('boom');G.flash=8;}
 function bossAlive(){if(G.boss&&!G.boss.dead)return true;const b=G.units.find(u=>u.team<0&&!u.dead&&u.def.boss);if(b){G.boss=b;return true;}return false;}
@@ -573,7 +599,7 @@ function golemOrb(u){if(G.ending)return;const ox=u.x-8,oy=u.y-172;u.orbMax=u.hp<
   if(G.units.some(o=>o.team>0&&!o.dead&&u.x-o.x<560&&u.x-o.x>-40)){u.orbCh=48;sfx('boom');}}
 function updateOrb(){if(G.rocks){for(const r of G.rocks){r.k+=1/r.dur;if(r.k>=1){r.done=true;splash(r.tx,-1,75,r.dmg);burst(r.tx,GROUND-10,16,INK);G.flash=5;sfx('boom');}}G.rocks=G.rocks.filter(r=>!r.done);}
   if(G.lasers){for(const l of G.lasers)l.t--;G.lasers=G.lasers.filter(l=>l.t>0);}}
-function updateUnit(u){if(u.dead)return;if(u.type==='miner'){updateMiner(u);return;}if(u.emerge>0){u.emerge--;u.x-=(u.emN?(u.emerge>200?0:u.emV):0.45);u.walk+=(u.emN?0.07:0.1);if(u.emN&&u.emerge%45===0){G.shakeT=Math.max(G.shakeT||0,12);sfx('boom');for(let i=0;i<6;i++)P(u.x+(Math.random()-.5)*60,GROUND-4,{k:'dust',vx:(Math.random()-.5)*3,vy:-Math.random()*2,life:30});}if(u.flash>0)u.flash--;return;}if(u.flash>0)u.flash--;if(u.atk>0)u.atk--;if(u.cd>0)u.cd--;if(u.vis>0)u.vis--;
+function updateUnit(u){if(u.dead)return;if(u.type==='miner'){updateMiner(u);return;}if(u.emerge>0){u.emerge--;u.x-=(u.emN?(u.emerge>200?0:u.emV):0.45);u.walk+=(u.emN?0.07:0.1);if(u.emN&&(u.emerge===215||u.emerge===200)){G.shakeT=Math.max(G.shakeT||0,u.emerge===215?20:10);sfx('boom');for(let i=0;i<10;i++)P(G.ebase.x-G.ebase.w/2-60-Math.random()*90,GROUND-4,{k:'dust',vx:(Math.random()-.5)*4,vy:-Math.random()*2.5,life:34});}if(u.emN&&u.emerge%45===0){G.shakeT=Math.max(G.shakeT||0,12);sfx('boom');for(let i=0;i<6;i++)P(u.x+(Math.random()-.5)*60,GROUND-4,{k:'dust',vx:(Math.random()-.5)*3,vy:-Math.random()*2,life:30});}if(u.flash>0)u.flash--;return;}if(u.flash>0)u.flash--;if(u.atk>0)u.atk--;if(u.cd>0)u.cd--;if(u.vis>0)u.vis--;
   
   if(u.burn>0&&(u.ice>0||u.slow>0)){u.ice=0;u.slow=0;u.iceImm=0;const my=aimY(u);burst(u.x,my,12,'#e6f6ff');burst(u.x,my-10,6,'#9fd6f5');floater(u.x,u.y-u.def.h-24,'MELTED!');sfx('pop');}
   if(u.burn>0){u.burn--;if(u.burn%30===0){FXNOW='fire';dmg(u,Math.max(2,u.max*0.012));FXNOW=null;burst(u.x,u.y-u.def.h,2,'#e8643a');if(u.dead)return;}}
