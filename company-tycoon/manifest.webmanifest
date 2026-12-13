@@ -1,0 +1,16 @@
+{
+  "name": "Felix's Company Tycoon",
+  "short_name": "Company Tycoon",
+  "description": "Run your own company: make stuff, set your prices, win over the stores and stay out of debt.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#0d3b2e",
+  "theme_color": "#0d3b2e",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

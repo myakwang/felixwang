@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d3b2e">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Company Tycoon">
+<title>Company Tycoon</title>
+<style>
+@font-face{font-family:"Lilita One";src:url(lilita-one.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Nunito;src:url(nunito-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Nunito;src:url(nunito-800.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:Nunito;src:url(nunito-900.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{--gold:#ffc83d;--bg1:#0d3b2e;--bg2:#06201a;--card:#124a3a;--card2:#0e3a2e;--line:#2a8f6f;--good:#5cf29a;--bad:#ff7a7a;--ink:#f1fff8}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Nunito,system-ui,sans-serif;font-weight:700;color:var(--ink);min-height:100vh;
+ background:radial-gradient(ellipse at 50% -10%,#2fae82 0%,transparent 55%),linear-gradient(180deg,var(--bg1),var(--bg2));background-attachment:fixed}
+h1,h2,h3,.disp{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;letter-spacing:.5px;margin:.15em 0}
+#app{max-width:880px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 10px calc(96px + env(safe-area-inset-bottom));position:relative}
+button{font:inherit;font-weight:900;border:none;border-radius:14px;padding:11px 16px;cursor:pointer;color:#fff;background:linear-gradient(180deg,#3fb5a0,#1d8a78);box-shadow:0 4px 0 #0d5046;transition:transform .08s,box-shadow .08s;-webkit-tap-highlight-color:transparent}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0d5046}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.gold{background:linear-gradient(180deg,#ffe07a,#ffb703);color:#3a2500;box-shadow:0 4px 0 #b07800}
+button.red{background:linear-gradient(180deg,#ff7a7a,#e0393e);box-shadow:0 4px 0 #8f1c20}
+button.green{background:linear-gradient(180deg,#5cf29a,#18b85f);color:#06351b;box-shadow:0 4px 0 #0b7a3c}
+button.gray{background:linear-gradient(180deg,#5f8a7c,#3f6458);box-shadow:0 4px 0 #26413a}
+button.small{padding:7px 11px;font-size:.85em;border-radius:11px}
+input[type=text]{font:inherit;font-weight:900;font-size:1.1em;width:100%;padding:11px 14px;border-radius:14px;border:3px solid var(--line);background:#06241c;color:#fff;outline:none}
+input[type=text]:focus{border-color:var(--gold)}
+input[type=range]{width:100%;accent-color:#ffc83d;height:30px;margin:2px 0}
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:2px solid var(--line);border-radius:18px;padding:12px 14px;margin:10px 0;box-shadow:0 6px 16px #0005}
+.hdr{display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,#17624c,#0d3b2e);border:2px solid var(--line);border-radius:20px;padding:10px 12px;box-shadow:0 8px 24px #0006}
+.hdr .logo{font-size:2.3em;line-height:1}
+.hdr .tn{font-family:"Lilita One";font-size:1.4em;line-height:1.05;overflow-wrap:anywhere}
+.hdr .rk{font-size:.8em;opacity:.85}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:#ffffff14;border:1px solid #ffffff22;border-radius:999px;padding:2px 10px;font-size:.82em;white-space:nowrap}
+.chip.m{background:#ffc83d22;border-color:#ffc83d66;color:var(--gold)}
+.chip.g{background:#5cf29a22;border-color:#5cf29a66;color:var(--good)}
+.chip.r{background:#ff7a7a22;border-color:#ff7a7a66;color:var(--bad)}
+.cash{margin-left:auto;text-align:right}
+.cash .v{font-family:"Lilita One";font-size:1.7em;color:var(--gold);line-height:1}
+.cash .v.neg{color:var(--bad)}
+.bar{height:11px;background:#00000055;border-radius:99px;overflow:hidden;border:1px solid #ffffff22}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#5cf29a,#ffc83d);border-radius:99px}
+.banner{border-radius:16px;padding:10px 14px;margin:10px 0;border:2px solid;font-size:.95em}
+.banner.bad{background:#5a1216;border-color:#ff7a7a}
+.banner.info{background:#0c3b52;border-color:#59b7e8}
+.banner.good{background:#14542f;border-color:#5cf29a}
+.tabs{display:flex;gap:6px;margin:10px 0 4px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:1;min-width:max-content;padding:9px 10px;font-size:.92em;background:linear-gradient(180deg,#2a6b58,#1b4d3f);box-shadow:0 3px 0 #0d2e25;position:relative}
+.tabs button.on{background:linear-gradient(180deg,#ffe07a,#ffb703);color:#3a2500;box-shadow:0 3px 0 #b07800}
+.tabs .dot{position:absolute;top:-6px;right:-4px;background:#ff4d4d;color:#fff;border-radius:99px;font-size:.75em;padding:0 6px;border:2px solid #0d3b2e}
+.pc .pt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pc .big{font-size:2em;line-height:1}
+.pc .nm{font-family:"Lilita One";font-size:1.25em}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row.sp{justify-content:space-between}
+.pr{display:flex;align-items:center;gap:8px;margin-top:6px}
+.pr .val{font-family:"Lilita One";font-size:1.5em;min-width:80px;text-align:center;color:var(--gold)}
+.face{font-size:1.8em;min-width:1.4em;text-align:center}
+.sub{opacity:.8;font-size:.86em;font-weight:700}
+.hint{font-size:.88em;opacity:.9}
+.warn{color:var(--bad)}
+.ok{color:var(--good)}
+.hide{display:none!important}
+#sticky{position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(180deg,#06201acc,#06201a);border-top:2px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(4px)}
+#sticky .in{max-width:880px;margin:0 auto;display:flex;gap:10px;align-items:center}
+#sticky .sum{flex:1;font-size:.82em;line-height:1.25;min-width:0}
+#sticky button{font-size:1.15em;padding:12px 18px;white-space:nowrap}
+#modal{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:14px;overflow-y:auto}
+#modal .box{background:linear-gradient(180deg,#17624c,#0d3b2e);border:3px solid var(--gold);border-radius:22px;padding:18px;max-width:560px;width:100%;margin:auto;box-shadow:0 14px 50px #000a}
+#modal .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:.92em}
+td,th{padding:4px 6px;text-align:right;border-bottom:1px solid #ffffff1a}
+td:first-child,th:first-child{text-align:left}
+th{opacity:.7;font-size:.82em}
+.emo{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+.emo button{font-size:1.5em;padding:6px;background:#0b3026;box-shadow:none;border:2px solid #ffffff22}
+.emo button.on{border-color:var(--gold);background:#3a5a1b}
+.opt{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.opt button{flex:1;min-width:max-content;background:#0b3026;box-shadow:none;border:2px solid #ffffff22;font-size:.9em}
+.opt button.on{border-color:var(--gold);background:#3a5a1b}
+.chart{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:6px}
+.chart i{flex:1;background:linear-gradient(180deg,#ffc83d,#18b85f);border-radius:3px 3px 0 0;min-height:2px}
+.title{text-align:center;padding-top:20px}
+.title .big{font-size:4.2em;line-height:1}
+.title h1{font-size:2.6em;color:var(--gold);text-shadow:0 3px 0 #5a3b00}
+#homeBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:5}
+.coin{display:inline-block;animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.3) rotate(-30deg)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="sticky" class="hide"></div>
+<div id="modal" class="hide"></div>
+
+<script>
+'use strict';
+/* ===================== Felix's Company Tycoon =====================
+   Single player, fully offline. Saves only on this device (localStorage "companyTycoon*"). */
+const KEY='companyTycoonSave', MUTEKEY='companyTycoonMute';
+const SITE=(location.protocol==='http:'||location.protocol==='https:');
+const $=s=>document.querySelector(s);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const r2=n=>Math.round(n*100)/100;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fm=n=>{const neg=n<0;n=Math.abs(n);const s=n>=100?Math.round(n).toLocaleString('en-US'):(Math.abs(n-Math.round(n))<.005?String(Math.round(n)):n.toFixed(2));return (neg?'-$':'$')+s};
+const fp=n=>'$'+(n>=100?String(Math.round(n)):n.toFixed(2));
+
+/* name filter (same rules as the other games; this game never sends names anywhere) */
+function cleanName(s,max){s=String(s==null?'':s).normalize('NFKC').replace(/[^A-Za-z0-9 ]/g,'').replace(/ +/g,' ').trim().slice(0,max||16).trim();if(!s||(s.match(/[0-9]/g)||[]).length>3)return '';const t=s.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t'),l=t.replace(/[^a-z]/g,''),l2=l.replace(/(.)\1+/g,'$1'),w=t.split(' ');
+  for(const b of ['fuck','shit','bitch','cunt','penis','vagina','porn','nazi','rapist','nigg','fagg','whore','slut','pussy','dildo','hitler','molest','suicide'])if(l.includes(b)||l2.includes(b.replace(/(.)\1+/g,'$1')))return '';
+  for(const b of ['ass','dick','cock','sex','sexy','fag','tit','tits','boob','boobs','anal','kkk','die','kill','cum','nude'])if(w.includes(b))return '';return s;}
+
+/* ---------- data ---------- */
+const CATS={food:{e:'🍔',n:'Food'},pets:{e:'🐾',n:'Pets'},toys:{e:'🧸',n:'Toys'},fun:{e:'⚽',n:'Fun'},home:{e:'🛋️',n:'Home'},tech:{e:'💻',n:'Tech'}};
+/* id, emoji, name, category, cost to make, market price, customers/day, work points, unlock price, spoil share per night */
+const BASE=[
+ ['dog','🐶','Dog food','pets',2,5,60,1,0,0],
+ ['ice','🍦','Ice cream','food',1,3,90,1,0,.3],
+ ['cat','🐱','Cat toys','pets',1.5,4,55,1,250,0],
+ ['pizza','🍕','Pizza','food',3,8,50,1.5,300,.5],
+ ['teddy','🧸','Teddy bears','toys',4,10,40,2,400,0],
+ ['ball','⚽','Soccer balls','fun',5,14,30,2,600,0],
+ ['robot','🤖','Toy robots','toys',12,30,20,4,1200,0],
+ ['bike','🚲','Bikes','fun',60,140,6,12,2000,0],
+ ['rocket','🚀','Mini rockets','fun',30,80,8,8,2500,0],
+ ['couch','🛋️','Couches','home',120,260,4,15,3000,0],
+ ['console','🎮','Game consoles','tech',150,320,4,20,5000,0],
+ ['phone','📱','Phones','tech',200,450,3,25,8000,0]
+].map(a=>({id:a[0],e:a[1],n:a[2],cat:a[3],cost:a[4],mp:a[5],base:a[6],work:a[7],unlock:a[8],spoil:a[9]}));
+const TIERS=[
+ {n:'Cheap',e:'🥉',cost:3,mp:7,base:55,work:1.5,unlock:200,d:'Sells a lot, little profit each'},
+ {n:'Normal',e:'🥈',cost:18,mp:42,base:18,work:5,unlock:900,d:'A nice middle'},
+ {n:'Fancy',e:'🥇',cost:90,mp:210,base:6,work:14,unlock:3500,d:'Few buyers, big profit each'}
+];
+const INV_EMOJI=['🍩','🍪','🧁','🥤','🍫','🥪','🦴','🐟','🪀','🎈','🎨','🪁','🛹','🏀','🧩','🪑','🕯️','🧸','🎧','⌚','📷','🔦','🧦','🎒','👟','🧢','🪴','🚁','🛴','🎸'];
+const STORES=[
+ {id:'corner',e:'🏪',n:'Corner Shop',cats:['food','pets'],rep:0,sc:.25},
+ {id:'pet',e:'🐕',n:'Pet Palace',cats:['pets'],rep:12,sc:.4},
+ {id:'toy',e:'🎠',n:'Toy Town',cats:['toys','fun'],rep:18,sc:.35},
+ {id:'home',e:'🏡',n:'Home & Co',cats:['home'],rep:30,sc:.3},
+ {id:'tech',e:'🖥️',n:'Tech Zone',cats:['tech'],rep:35,sc:.35},
+ {id:'super',e:'🛒',n:'SuperMart',cats:['food','pets','toys','fun','home','tech'],rep:45,sc:.5},
+ {id:'mall',e:'🏬',n:'Mega Mall',cats:['food','pets','toys','fun','home','tech'],rep:65,sc:.8}
+];
+const FACT=[{cap:120,rent:25,up:0},{cap:250,rent:60,up:600},{cap:450,rent:130,up:2000},{cap:800,rent:260,up:6000},{cap:1400,rent:520,up:15000},{cap:2500,rent:1000,up:40000}];
+const ADS=[{n:'No ads',cost:0,m:1,e:'🔇'},{n:'Flyers',cost:25,m:1.25,e:'📄'},{n:'Radio',cost:70,m:1.6,e:'📻'},{n:'TV',cost:160,m:2,e:'📺'}];
+const DIFF={easy:{n:'Easy',e:'😎',cash:1500,rent:.7,dem:1.1},normal:{n:'Normal',e:'🙂',cash:800,rent:1,dem:1},hard:{n:'Hard',e:'😤',cash:400,rent:1.3,dem:.9}};
+const RANKS=[[0,'Tiny Shop'],[1000,'Garage Startup'],[5000,'Little Company'],[15000,'Local Brand'],[30000,'Big Business'],[50000,'Mega Corp 🏆']];
+const WIN_AT=50000, BANK_DAYS=10, MAX_CUSTOM=5, CREDIT=50;
+const LOGOS=['🏭','🐶','🚀','🍕','⭐','🦁','🐉','⚽','🌈','🤖','🦄','🔥'];
+const EVENTS=[
+ {id:'sun',e:'☀️',t:'Hot sunny day!',d:'Everybody wants ice cream.',pid:{ice:1.9,pizza:.9}},
+ {id:'rain',e:'🌧️',t:'Rainy day',d:'Fewer shoppers come out.',all:.8},
+ {id:'bday',e:'🎂',t:'Birthday party week',d:'Toys and fun stuff sell great.',cat:{toys:1.6,fun:1.5}},
+ {id:'dog',e:'🐕',t:'Big dog show in town',d:'Pet stuff sells great.',cat:{pets:1.7}},
+ {id:'game',e:'🏟️',t:'Big soccer game today',d:'Fans buy food and fun stuff.',cat:{food:1.4,fun:1.4}},
+ {id:'fest',e:'🎉',t:'Town festival',d:'Everything sells a bit more.',all:1.3},
+ {id:'fair',e:'📢',t:'Tech fair',d:'Tech and home stuff are hot.',cat:{tech:1.6,home:1.4}}
+];
+
+/* ---------- state ---------- */
+let S=null;            // the game
+let TAB='make';        // current tab
+let INV={name:'',e:'🍩',cat:'food',tier:0};
+let MUTE=false;try{MUTE=localStorage.getItem(MUTEKEY)==='1'}catch(e){}
+
+function defs(){return BASE.concat((S&&S.custom)||[])}
+function P(id){return defs().find(p=>p.id===id)}
+function uc(id){const p=P(id);return r2(p.cost*(1+.1*(S.q[id]||0)))}           // real cost to make one
+function mpE(id){const p=P(id);return r2(p.mp*(1+.18*(S.q[id]||0)))}         // market price with quality
+function unlocked(){return defs().filter(p=>S.un[p.id])}
+function level(){return FACT[S.fac-1]}
+function rentToday(){return Math.round((level().rent+6*unlocked().length)*DIFF[S.diff].rent)}
+function adCost(){return ADS[S.ad].cost}
+function netWorth(){let n=S.cash;for(const p of unlocked())n+=(S.stock[p.id]||0)*uc(p.id);return Math.round(n)}
+function rank(){let r=RANKS[0][1];for(const a of RANKS)if(netWorth()>=a[0])r=a[1];return r}
+
+function newGame(name,logo,diff){
+  const d=DIFF[diff];
+  S={v:1,name,logo,diff,day:1,cash:d.cash,rep:15,fac:1,ad:0,custom:[],un:{},stock:{},q:{},pr:{},plan:{},stores:{},offers:[],bank:0,hist:[],last:null,fore:null,won:false,over:false,lastSold:{},stats:{sold:0,made:0,earned:0}};
+  for(const p of BASE)if(p.unlock===0)S.un[p.id]=true;
+  for(const p of defs()){S.stock[p.id]=0;S.q[p.id]=0;S.pr[p.id]=p.mp;S.plan[p.id]=0}
+  for(const s of STORES)S.stores[s.id]={st:'none'};
+  S.fore=rollForecast();
+  S.hist.push({day:1,nw:netWorth()});
+  save();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.v===1&&v.name&&v.stores&&v.un)return v}catch(e){}return null}
+
+/* ---------- economy ---------- */
+function evMult(ev,p){if(!ev)return 1;let m=1;if(ev.all)m*=ev.all;if(ev.cat&&ev.cat[p.cat])m*=ev.cat[p.cat];if(ev.pid&&ev.pid[p.id])m*=ev.pid[p.id];return m}
+function priceF(price,mp){if(price<=0)return 2;if(price>mp*2.2)return 0;return clamp(Math.pow(mp/price,2.6),0,2)}
+/* customers who want this product today at this price (no noise) */
+function wantExp(id,price,ev){
+  const p=P(id);
+  const repF=.5+S.rep/100;
+  return p.base*repF*ADS[S.ad].m*DIFF[S.diff].dem*evMult(ev,p)*priceF(price,mpE(id));
+}
+function rollForecast(){return Math.random()<.4?pick(EVENTS):null}
+
+/* what will get made tonight, given plan, capacity and money */
+function planPreview(){
+  const cap=level().cap;let capLeft=cap,spend=Math.max(S.cash,0)>0?S.cash:CREDIT;if(S.cash<0)spend=CREDIT;
+  const made={};let cost=0,work=0,limited=null;
+  for(const p of unlocked()){
+    let n=Math.max(0,Math.floor(S.plan[p.id]||0));if(!n){continue}
+    const byCap=Math.floor(capLeft/p.work+1e-9),byCash=Math.floor((spend+1e-9)/uc(p.id));
+    const m=Math.min(n,byCap,byCash);
+    if(m<n)limited=limited||(byCap<byCash?'cap':'cash');
+    if(m>0){made[p.id]=m;const c=m*uc(p.id);cost+=c;spend-=c;capLeft-=m*p.work;work+=m*p.work}
+  }
+  return {made,cost:r2(cost),work:Math.round(work),cap,limited};
+}
+
+function pushOffers(){
+  S.offers=S.offers.filter(o=>o.exp>=S.day);
+  if(S.offers.length>=2)return;
+  if(Math.random()>.35+S.rep/250)return;
+  const cand=[];
+  for(const st of STORES){
+    const ss=S.stores[st.id];
+    if(ss.st!=='none'&&!(ss.st==='cool'&&ss.until<=S.day))continue;
+    if(ss.st==='cool'&&ss.until<=S.day)ss.st='none';
+    if(S.rep<st.rep)continue;
+    if(S.offers.some(o=>o.sid===st.id))continue;
+    const ps=unlocked().filter(p=>st.cats.includes(p.cat));
+    if(!ps.length)continue;
+    cand.push([st,pick(ps)]);
+  }
+  if(!cand.length)return;
+  const [st,p]=pick(cand);
+  const q=Math.max(2,Math.round(p.base*st.sc));
+  const w=r2(Math.max(uc(p.id)*1.35,mpE(p.id)*.78));
+  const days=6+(st.rep>=45?1:0);
+  const target=Math.max(10,Math.floor(q*w*days/1.3/10)*10);
+  S.offers.push({sid:st.id,pid:p.id,q,w,days,target,exp:S.day+4});
+}
+
+function endDay(){
+  if(S.over)return;
+  const R={day:S.day,ev:S.fore,prod:[],store:[],notes:[],cash0:S.cash,made:0,cost:0,spoil:[]};
+  const ev=S.fore;
+  /* 1. make stuff */
+  const pv=planPreview();
+  for(const id in pv.made){S.stock[id]=(S.stock[id]||0)+pv.made[id];S.stats.made+=pv.made[id]}
+  S.cash=r2(S.cash-pv.cost);R.cost=pv.cost;R.limited=pv.limited;
+  /* 2. store orders first */
+  for(const st of STORES){
+    const ss=S.stores[st.id];if(ss.st!=='trial'&&ss.st!=='listed')continue;
+    const p=P(ss.pid);const have=S.stock[ss.pid]||0;const d=Math.min(have,ss.q);
+    S.stock[ss.pid]=have-d;const rev=r2(d*ss.w);S.cash=r2(S.cash+rev);S.stats.earned+=rev;
+    const row={sid:st.id,pid:ss.pid,d,q:ss.q,rev,mode:ss.st};R.store.push(row);
+    if(ss.st==='trial'){
+      ss.got=r2(ss.got+rev);ss.left--;
+      if(ss.got>=ss.target){ss.st='listed';ss.miss=0;S.rep=clamp(S.rep+6,0,100);row.note='🎉 Trial passed! '+st.n+' now sells your '+p.n+' every day!';R.notes.push(row.note)}
+      else if(ss.left<=0){ss.st='cool';ss.until=S.day+12;S.rep=clamp(S.rep-3,0,100);row.note='😢 Trial failed. '+st.n+' left.';R.notes.push(row.note)}
+    }else{
+      if(d<ss.q){ss.miss=(ss.miss||0)+1;row.note='⚠️ Short on '+p.n+'!';
+        if(ss.miss>=3){ss.st='cool';ss.until=S.day+12;S.rep=clamp(S.rep-5,0,100);row.note='😠 '+st.n+' dropped you (3 short days in a row).';R.notes.push(row.note)}}
+      else ss.miss=0;
+    }
+  }
+  /* 3. shoppers */
+  let soldAll=0,ratioSum=0,unhappy=0;
+  S.lastSold={};
+  for(const p of unlocked()){
+    const price=S.pr[p.id];
+    const want=Math.round(wantExp(p.id,price,ev)*(.9+Math.random()*.2));
+    const have=S.stock[p.id]||0;const sold=Math.min(have,want);
+    S.stock[p.id]=have-sold;const rev=r2(sold*price);S.cash=r2(S.cash+rev);S.stats.sold+=sold;S.stats.earned+=rev;
+    soldAll+=sold;ratioSum+=sold*(price/mpE(p.id));
+    if(want>=10&&sold<want*.65)unhappy++;
+    S.lastSold[p.id]={sold,want,price};
+    if(sold>0||want>0||have>0)R.prod.push({id:p.id,sold,want,price,rev});
+  }
+  /* 4. spoil + surprises */
+  for(const p of unlocked()){if(p.spoil>0&&S.stock[p.id]>0){const lost=Math.ceil(S.stock[p.id]*p.spoil);S.stock[p.id]-=lost;R.spoil.push({id:p.id,n:lost})}}
+  if(Math.random()<.17){
+    const k=rnd(1,5);
+    if(k===1){const c=30+20*S.fac;S.cash=r2(S.cash-c);R.notes.push('🔧 A machine broke! Fixing it cost '+fm(c)+'.')}
+    else if(k===2){let any=false;for(const p of unlocked())if(p.cat==='food'&&S.stock[p.id]>0){S.stock[p.id]=Math.floor(S.stock[p.id]/2);any=true}R.notes.push(any?'🧊 The freezer broke! Half of your food stock melted.':'🧊 The freezer almost broke, but you had no food stock. Lucky!')}
+    else if(k===3){S.rep=clamp(S.rep+5,0,100);R.notes.push('📰 The newspaper wrote about your company! Reputation up!')}
+    else if(k===4){S.rep=clamp(S.rep-3,0,100);R.notes.push('😠 Someone wrote a bad review. Reputation down.')}
+    else{const t=rnd(40,120)*S.fac;S.cash=r2(S.cash+t);R.notes.push('🎁 A happy customer left a big tip: +'+fm(t)+'!')}
+  }
+  /* 5. daily costs */
+  const rent=rentToday(),ad=adCost();S.cash=r2(S.cash-rent-ad);R.rent=rent;R.ad=ad;
+  /* 6. reputation */
+  const rep0=S.rep;
+  if(soldAll>0){const ratio=ratioSum/soldAll;S.rep+=ratio<=1.05?1.2:ratio<=1.25?.3:ratio<=1.5?-.6:-1.5}
+  S.rep-=Math.min(unhappy,2)*.4;
+  S.rep=clamp(r2(S.rep),0,100);R.repd=r2(S.rep-rep0);
+  /* 7. bankrupt? */
+  if(S.cash<0){S.bank++;if(S.bank>=BANK_DAYS){S.over=true}}else S.bank=0;
+  R.cash1=S.cash;R.profit=r2(S.cash-R.cash0);
+  /* 8. next day */
+  S.day++;
+  pushOffers();
+  S.fore=rollForecast();
+  S.hist.push({day:S.day,nw:netWorth()});if(S.hist.length>60)S.hist.shift();
+  let justWon=false;if(!S.won&&netWorth()>=WIN_AT&&!S.over){S.won=true;justWon=true}
+  S.last=R;save();
+  return {R,justWon};
+}
+
+/* ---------- sound ---------- */
+let AC=null;
+function beep(seq){if(MUTE)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime;seq.forEach((n,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=n[2]||'square';o.frequency.value=n[0];g.gain.setValueAtTime(.0001,t0+i*.1);g.gain.exponentialRampToValueAtTime(.12,t0+i*.1+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+i*.1+n[1]);o.connect(g);g.connect(AC.destination);o.start(t0+i*.1);o.stop(t0+i*.1+n[1]+.02)})}catch(e){}}
+const sCash=()=>beep([[988,.12],[1319,.25]]),sBad=()=>beep([[220,.2,'sawtooth'],[165,.35,'sawtooth']]),sWin=()=>beep([[523,.15],[659,.15],[784,.15],[1047,.4]]),sTap=()=>beep([[660,.05]]);
+
+/* ---------- UI helpers ---------- */
+function modal(html,btns){const m=$('#modal');m.innerHTML=`<div class="box">${html}<div class="btns"></div></div>`;const b=m.querySelector('.btns');
+  (btns||[]).forEach(x=>{const e=document.createElement('button');e.className=x.c||'gold';e.innerHTML=x.t;e.onclick=()=>{closeModal();x.f&&x.f()};b.appendChild(e)});m.classList.remove('hide');m.scrollTop=0}
+function closeModal(){$('#modal').classList.add('hide')}
+const homeBtn=()=>SITE?`<button id="homeBtn" class="small gray" data-a="home" aria-label="All games">🏠</button>`:'';
+function playerNumber(g){if(playerNumber.done||!/^https?:$/.test(location.protocol)||(location.hostname==='localhost'&&!location.port))return;playerNumber.done=1;
+  fetch('/api/player',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({g})}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.n>0)showPlayerNumber(d.n);}).catch(()=>{});}
+function showPlayerNumber(n){const el=document.createElement('div');el.textContent=(n===1?'🥇 You\'re player #1 today! The very first!':n<=10?'🎉 You\'re player #'+n+' today! One of the first!':'🎉 You\'re player #'+n+' today!');
+  el.style.cssText='position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:99999;background:#fff8d6;color:#5a3b00;border:3px solid #f1c40f;border-radius:14px;padding:8px 16px;font-family:inherit;font-weight:bold;font-size:18px;max-width:92vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;transition:opacity .6s';
+  document.body.appendChild(el);setTimeout(()=>{el.style.opacity='0'},4500);setTimeout(()=>el.remove(),5200);}
+
+/* ---------- screens ---------- */
+let TT={name:'',logo:'🏭',diff:'normal'};
+function titleScreen(){
+  const sv=load();
+  $('#sticky').classList.add('hide');
+  $('#app').innerHTML=`${homeBtn()}<div class="title"><div class="big">🏭💰</div><h1>Company Tycoon</h1>
+  <p class="sub" style="font-size:1.05em">Name your company, make your own stuff, set your prices and win the stores over.<br>Stay out of debt for more than ${BANK_DAYS} days or it's game over!</p>
+  ${sv?`<div class="card"><div class="row sp"><div><span style="font-size:1.8em">${esc(sv.logo)}</span> <b class="disp" style="font-size:1.3em">${esc(sv.name)}</b><div class="sub">Day ${sv.day} · ${fm(sv.cash)}${sv.over?' · game over':''}</div></div><button class="green" data-a="cont">▶ Continue</button></div></div>`:''}
+  <div class="card" style="text-align:left"><h3>${sv?'🆕 Start a new company':'🆕 Start your company'}</h3>
+   <div class="sub">Company name</div><input type="text" id="cname" maxlength="16" placeholder="Felix's Mega Co." value="${esc(TT.name)}" autocomplete="off">
+   <div class="sub" style="margin-top:10px">Logo</div><div class="emo">${LOGOS.map(l=>`<button data-a="logo" data-v="${l}" class="${TT.logo===l?'on':''}">${l}</button>`).join('')}</div>
+   <div class="sub" style="margin-top:10px">How hard?</div><div class="opt">${Object.keys(DIFF).map(k=>`<button data-a="diff" data-v="${k}" class="${TT.diff===k?'on':''}">${DIFF[k].e} ${DIFF[k].n}<br><span class="sub">start ${fm(DIFF[k].cash)}</span></button>`).join('')}</div>
+   <div style="text-align:center;margin-top:12px"><button class="gold" data-a="start" style="font-size:1.2em">🚀 Open for business!</button></div>
+  </div>
+  <div class="sub"><button class="small gray" data-a="mute">${MUTE?'🔇 Sound off':'🔊 Sound on'}</button></div></div>`;
+}
+function startGame(){
+  const nm=cleanName($('#cname')?$('#cname').value:TT.name,16)||'Felix Co';
+  TT.name=nm;newGame(nm,TT.logo,TT.diff);TAB='make';playerNumber('ct');render();
+  modal(`<h2>👋 Welcome, boss of ${esc(S.logo)} ${esc(S.name)}!</h2>
+   <div class="hint" style="line-height:1.5">
+   1️⃣ <b>Make</b> stuff: pick how many to make today (it costs money).<br>
+   2️⃣ <b>Price</b> it: too cheap = no profit, too pricey = no buyers.<br>
+   3️⃣ Tap <b>End Day</b> and watch the shoppers come!<br>
+   🏪 Stores will offer <b>trials</b>: sell enough fast and they stock you forever.<br>
+   ⚠️ If your money is below $0 for <b>${BANK_DAYS} days in a row</b>, you go bankrupt and lose.<br>
+   🏆 Grow your company to be worth <b>${fm(WIN_AT)}</b> to win!</div>`,[{t:'Let\'s go! 💪',c:'gold'}]);
+}
+
+function render(){
+  if(!S){titleScreen();return}
+  const nw=netWorth();
+  const bankLeft=BANK_DAYS-S.bank;
+  let h=`${homeBtn()}<div class="hdr" style="${SITE?'margin-top:44px':''}"><div class="logo">${esc(S.logo)}</div>
+   <div style="min-width:0"><div class="tn">${esc(S.name)}</div><div class="rk">${rank()} · worth ${fm(nw)}</div>
+   <div class="chips"><span class="chip">📅 Day ${S.day}</span><span class="chip">⭐ Rep ${Math.round(S.rep)}</span><span class="chip">🏭 Factory ${S.fac}</span></div></div>
+   <div class="cash"><div class="sub">Cash</div><div class="v ${S.cash<0?'neg':''}" id="cashv">${fm(S.cash)}</div></div></div>`;
+  if(S.cash<0)h+=`<div class="banner bad">🚨 <b>BANKRUPT!</b> You're in debt. Get back above $0 in <b>${bankLeft}</b> day${bankLeft===1?'':'s'} or you lose!<br><span class="sub">Sell stock, turn off ads and make stuff people want. (Suppliers give you up to ${fm(CREDIT)} of credit a day.)</span></div>`;
+  else if(S.cash<rentToday()+adCost()+20)h+=`<div class="banner bad">⚠️ Careful: your cash is almost used up by tomorrow's costs (${fm(rentToday()+adCost())}).</div>`;
+  if(S.fore)h+=`<div class="banner info">${S.fore.e} <b>Today: ${S.fore.t}</b> — ${S.fore.d}</div>`;
+  const nOff=S.offers.length;
+  h+=`<div class="tabs">${[['make','🏭 Make'],['shop','🛒 New stuff'],['stores','🏪 Stores'],['boost','🛠️ Upgrades'],['rep','📊 Report']].map(t=>`<button data-a="tab" data-v="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}${t[0]==='stores'&&nOff?`<span class="dot">${nOff}</span>`:''}</button>`).join('')}</div>`;
+  h+=`<div id="tabbody">${({make:tabMake,shop:tabShop,stores:tabStores,boost:tabBoost,rep:tabReport})[TAB]()}</div>`;
+  h+=`<div style="text-align:center;margin:16px 0"><button class="small gray" data-a="mute">${MUTE?'🔇 Sound off':'🔊 Sound on'}</button> <button class="small gray" data-a="menu">☰ Menu</button></div>`;
+  $('#app').innerHTML=h;
+  const st=$('#sticky');st.classList.remove('hide');
+  st.innerHTML=`<div class="in"><div class="sum" id="sum"></div><button class="gold" data-a="end" ${S.over?'disabled':''}>▶ End Day ${S.day}</button></div>`;
+  liveUpdate();
+}
+
+function faceFor(id,price){
+  const r=price/mpE(id);
+  if(price<uc(id))return ['😰','Below cost! You lose money on each one'];
+  if(r<.8)return ['😍','Super cheap'];if(r<=1.05)return ['🙂','Fair price'];if(r<=1.3)return ['😕','A bit pricey'];if(r<=1.7)return ['😠','Too pricey!'];return ['🤬','Nobody will buy!'];
+}
+function estText(id){
+  const e=wantExp(id,S.pr[id],S.fore);
+  if(e<1)return 'about 0 customers';
+  const a=Math.max(0,Math.floor(e*.85)),b=Math.ceil(e*1.15);
+  return `about ${a}–${b} customers`;
+}
+function tabMake(){
+  const pv=planPreview();
+  let h=`<div class="hint" style="margin:6px 2px">Set your <b>price</b> and how many to <b>make today</b>. Then tap <b>End Day</b>. 🏭 Work today: <b id="wk">${pv.work}/${pv.cap}</b></div>`;
+  for(const p of unlocked()){
+    const id=p.id,price=S.pr[id],f=faceFor(id,price),ls=S.lastSold[id];
+    const step=mpE(id)<20?.05:mpE(id)<100?.5:1;
+    h+=`<div class="card pc" data-p="${id}">
+     <div class="pt"><span class="big">${p.e}</span><span class="nm">${esc(p.n)}</span><span class="chip">📦 <b id="st-${id}">${S.stock[id]||0}</b></span><span class="chip">costs ${fp(uc(id))}</span>${p.spoil?`<span class="chip r">spoils</span>`:''}${S.q[id]?`<span class="chip g">⭐×${S.q[id]}</span>`:''}</div>
+     <div class="sub">Market price: ${fp(mpE(id))} · 💪 ${p.work} work each</div>
+     <div class="pr"><button class="small" data-a="pm" data-id="${id}" data-d="-1">−</button><div class="val" id="pv-${id}">${fp(price)}</div><button class="small" data-a="pm" data-id="${id}" data-d="1">+</button><div class="face" id="pf-${id}">${f[0]}</div><div class="sub" id="pt-${id}" style="flex:1">${f[1]}</div></div>
+     <input type="range" id="pr-${id}" data-k="price" data-id="${id}" min="${r2(Math.max(step,mpE(id)*.5))}" max="${r2(mpE(id)*2.2)}" step="${step}" value="${price}">
+     <div class="row sp" style="margin-top:2px"><b>Make today: <span id="mk-${id}" style="color:var(--gold);font-family:'Lilita One';font-size:1.3em">${S.plan[id]||0}</span></b><span class="row"><button class="small gray" data-a="mk0" data-id="${id}">0</button><button class="small green" data-a="mkauto" data-id="${id}">🤖 Auto</button></span></div>
+     <input type="range" id="mkr-${id}" data-k="make" data-id="${id}" min="0" max="${Math.max(10,Math.ceil(level().cap/p.work))}" step="1" value="${S.plan[id]||0}">
+     <div class="hint" id="es-${id}">👥 Today: ${estText(id)}${ls?` · Yesterday: sold ${ls.sold} of ${ls.want} wanted`:''}</div>
+     ${(S.stock[id]||0)>0?`<div style="margin-top:6px"><button class="small red" data-a="sell" data-id="${id}">💸 Sell all stock (55% price)</button></div>`:''}
+    </div>`;
+  }
+  return h;
+}
+function liveUpdate(){
+  const pv=planPreview();
+  const sum=$('#sum');
+  if(sum){
+    const after=r2(S.cash-pv.cost-rentToday()-adCost());
+    sum.innerHTML=`Making: <b>${fm(pv.cost)}</b> · Rent+ads: <b>${fm(rentToday()+adCost())}</b><br>Cash before shoppers: <b class="${after<0?'warn':''}">${fm(after)}</b>${pv.limited?` · <span class="warn">${pv.limited==='cap'?'Factory full!':'Not enough cash!'}</span>`:''}`;
+  }
+  const wk=$('#wk');if(wk)wk.textContent=pv.work+'/'+pv.cap;
+  for(const p of unlocked()){
+    const id=p.id;
+    const a=$('#pv-'+id);if(!a)continue;
+    const price=S.pr[id],f=faceFor(id,price);
+    a.textContent=fp(price);$('#pf-'+id).textContent=f[0];$('#pt-'+id).textContent=f[1];
+    $('#mk-'+id).textContent=S.plan[id]||0;
+    const ls=S.lastSold[id];
+    $('#es-'+id).textContent=`👥 Today: ${estText(id)}`+(ls?` · Yesterday: sold ${ls.sold} of ${ls.want} wanted`:'');
+  }
+}
+
+function tabShop(){
+  let h=`<div class="hint" style="margin:6px 2px">Buy the recipe for new stuff, or <b>invent your own</b>!</div>`;
+  for(const p of BASE.filter(p=>!S.un[p.id])){
+    h+=`<div class="card pc"><div class="pt"><span class="big">${p.e}</span><span class="nm">${esc(p.n)}</span><span class="chip">${CATS[p.cat].e} ${CATS[p.cat].n}</span></div>
+     <div class="sub">Costs ${fp(p.cost)} to make · sells for about ${fp(p.mp)} · ~${p.base} customers a day · 💪 ${p.work} work each</div>
+     <div style="margin-top:6px"><button class="gold" data-a="buy" data-id="${p.id}" ${S.cash<p.unlock?'disabled':''}>Buy for ${fm(p.unlock)}</button></div></div>`;
+  }
+  if(!BASE.some(p=>!S.un[p.id]))h+=`<div class="card">🎉 You own every recipe!</div>`;
+  const t=TIERS[INV.tier];
+  h+=`<div class="card"><h3>✨ Invent your own product</h3>
+   ${S.custom.length>=MAX_CUSTOM?`<div class="sub">You invented ${MAX_CUSTOM} products already. That's the max!</div>`:`
+   <div class="sub">Name it</div><input type="text" id="invname" maxlength="14" placeholder="Rainbow Cookies" value="${esc(INV.name)}" autocomplete="off">
+   <div class="sub" style="margin-top:8px">Picture</div><div class="emo">${INV_EMOJI.map(e=>`<button data-a="ie" data-v="${e}" class="${INV.e===e?'on':''}">${e}</button>`).join('')}</div>
+   <div class="sub" style="margin-top:8px">What kind of thing is it?</div><div class="opt">${Object.keys(CATS).map(k=>`<button data-a="ic" data-v="${k}" class="${INV.cat===k?'on':''}">${CATS[k].e} ${CATS[k].n}</button>`).join('')}</div>
+   <div class="sub">How fancy?</div><div class="opt">${TIERS.map((x,i)=>`<button data-a="it" data-v="${i}" class="${INV.tier===i?'on':''}">${x.e} ${x.n}</button>`).join('')}</div>
+   <div class="hint">${t.d}. Costs ${fp(t.cost)} to make, sells for about ${fp(t.mp)}, ~${t.base} customers a day.${INV.cat==='food'?' Food spoils a bit each night.':''}</div>
+   <div style="margin-top:8px"><button class="gold" data-a="invent" ${S.cash<t.unlock?'disabled':''}>Invent it for ${fm(t.unlock)}</button></div>`}
+  </div>`;
+  return h;
+}
+
+function tabStores(){
+  let h=`<div class="hint" style="margin:6px 2px">Stores ask you to prove yourself. Deliver enough in time and they'll <b>buy from you every day</b>. Their orders come <b>before</b> your own shoppers.</div>`;
+  if(S.offers.length){
+    h+=`<h3>📬 Offers</h3>`;
+    S.offers.forEach((o,i)=>{const st=STORES.find(s=>s.id===o.sid),p=P(o.pid);
+      h+=`<div class="card"><div class="pt row"><span style="font-size:2em">${st.e}</span><div><b class="disp" style="font-size:1.2em">${st.n}</b><div class="sub">wants your ${p.e} ${esc(p.n)}</div></div></div>
+       <div class="hint" style="margin-top:6px">"Sell us <b>${fm(o.target)}</b> worth in <b>${o.days} days</b> and you're in our store!"<br>They order <b>${o.q}</b> a day and pay <b>${fp(o.w)}</b> each. (offer ends day ${o.exp})</div>
+       <div class="row" style="margin-top:8px"><button class="green" data-a="accept" data-i="${i}">✅ Accept trial</button><button class="gray small" data-a="decline" data-i="${i}">Not now</button></div></div>`});
+  }
+  const act=STORES.filter(s=>['trial','listed'].includes(S.stores[s.id].st));
+  if(act.length){
+    h+=`<h3>🚚 Your stores</h3>`;
+    for(const st of act){const ss=S.stores[st.id],p=P(ss.pid);
+      if(ss.st==='trial')h+=`<div class="card"><div class="row sp"><b>${st.e} ${st.n} <span class="chip m">TRIAL</span></b><span class="sub">${ss.left} day${ss.left===1?'':'s'} left</span></div>
+        <div class="sub">${p.e} ${esc(p.n)}: ${ss.q}/day at ${fp(ss.w)}</div><div class="bar" style="margin:6px 0"><i style="width:${clamp(ss.got/ss.target*100,0,100)}%"></i></div><div class="hint">${fm(ss.got)} of ${fm(ss.target)} sold · stock now: <b>${S.stock[ss.pid]||0}</b></div></div>`;
+      else h+=`<div class="card"><div class="row sp"><b>${st.e} ${st.n} <span class="chip g">LISTED</span></b><span class="sub">${ss.q}/day · ${fp(ss.w)} each</span></div>
+        <div class="sub">${p.e} ${esc(p.n)} · stock now: <b>${S.stock[ss.pid]||0}</b> · ${ss.miss?`<span class="warn">${ss.miss} short day${ss.miss===1?'':'s'} in a row (3 = dropped!)</span>`:'all good'}</div></div>`;
+    }
+  }
+  const cool=STORES.filter(s=>S.stores[s.id].st==='cool');
+  if(cool.length){h+=`<h3>😴 Taking a break</h3>`;for(const st of cool){const ss=S.stores[st.id];h+=`<div class="card sub">${st.e} ${st.n} might come back around day ${ss.until}.</div>`}}
+  const lock=STORES.filter(s=>S.stores[s.id].st==='none'&&!S.offers.some(o=>o.sid===s.id));
+  if(lock.length){h+=`<h3>👀 Waiting for you</h3>`;for(const st of lock){const need=S.rep<st.rep;const has=unlocked().some(p=>st.cats.includes(p.cat));
+    h+=`<div class="card sub">${st.e} <b>${st.n}</b> (${st.cats.length>3?'everything':st.cats.map(c=>CATS[c].e).join(' ')}) · ${need?`needs ⭐ reputation ${st.rep}`:!has?`wants a product you don't make yet`:'might send an offer soon'}</div>`}}
+  return h;
+}
+
+function tabBoost(){
+  const L=level(),nx=FACT[S.fac];
+  let h=`<div class="card"><h3>🏭 Factory ${S.fac}</h3><div class="hint">Makes <b>${L.cap}</b> work points a day. Rent: <b>${fm(rentToday())}</b>/day.</div>
+   ${nx?`<div class="hint">Next: <b>${nx.cap}</b> points a day, rent ${fm(Math.round(nx.rent*DIFF[S.diff].rent))}/day.</div><div style="margin-top:6px"><button class="gold" data-a="fac" ${S.cash<nx.up?'disabled':''}>⬆️ Upgrade for ${fm(nx.up)}</button></div>`:'<div class="ok">🎉 Biggest factory!</div>'}</div>`;
+  h+=`<div class="card"><h3>📣 Ads</h3><div class="hint">More ads = more shoppers. You pay <b>every day</b>.</div><div class="opt">${ADS.map((a,i)=>`<button data-a="ad" data-v="${i}" class="${S.ad===i?'on':''}">${a.e} ${a.n}<br><span class="sub">${a.cost?fm(a.cost)+'/day':'free'} · ×${a.m}</span></button>`).join('')}</div></div>`;
+  h+=`<div class="card"><h3>⭐ Better quality</h3><div class="hint">Better stuff sells for a higher market price, but costs 10% more to make.</div>`;
+  for(const p of unlocked()){const q=S.q[p.id]||0;const tier=p.unlock>=3000?8:p.unlock>=900?3:1;const c=Math.round(200*(q+1)*tier);
+    h+=`<div class="row sp" style="margin-top:8px"><span>${p.e} ${esc(p.n)} ${'⭐'.repeat(q)||'<span class="sub">(basic)</span>'}</span>${q>=3?'<span class="ok">MAX</span>':`<button class="small gold" data-a="qual" data-id="${p.id}" ${S.cash<c?'disabled':''}>Upgrade ${fm(c)}</button>`}</div>`}
+  h+=`</div>`;
+  return h;
+}
+
+function tabReport(){
+  const R=S.last;let h='';
+  const hs=S.hist.slice(-30),mx=Math.max(1,...hs.map(x=>x.nw));
+  h+=`<div class="card"><h3>📈 Company worth</h3><div class="chart">${hs.map(x=>`<i style="height:${clamp(Math.max(0,x.nw)/mx*100,2,100)}%" title="Day ${x.day}"></i>`).join('')}</div>
+   <div class="hint">Goal: ${fm(WIN_AT)} ${S.won?'✅ reached!':''} · you made ${S.stats.made.toLocaleString('en-US')} things and sold ${S.stats.sold.toLocaleString('en-US')} to shoppers.</div></div>`;
+  h+=R?reportHtml(R):`<div class="card">No days finished yet. Tap <b>End Day</b>!</div>`;
+  return h;
+}
+function reportHtml(R){
+  let h=`<div class="card"><h3>📋 Day ${R.day} report</h3>`;
+  if(R.ev)h+=`<div class="hint">${R.ev.e} ${R.ev.t}</div>`;
+  h+=`<table><tr><th></th><th>Sold</th><th>Wanted</th><th>Price</th><th>Money</th></tr>`;
+  for(const r of R.prod){const p=P(r.id);if(!p)continue;h+=`<tr><td>${p.e} ${esc(p.n)}</td><td>${r.sold}</td><td class="${r.want>r.sold?'warn':''}">${r.want}</td><td>${fp(r.price)}</td><td class="ok">${fm(r.rev)}</td></tr>`}
+  for(const r of R.store){const st=STORES.find(s=>s.id===r.sid),p=P(r.pid);h+=`<tr><td>${st.e} ${st.n}</td><td>${r.d}</td><td class="${r.d<r.q?'warn':''}">${r.q}</td><td></td><td class="ok">${fm(r.rev)}</td></tr>`}
+  h+=`</table>`;
+  const sold=R.prod.filter(r=>r.want>r.sold&&r.sold>=0&&(S.stock?true:true));
+  h+=`<div class="hint" style="margin-top:8px">🏭 Made stuff: <b>-${fm(R.cost)}</b> · 🏢 Rent: <b>-${fm(R.rent)}</b>${R.ad?` · 📣 Ads: <b>-${fm(R.ad)}</b>`:''}</div>`;
+  if(R.spoil&&R.spoil.length)h+=`<div class="hint warn">🗑️ Spoiled: ${R.spoil.map(x=>`${x.n} ${P(x.id)?P(x.id).e:''}`).join(', ')}</div>`;
+  if(R.limited)h+=`<div class="hint warn">${R.limited==='cap'?'🏭 Your factory was full, so you couldn\'t make everything you planned.':'💸 You didn\'t have enough cash to make everything you planned.'}</div>`;
+  for(const n of R.notes)h+=`<div class="hint">${n}</div>`;
+  h+=`<div style="margin-top:8px;font-size:1.2em" class="disp">${R.profit>=0?'📈 Profit':'📉 Loss'}: <span class="${R.profit>=0?'ok':'warn'}">${fm(R.profit)}</span> · Cash: ${fm(R.cash1)}</div>`;
+  if(R.repd)h+=`<div class="hint">⭐ Reputation ${R.repd>0?'+':''}${R.repd}</div>`;
+  return h+'</div>';
+}
+
+/* ---------- actions ---------- */
+function afterDay(res){
+  const R=res.R;
+  if(R.profit>=0)sCash();else sBad();
+  render();
+  const tip=R.prod.filter(r=>r.want>r.sold*1.3&&r.want>=8).map(r=>P(r.id)).filter(Boolean);
+  const html=reportHtml(R)+(tip.length&&!S.over?`<div class="hint ok">💡 Lots of people wanted ${tip.map(p=>p.e+' '+esc(p.n)).join(', ')} but you ran out! Make more next time.</div>`:'')+(S.offers.length?`<div class="hint ok">📬 You have ${S.offers.length} store offer${S.offers.length===1?'':'s'} waiting in 🏪 Stores!</div>`:'');
+  modal(html.replace('<div class="card">','<div>').replace(/<\/div>$/,'</div>'),[{t:S.over?'Oh no…':'Next day ▶',c:'gold',f:()=>{
+    if(S.over)gameOver();else if(res.justWon)winScreen()}}]);
+}
+function gameOver(){
+  sBad();
+  modal(`<div style="text-align:center"><div style="font-size:4em">😭</div><h2>${esc(S.name)} went bankrupt!</h2><div class="hint">You were in debt for ${BANK_DAYS} days in a row.<br>You ran your company for <b>${S.day-1}</b> days and it was worth ${fm(netWorth())}.</div></div>`,
+   [{t:'🔁 New company',c:'gold',f:()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}render()}},{t:'👀 Look around',c:'gray'}]);
+}
+function winScreen(){
+  sWin();
+  modal(`<div style="text-align:center"><div style="font-size:4.5em">🏆</div><h2>${esc(S.name)} is a Mega Corp!</h2><div class="hint">Your company is worth <b>${fm(netWorth())}</b> after <b>${S.day-1}</b> days!<br>You win! You can keep playing to get even bigger.</div></div>`,[{t:'Keep playing 🚀',c:'gold'}]);
+}
+function setPrice(id,v){const el=$('#pr-'+id);let step=parseFloat(el.step),mn=parseFloat(el.min),mx=parseFloat(el.max);v=clamp(Math.round(v/step)*step,mn,mx);S.pr[id]=r2(v);el.value=S.pr[id];liveUpdate()}
+function autoMake(id){
+  const e=wantExp(id,S.pr[id],S.fore)*1.05;
+  const trial=STORES.reduce((n,s)=>{const ss=S.stores[s.id];return n+((ss.st==='trial'||ss.st==='listed')&&ss.pid===id?ss.q:0)},0);
+  S.plan[id]=Math.max(0,Math.ceil(e+trial-(S.stock[id]||0)));
+  const r=$('#mkr-'+id);if(r){r.max=Math.max(parseFloat(r.max),S.plan[id]);r.value=S.plan[id]}liveUpdate();
+}
+function act(a,el){
+  const id=el.dataset.id,v=el.dataset.v;
+  switch(a){
+    case 'home':location.href=new window.URL('../',location.href).href;break;
+    case 'logo':TT.logo=v;TT.name=$('#cname').value;titleScreen();break;
+    case 'diff':TT.diff=v;TT.name=$('#cname').value;titleScreen();break;
+    case 'start':startGame();break;
+    case 'cont':S=load();TAB='make';render();if(S.over)gameOver();break;
+    case 'mute':MUTE=!MUTE;try{localStorage.setItem(MUTEKEY,MUTE?'1':'0')}catch(e){}if(S)render();else titleScreen();break;
+    case 'menu':modal(`<h2>☰ Menu</h2><div class="hint">Your company is saved on this device after every day.</div>`,[{t:'🏠 Title screen',c:'gray',f:()=>{S=null;titleScreen()}},{t:'🔁 Start over',c:'red',f:()=>modal('<h3>Start over?</h3><div class="hint">Your current company will be deleted.</div>',[{t:'Yes, start over',c:'red',f:()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}titleScreen()}},{t:'No',c:'gray'}])},{t:'Close',c:'gold'}]);break;
+    case 'tab':TAB=v;render();break;
+    case 'pm':{const e=$('#pr-'+id);setPrice(id,S.pr[id]+parseFloat(e.step)*parseInt(el.dataset.d)*(parseFloat(e.step)<1?2:1));break}
+    case 'mk0':S.plan[id]=0;$('#mkr-'+id).value=0;liveUpdate();break;
+    case 'mkauto':autoMake(id);break;
+    case 'sell':{const n=S.stock[id]||0;if(!n)break;const money=r2(n*mpE(id)*.55);modal(`<h3>💸 Sell all ${n} ${P(id).e}?</h3><div class="hint">You get ${fm(money)} right now.</div>`,[{t:'Sell',c:'red',f:()=>{S.cash=r2(S.cash+money);S.stock[id]=0;save();sCash();render()}},{t:'No',c:'gray'}]);break}
+    case 'buy':{const p=P(id);if(S.cash<p.unlock)break;S.cash=r2(S.cash-p.unlock);S.un[id]=true;S.pr[id]=p.mp;S.plan[id]=0;save();sCash();render();break}
+    case 'ie':INV.e=v;INV.name=$('#invname').value;render();break;
+    case 'ic':INV.cat=v;INV.name=$('#invname').value;render();break;
+    case 'it':INV.tier=parseInt(v);INV.name=$('#invname').value;render();break;
+    case 'invent':{
+      const nm=cleanName($('#invname').value,14);if(!nm){modal('<h3>🤔 Pick a name</h3><div class="hint">Use letters, numbers and spaces (up to 14), and keep it friendly!</div>',[{t:'OK',c:'gold'}]);break}
+      const t=TIERS[INV.tier];if(S.cash<t.unlock||S.custom.length>=MAX_CUSTOM)break;
+      const pid='c'+(Date.now().toString(36));
+      const p={id:pid,e:INV.e,n:nm,cat:INV.cat,cost:t.cost,mp:t.mp,base:t.base,work:t.work,unlock:t.unlock,spoil:INV.cat==='food'?.3:0,custom:true};
+      S.custom.push(p);S.cash=r2(S.cash-t.unlock);S.un[pid]=true;S.stock[pid]=0;S.q[pid]=0;S.pr[pid]=p.mp;S.plan[pid]=0;INV.name='';save();sCash();TAB='make';render();break}
+    case 'accept':{const o=S.offers[parseInt(el.dataset.i)];if(!o)break;if(STORES.filter(s=>S.stores[s.id].st==='trial').length>=2){modal('<h3>✋ Too many trials</h3><div class="hint">You can only run 2 trials at once. Finish one first!</div>',[{t:'OK',c:'gold'}]);break}
+      S.stores[o.sid]={st:'trial',pid:o.pid,q:o.q,w:o.w,target:o.target,got:0,left:o.days,miss:0};S.offers.splice(parseInt(el.dataset.i),1);save();render();break}
+    case 'decline':S.offers.splice(parseInt(el.dataset.i),1);save();render();break;
+    case 'fac':{const nx=FACT[S.fac];if(nx&&S.cash>=nx.up){S.cash=r2(S.cash-nx.up);S.fac++;save();sCash();render()}break}
+    case 'ad':S.ad=parseInt(v);save();render();break;
+    case 'qual':{const q=S.q[id]||0,p=P(id),tier=p.unlock>=3000?8:p.unlock>=900?3:1,c=Math.round(200*(q+1)*tier);if(q<3&&S.cash>=c){S.cash=r2(S.cash-c);S.q[id]=q+1;S.pr[id]=Math.max(S.pr[id],0);S.pr[id]=r2(mpE(id));save();sCash();render()}break}
+    case 'end':{const res=endDay();afterDay(res);break}
+  }
+}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;sTap();act(el.dataset.a,el)});
+document.addEventListener('input',e=>{
+  const el=e.target;if(!el.dataset||!el.dataset.k)return;
+  const id=el.dataset.id;
+  if(el.dataset.k==='price'){S.pr[id]=r2(parseFloat(el.value));liveUpdate()}
+  else if(el.dataset.k==='make'){S.plan[id]=parseInt(el.value)||0;liveUpdate()}
+});
+document.addEventListener('change',e=>{if(S&&e.target.dataset&&e.target.dataset.k)save()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('button'))e.preventDefault()});
+
+/* test hooks (used by the tests, harmless in play) */
+window.__ct={get S(){return S},newGame,endDay,planPreview,wantExp,netWorth,unlocked,P,mpE,uc,pushOffers,STORES,BASE,FACT,ADS,WIN_AT,BANK_DAYS,save,render,act};
+titleScreen();
+</script>
+<script>
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
