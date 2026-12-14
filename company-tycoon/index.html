@@ -115,7 +115,7 @@ th{opacity:.7;font-size:.82em}
 'use strict';
 /* ===================== Felix's Company Tycoon =====================
    Single player, fully offline. Saves only on this device (localStorage "companyTycoon*"). */
-const KEY='companyTycoonSave', MUTEKEY='companyTycoonMute';
+const KEY='companyTycoonSave', BKEY='companyTycoonBackup', MUTEKEY='companyTycoonMute';
 const SITE=(location.protocol==='http:'||location.protocol==='https:');
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -124,6 +124,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const r2=n=>Math.round(n*100)/100;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fm=n=>{const neg=n<0;n=Math.abs(n);const s=n>=100?Math.round(n).toLocaleString('en-US'):(Math.abs(n-Math.round(n))<.005?String(Math.round(n)):n.toFixed(2));return (neg?'-$':'$')+s};
+const fb=n=>{const a=Math.abs(n),sg=n<0?'-':'';if(a>=1e12)return sg+'$'+(a/1e12).toFixed(2)+'T';if(a>=1e9)return sg+'$'+(a/1e9).toFixed(2)+'B';if(a>=1e6)return sg+'$'+(a/1e6).toFixed(2)+'M';return fm(n)};
 const fp=n=>'$'+(n>=100?String(Math.round(n)):n.toFixed(2));
 
 /* name filter (same rules as the other games; this game never sends names anywhere) */
@@ -261,7 +262,36 @@ function newGame(name,logo,diff,first,img){
   save();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.v===2&&v.name&&v.stores&&v.un&&Array.isArray(v.shops)&&v.shops.length){if(!validImg(v.logoImg))v.logoImg='';return v}}catch(e){}return null}
+function fixSave(v){
+  if(!v||typeof v!=='object'||!v.name||!v.stores||!v.un)return null;
+  const cust=Array.isArray(v.custom)?v.custom:[];v.custom=cust;
+  if(v.v===1){ /* first version of the game: add what the newer version needs */
+    v.v=2;v.logoImg='';v.t=0;v.paused=true;v.endorse=0;
+    const ids=Object.keys(v.un).filter(k=>v.un[k]),ty=[];
+    for(const id of ids){const p=BASE.concat(cust).find(x=>x.id===id);if(!p)continue;const t=MYTYPES.find(x=>x.cats.includes(p.cat));if(t&&!ty.includes(t.id))ty.push(t.id)}
+    if(!ty.length)ty.push('pets');
+    v.shops=ty.slice(0,MAXSHOPS).map(id=>({name:MYTYPES.find(x=>x.id===id).n,type:id}));
+  }
+  if(v.v!==2)return null;
+  v.shops=(Array.isArray(v.shops)?v.shops:[]).filter(x=>x&&MYTYPES.some(t=>t.id===x.type)).slice(0,MAXSHOPS).map(x=>({name:String(x.name||'').slice(0,16)||MYTYPES.find(t=>t.id===x.type).n,type:x.type}));
+  if(!v.shops.length)v.shops=[{name:'Pet Shop',type:'pets'}];
+  if(!validImg(v.logoImg))v.logoImg='';
+  if(!(v.t>=0))v.t=0;if(![0,1,2].includes(v.endorse))v.endorse=0;
+  for(const k of ['stock','q','pr','plan','lastSold','un','stats'])if(!v[k]||typeof v[k]!=='object')v[k]=k==='stats'?{sold:0,made:0,earned:0}:{};
+  if(!Array.isArray(v.offers))v.offers=[];if(!Array.isArray(v.hist))v.hist=[];
+  for(const p of BASE.concat(cust)){
+    if(!(v.stock[p.id]>=0))v.stock[p.id]=0;if(!(v.q[p.id]>=0))v.q[p.id]=0;if(!(v.plan[p.id]>=0))v.plan[p.id]=0;if(!(v.pr[p.id]>0))v.pr[p.id]=p.mp;
+  }
+  for(const st of STORES)if(!v.stores[st.id]||!v.stores[st.id].st)v.stores[st.id]={st:'none'};
+  v.offers=v.offers.filter(o=>o&&STORES.some(x=>x.id===o.sid)&&BASE.concat(cust).some(p=>p.id===o.pid));
+  if(!DIFF[v.diff])v.diff='normal';
+  if(!(v.day>=1))v.day=1;if(!(v.fac>=1&&v.fac<=FACT.length))v.fac=1;if(!ADS[v.ad])v.ad=0;
+  return v;
+}
+function load(){try{return fixSave(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}return null}
+function loadBackup(){try{return fixSave(JSON.parse(localStorage.getItem(BKEY)||'null'))}catch(e){}return null}
+function backupNow(){try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(BKEY,cur)}catch(e){}}
+const STORE_OK=(()=>{try{localStorage.setItem('companyTycoonTest','1');localStorage.removeItem('companyTycoonTest');return true}catch(e){return false}})();
 
 /* ---------- economy ---------- */
 function evMult(ev,p){if(!ev)return 1;let m=1;if(ev.all)m*=ev.all;if(ev.cat&&ev.cat[p.cat])m*=ev.cat[p.cat];if(ev.pid&&ev.pid[p.id])m*=ev.pid[p.id];return m}
@@ -314,6 +344,7 @@ function pushOffers(){
 
 function endDay(){
   if(S.over)return;
+  backupNow();
   const R={day:S.day,ev:S.fore,prod:[],store:[],notes:[],cash0:S.cash,made:0,cost:0,spoil:[]};
   const ev=S.fore;
   /* 1. make stuff */
@@ -398,11 +429,12 @@ function showPlayerNumber(n){const el=document.createElement('div');el.textConte
 /* ---------- screens ---------- */
 let TT={name:'',logo:'🏭',logoImg:'',diff:'normal',first:'pets'};
 function titleScreen(){
-  const sv=load();
+  const sv=load(),bk=loadBackup();
   $('#sticky').classList.add('hide');
   $('#app').innerHTML=`${homeBtn()}<div class="title"><div class="big">🏭💰</div><h1>Company Tycoon</h1>
   <p class="sub" style="font-size:1.05em">Name your company, make your own stuff, set your prices and win the stores over.<br>Stay out of debt for more than ${BANK_DAYS} days or it's game over!</p>
   ${sv?`<div class="card"><div class="row sp"><div>${logoHtml(sv.logoImg,sv.logo,40)} <b class="disp" style="font-size:1.3em">${esc(sv.name)}</b><div class="sub">Day ${sv.day} · ${fm(sv.cash)}${sv.over?' · game over':''}</div></div><button class="green" data-a="cont">▶ Continue</button></div></div>`:''}
+  ${bk&&(!sv||bk.name!==sv.name||bk.day!==sv.day)?`<div class="card"><div class="row sp"><div class="sub">🛟 Backup: <b>${esc(bk.name)}</b> · Day ${bk.day} · ${fm(bk.cash)}</div><button class="small gray" data-a="restore">↩️ Restore</button></div></div>`:''}
   <div class="card" style="text-align:left"><h3>${sv?'🆕 Start a new company':'🆕 Start your company'}</h3>
    <div class="sub">Company name</div><input type="text" id="cname" maxlength="16" placeholder="Felix's Mega Co." value="${esc(TT.name)}" autocomplete="off">
    <div class="sub" style="margin-top:10px">Your logo</div><div class="row" style="margin:4px 0 8px"><span>${logoHtml(TT.logoImg,TT.logo,64)}</span><button class="gold" data-a="drawlogo">🎨 Draw my own logo</button></div>
@@ -433,12 +465,13 @@ function render(){
   const nw=netWorth();
   const bankLeft=BANK_DAYS-S.bank;
   let h=`${homeBtn()}<div class="hdr" style="${SITE?'margin-top:44px':''}"><div class="logo">${logoHtml(S.logoImg,S.logo,56)}</div>
-   <div style="min-width:0"><div class="tn">${esc(S.name)}</div><div class="rk">${rank()} · worth ${fm(nw)}</div>
+   <div style="min-width:0"><div class="tn">${esc(S.name)}</div><div class="rk">${rank()} · worth ${fb(nw)}</div>
    <div class="chips"><span class="chip">📅 Day ${S.day}</span><span class="chip">⭐ Rep ${Math.round(S.rep)}</span><span class="chip">🏭 Factory ${S.fac}</span><span class="chip">🏪 ${S.shops.length}/${MAXSHOPS} stores</span></div></div>
-   <div class="cash"><div class="sub">Cash</div><div class="v ${S.cash<0?'neg':''}" id="cashv">${fm(S.cash)}</div></div></div>`;
+   <div class="cash"><div class="sub">Cash</div><div class="v ${S.cash<0?'neg':''}" id="cashv">${fb(S.cash)}</div></div></div>`;
   if(S.cash<0)h+=`<div class="banner bad">🚨 <b>BANKRUPT!</b> You're in debt. Get back above $0 in <b>${bankLeft}</b> day${bankLeft===1?'':'s'} or you lose!<br><span class="sub">Sell stock, turn off ads and make stuff people want. (Suppliers give you up to ${fm(CREDIT)} of credit a day.)</span></div>`;
   else if(S.cash<rentToday()+adCost()+20)h+=`<div class="banner bad">⚠️ Careful: your cash is almost used up by tomorrow's costs (${fm(rentToday()+adCost())}).</div>`;
   if(S.fore)h+=`<div class="banner info">${S.fore.e} <b>Today: ${S.fore.t}</b> — ${S.fore.d}</div>`;
+  if(!STORE_OK)h+=`<div class="banner bad">⚠️ This browser can't save your game (private mode?). Don't close or refresh the page!</div>`;
   if(S.paused)h+=`<div class="banner info">⏸️ <b>Paused.</b> The clock is stopped. Tap ▶ at the bottom to keep going.</div>`;
   const nOff=S.offers.length;
   h+=`<div class="tabs">${[['make','🏭 Make'],['shop','🛒 New stuff'],['mystores','🏪 My stores'],['stores','📬 Deals'],['boost','🛠️ Upgrades'],['rep','📊 Report']].map(t=>`<button data-a="tab" data-v="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}${t[0]==='stores'&&nOff?`<span class="dot">${nOff}</span>`:''}</button>`).join('')}</div>`;
@@ -633,7 +666,7 @@ function afterDay(res){
 function gameOver(){
   sBad();
   modal(`<div style="text-align:center"><div style="font-size:4em">😭</div><h2>${esc(S.name)} went bankrupt!</h2><div class="hint">You were in debt for ${BANK_DAYS} days in a row.<br>You ran your company for <b>${S.day-1}</b> days and it was worth ${fm(netWorth())}.</div></div>`,
-   [{t:'🔁 New company',c:'gold',f:()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}render()}},{t:'👀 Look around',c:'gray'}]);
+   [{t:'🔁 New company',c:'gold',f:()=>{backupNow();S=null;try{localStorage.removeItem(KEY)}catch(e){}render()}},{t:'👀 Look around',c:'gray'}]);
 }
 function winScreen(){
   sWin();
@@ -654,10 +687,14 @@ function act(a,el){
     case 'first':TT.first=v;TT.name=$('#cname').value;titleScreen();break;
     case 'drawlogo':TT.name=$('#cname').value;logoEditor(false);break;
     case 'diff':TT.diff=v;TT.name=$('#cname').value;titleScreen();break;
-    case 'start':startGame();break;
+    case 'start':{const sv=load();
+      if(sv&&!sv.over){modal(`<h3>⚠️ Start a NEW company?</h3><div class="hint">You already have <b>${esc(sv.name)}</b> (Day ${sv.day}, ${fm(sv.cash)} cash). A new company replaces it.<br>Don't worry: a backup is kept and you can restore it from the title screen.</div>`,[{t:'Yes, new company',c:'red',f:()=>{backupNow();startGame()}},{t:'No, go back',c:'green'}])}
+      else startGame();break}
+    case 'restore':{try{const bk=localStorage.getItem(BKEY),cur=localStorage.getItem(KEY);if(bk){localStorage.setItem(KEY,bk);if(cur)localStorage.setItem(BKEY,cur)}}catch(e){}
+      const r=load();if(r){S=r;S.paused=true;TAB='make';save();render();toast('↩️ Restored! Tap ▶ when you are ready.')}break}
     case 'cont':S=load();TAB='make';render();if(S.over)gameOver();break;
     case 'mute':MUTE=!MUTE;try{localStorage.setItem(MUTEKEY,MUTE?'1':'0')}catch(e){}if(S)render();else titleScreen();break;
-    case 'menu':modal(`<h2>☰ Menu</h2><div class="hint">Your company is saved on this device after every day.</div>`,[{t:'🎨 Change logo',c:'gray',f:()=>logoEditor(true)},{t:'🏠 Title screen',c:'gray',f:()=>{S=null;titleScreen()}},{t:'🔁 Start over',c:'red',f:()=>modal('<h3>Start over?</h3><div class="hint">Your current company will be deleted.</div>',[{t:'Yes, start over',c:'red',f:()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}titleScreen()}},{t:'No',c:'gray'}])},{t:'Close',c:'gold'}]);break;
+    case 'menu':modal(`<h2>☰ Menu</h2><div class="hint">Your company is saved on this device after every day.</div>`,[{t:'🎨 Change logo',c:'gray',f:()=>logoEditor(true)},{t:'🏠 Title screen',c:'gray',f:()=>{S=null;titleScreen()}},{t:'🔁 Start over',c:'red',f:()=>modal('<h3>Start over?</h3><div class="hint">Your current company will be deleted.</div>',[{t:'Yes, start over',c:'red',f:()=>{backupNow();S=null;try{localStorage.removeItem(KEY)}catch(e){}titleScreen()}},{t:'No',c:'gray'}])},{t:'Close',c:'gold'}]);break;
     case 'tab':TAB=v;render();break;
     case 'pm':{const e=$('#pr-'+id);setPrice(id,S.pr[id]+parseFloat(e.step)*parseInt(el.dataset.d)*(parseFloat(e.step)<1?2:1));break}
     case 'mk0':S.plan[id]=0;$('#mkr-'+id).value=0;liveUpdate();break;
@@ -754,7 +791,16 @@ setInterval(()=>{
 
 /* test hooks (used by the tests, harmless in play) */
 window.__ct={get S(){return S},newGame,endDay,planPreview,wantExp,netWorth,unlocked,P,mpE,uc,pushOffers,STORES,BASE,FACT,ADS,MYTYPES,SHOPFEE,WIN_AT,BANK_DAYS,DAY_SECS,sellable,shopMult,save,render,act,advance};
-titleScreen();
+function toast(msg){const el=document.createElement('div');el.textContent=msg;
+  el.style.cssText='position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:99999;background:#fff8d6;color:#5a3b00;border:3px solid #f1c40f;border-radius:14px;padding:8px 16px;font-family:inherit;font-weight:bold;font-size:17px;max-width:92vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;transition:opacity .6s';
+  document.body.appendChild(el);setTimeout(()=>{el.style.opacity='0'},4500);setTimeout(()=>el.remove(),5200)}
+addEventListener('pagehide',()=>{if(S&&!S.over)save()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!S.over)save()});
+/* start: go straight back into your saved company (paused) so a refresh never looks like a wipe */
+(function boot(){const sv=load();
+  if(sv&&!sv.over){S=sv;S.paused=true;TAB='make';render();toast('💾 Welcome back! Your company was saved. Tap ▶ to keep going.')}
+  else titleScreen();
+})();
 </script>
 <script>
 if('serviceWorker' in navigator && location.protocol!=='file:'){
