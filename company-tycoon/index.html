@@ -88,6 +88,8 @@ th{opacity:.7;font-size:.82em}
 .opt{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .opt button{flex:1;min-width:max-content;background:#0b3026;box-shadow:none;border:2px solid #ffffff22;font-size:.9em}
 .opt button.on{border-color:var(--gold);background:#3a5a1b}
+.opt button.gold{background:linear-gradient(180deg,#ffe07a,#ffb703);color:#3a2500;box-shadow:0 3px 0 #b07800}
+.lc{width:100%;height:auto;display:block;margin-top:6px;background:#0d3b2e;border-radius:12px}
 .chart{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:6px}
 .chart i{flex:1;background:linear-gradient(180deg,#ffc83d,#18b85f);border-radius:3px 3px 0 0;min-height:2px}
 .title{text-align:center;padding-top:20px}
@@ -187,7 +189,7 @@ const STORES=[
  {id:'super',e:'🛒',n:'SuperMart',cats:['food','pets','toys','fun','home','tech','cars','gems'],rep:45,sc:.5},
  {id:'mall',e:'🏬',n:'Mega Mall',cats:['food','pets','toys','fun','home','tech','cars','gems'],rep:65,sc:.8}
 ];
-const FACT=[{cap:120,rent:25,up:0},{cap:250,rent:60,up:600},{cap:450,rent:130,up:2000},{cap:800,rent:260,up:6000},{cap:1400,rent:520,up:15000},{cap:2500,rent:1000,up:40000}];
+const FACT=[{seats:4,n:'Tiny garage',rent:15,up:0},{seats:8,n:'Small workshop',rent:35,up:600},{seats:15,n:'Big workshop',rent:80,up:2000},{seats:26,n:'Little factory',rent:160,up:6000},{seats:42,n:'Big factory',rent:320,up:15000},{seats:60,n:'Giant factory',rent:600,up:40000}];
 const ADS=[{n:'No ads',cost:0,m:1,e:'🔇'},{n:'Flyers',cost:25,m:1.25,e:'📄'},{n:'Radio',cost:70,m:1.6,e:'📻'},{n:'TV',cost:160,m:2,e:'📺'}];
 const DIFF={easy:{n:'Easy',e:'😎',cash:1500,rent:.7,dem:1.1},normal:{n:'Normal',e:'🙂',cash:800,rent:1,dem:1},hard:{n:'Hard',e:'😤',cash:400,rent:1.3,dem:.9}};
 const RANKS=[[0,'Tiny Shop'],[600,'Garage Startup'],[1500,'Little Company'],[2500,'Local Brand'],[4000,'Big Business'],[6000,'Mega Corp 🏆']];
@@ -246,6 +248,42 @@ function sellable(id){return shopMult(P(id).cat)>0||Object.values(S.stores).some
 function shopRent(){let n=0;for(let i=0;i<S.shops.length;i++)n+=SHOPFEE.rent[i];return n}
 const prob=x=>Math.floor(x)+(Math.random()<x-Math.floor(x)?1:0);
 function level(){return FACT[S.fac-1]}
+/* ---------- crew (workers) ---------- */
+const TRADES={make:{e:'🔨',n:'Making',k:'mk',tip:'makes your stuff'},pack:{e:'📦',n:'Boxing',k:'pk',tip:'boxes the tricky stuff and wraps it nicely'},stock:{e:'🚚',n:'Stocking',k:'st',tip:'puts goods on the shelves of your stores'}};
+const WNAMES=['Mia','Leo','Ava','Sam','Zoe','Max','Ivy','Ben','Ruby','Finn','Luna','Jack','Nora','Owen','Cleo','Theo','Lily','Kai','Maya','Eli','Rosa','Hugo','Pia','Dan','Tess','Gus'];
+const WFACES=['🧑','👩','👨','🧒','👧','👦','🧑‍🔧','👩‍🍳','👨‍🔧','🧑‍🎨','👩‍🔬','🧓'];
+const LINES={make:['I love building things!','Give me a hammer and watch me go!','I am super fast with my hands.','Making stuff is my favorite thing ever!'],
+ pack:['I wrap everything perfectly!','Boxes, bows and bubble wrap are my thing.','I make every package look amazing!','Nobody tapes a box better than me.'],
+ stock:['I stack shelves super fast!','Put me in the mall and I will fill it up!','Every shelf will look perfect.','I can carry a whole pallet by myself.']};
+const TALK=['I never miss a day of work!','My dog helps me practice. 🐶','I can work really fast when I drink juice.','I want to learn everything about this company!','I once packed 100 boxes before lunch.'];
+function wid(){S.wid=(S.wid||0)+1;return 'w'+S.wid}
+function wageFor(w){return Math.round(2+2.5*Math.max(w.mk,w.pk,w.st))}
+function newWorker(trade,skill,i){
+  const w={id:wid(),nm:WNAMES[Math.floor(Math.random()*WNAMES.length)],em:pick(WFACES),mk:1+(Math.random()<.4?1:0),pk:1+(Math.random()<.4?1:0),st:1+(Math.random()<.4?1:0),role:trade,line:pick(LINES[trade]),talk:pick(TALK)};
+  w[TRADES[trade].k]=skill;w.wage=wageFor(w);return w;
+}
+function makeApplicant(){
+  const trade=pick(['make','make','pack','stock','stock']);
+  const r=Math.random()+S.rep/330;const skill=r>1.28?5:r>1.02?4:r>.6?3:r>.28?2:1;
+  return newWorker(trade,skill);
+}
+function fillApps(){while(S.apps.length<3)S.apps.push(makeApplicant())}
+function seats(){return level().seats}
+function pts(w){return 20+9*w.mk}
+function capNow(){let c=botPts('make');for(const w of S.crew)if(w.role==='make')c+=pts(w);return c}
+function crewSum(role){let n=0;for(const w of S.crew)if(w.role===role)n+=w[TRADES[role].k];return n}
+function crewMult(){return 1+Math.min(.15,.03*crewSum('pack'))}
+/* robots: no pay, but they need a spot, cost a lot, and need power every day */
+const ROBOTS=[{id:'m1',k:'make',e:'🤖',n:'Maker Bot',pts:60,cost:1500,up:6},{id:'m2',k:'make',e:'🦾',n:'Super Maker Bot',pts:120,cost:5500,up:14},
+ {id:'b1',k:'pack',e:'📦',n:'Box Bot',pts:50,cost:1200,up:5},{id:'b2',k:'pack',e:'🏗️',n:'Super Box Bot',pts:100,cost:4500,up:12}];
+function bots(k){return S.bots.filter(b=>ROBOTS.find(r=>r.id===b.t).k===k)}
+function botPts(k){let n=0;for(const b of S.bots){const r=ROBOTS.find(x=>x.id===b.t);if(r.k===k)n+=r.pts}return n}
+function usedSeats(){return S.crew.length+S.bots.length}
+function boxPtsOf(p){return p.work>=8?p.work:0}
+function boxCap(){let c=botPts('pack');for(const w of S.crew)if(w.role==='pack')c+=12+6*w.pk;return c}
+function shelfCap(){let c=60*S.shops.length;for(const w of S.crew)if(w.role==='stock')c+=30+12*w.st;return c}
+function wagesToday(){let n=0;for(const w of S.crew)n+=w.wage;n=n*DIFF[S.diff].rent;for(const b of S.bots)n+=ROBOTS.find(r=>r.id===b.t).up;return Math.round(n)}
+function stars(n){return '<span style="color:#ffc83d;letter-spacing:-1px">'+'★'.repeat(n)+'<span style="opacity:.3">'+'★'.repeat(5-n)+'</span></span>'}
 function rentToday(){return Math.round((level().rent+3*unlocked().length+shopRent())*DIFF[S.diff].rent)}
 function adCost(){return ADS[S.ad].cost+ENDS[S.endorse].cost}
 function netWorth(){let n=S.cash;for(const p of unlocked())n+=(S.stock[p.id]||0)*uc(p.id);return Math.round(n)}
@@ -254,7 +292,7 @@ function rank(){let r=RANKS[0][1];for(const a of RANKS)if(netWorth()>=a[0])r=a[1
 function newGame(name,logo,diff,first,img){
   const d=DIFF[diff];first=first||'pets';
   S={v:2,name,logo,logoImg:validImg(img)?img:'',diff,day:1,t:0,paused:false,cash:d.cash,rep:15,fac:1,ad:0,endorse:0,shops:[{name:MYTYPES.find(x=>x.id===first).n,type:first}],custom:[],un:{},stock:{},q:{},pr:{},plan:{},stores:{},offers:[],bank:0,hist:[],last:null,fore:null,won:false,over:false,lastSold:{},stats:{sold:0,made:0,earned:0}};
-  S.un[STARTER[first]]=true;
+  S.un[STARTER[first]]=true;S.crew=[];S.bots=[];S.apps=[];S.wid=0;for(const nm of ['Mia','Leo','Sam']){const w=newWorker('make',3);w.nm=nm;w.mk=3;w.wage=wageFor(w);S.crew.push(w)}if(boxPtsOf(P(STARTER[first]))){const w=S.crew[2];w.role='pack';w.pk=3;w.nm='Sam';w.wage=wageFor(w)}fillApps();
   for(const p of defs()){S.stock[p.id]=0;S.q[p.id]=0;S.pr[p.id]=p.mp;S.plan[p.id]=0}
   for(const s of STORES)S.stores[s.id]={st:'none'};
   S.fore=rollForecast();
@@ -286,6 +324,11 @@ function fixSave(v){
   v.offers=v.offers.filter(o=>o&&STORES.some(x=>x.id===o.sid)&&BASE.concat(cust).some(p=>p.id===o.pid));
   if(!DIFF[v.diff])v.diff='normal';
   if(!(v.day>=1))v.day=1;if(!(v.fac>=1&&v.fac<=FACT.length))v.fac=1;if(!ADS[v.ad])v.ad=0;
+  if(!Array.isArray(v.crew)){const keep=S;S=v;v.wid=0;v.crew=[];const n=Math.max(1,FACT[v.fac-1].seats-1),nm=['Mia','Leo','Sam','Ava','Zoe','Max','Ivy','Ben'];
+    for(let i=0;i<n;i++){const w=newWorker('make',3);w.mk=3;w.wage=wageFor(w);w.nm=i<nm.length?nm[i]:w.nm;v.crew.push(w)}S=keep}
+  if(!Array.isArray(v.bots))v.bots=[];v.bots=v.bots.filter(b=>b&&ROBOTS.some(r=>r.id===b.t));if(!Array.isArray(v.apps))v.apps=[];if(!(v.wid>=0))v.wid=v.crew.length;
+  v.crew=v.crew.filter(w=>w&&TRADES[w.role]&&w.mk>=1);{const sc=FACT[v.fac-1].seats;if(v.crew.length>sc)v.crew.length=sc;if(v.crew.length+v.bots.length>sc)v.bots.length=Math.max(0,sc-v.crew.length)}
+  {const keep=S;S=v;fillApps();S=keep}
   return v;
 }
 function load(){try{return fixSave(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}return null}
@@ -300,13 +343,13 @@ function priceF(price,mp){if(price<=0)return 2;if(price>mp*2.2)return 0;return c
 function wantExp(id,price,ev){
   const p=P(id);
   const repF=.5+S.rep/100;
-  return p.base*repF*ADS[S.ad].m*ENDS[S.endorse].m*DIFF[S.diff].dem*evMult(ev,p)*priceF(price,mpE(id))*shopMult(p.cat);
+  return p.base*repF*ADS[S.ad].m*ENDS[S.endorse].m*DIFF[S.diff].dem*evMult(ev,p)*priceF(price,mpE(id))*shopMult(p.cat)*crewMult();
 }
 function rollForecast(){return Math.random()<.4?pick(EVENTS):null}
 
 /* what will get made tonight, given plan, capacity and money */
 function planPreview(){
-  const cap=level().cap,spend=S.cash>0?S.cash:CREDIT;
+  const cap=capNow(),spend=S.cash>0?S.cash:CREDIT;
   const items=[];
   for(const p of unlocked()){const n=Math.max(0,Math.floor(S.plan[p.id]||0));if(n&&sellable(p.id))items.push({p,n,c:uc(p.id)})}
   const totW=items.reduce((a,x)=>a+x.n*x.p.work,0),totC=items.reduce((a,x)=>a+x.n*x.c,0);
@@ -314,13 +357,15 @@ function planPreview(){
   let f=1,limited=null;
   if(totW>cap){f=cap/totW;limited='cap'}
   if(totC*f>spend+1e-9){const g=spend/totC;if(g<f){f=g;limited='cash'}}
-  const made={},plan={};let capLeft=cap,cash=spend;
-  for(const x of items){plan[x.p.id]=x.n;const m=Math.floor(x.n*f+1e-9);if(m>0){made[x.p.id]=m;capLeft-=m*x.p.work;cash-=m*x.c}}
+  const made={},plan={};let capLeft=cap,cash=spend,boxLeft=boxCap();const boxLim={};
+  for(const x of items){plan[x.p.id]=x.n;let m=Math.floor(x.n*f+1e-9);const bp=boxPtsOf(x.p);
+    if(bp&&m*bp>boxLeft){m=Math.floor(boxLeft/bp+1e-9);boxLim[x.p.id]=true}
+    if(m>0){made[x.p.id]=m;capLeft-=m*x.p.work;cash-=m*x.c;boxLeft-=m*bp}}
   /* use up what is left over, one at a time, cheapest first */
   const order=items.slice().sort((a,b)=>a.c-b.c);
-  for(let again=true;again;){again=false;for(const x of order){const m=made[x.p.id]||0;if(m<x.n&&x.p.work<=capLeft+1e-9&&x.c<=cash+1e-9){made[x.p.id]=m+1;capLeft-=x.p.work;cash-=x.c;again=true}}}
+  for(let again=true;again;){again=false;for(const x of order){const m=made[x.p.id]||0;if(m<x.n&&x.p.work<=capLeft+1e-9&&x.c<=cash+1e-9&&boxPtsOf(x.p)<=boxLeft+1e-9){made[x.p.id]=m+1;capLeft-=x.p.work;cash-=x.c;boxLeft-=boxPtsOf(x.p);again=true}}}
   let cost=0,work=0;for(const x of items){const m=made[x.p.id]||0;cost+=m*x.c;work+=m*x.p.work}
-  return {made,plan,cost:r2(cost),work:Math.round(work),cap,limited};
+  for(const x of items)if(boxLim[x.p.id]&&(made[x.p.id]||0)<x.n)limited=limited||'box';return {made,plan,boxLim,cost:r2(cost),work:Math.round(work),cap,limited};
 }
 
 function pushOffers(){
@@ -375,18 +420,23 @@ function endDay(){
   /* 3. shoppers */
   let soldAll=0,ratioSum=0,unhappy=0;
   S.lastSold={};
-  for(const p of unlocked()){
+  const rows=unlocked().map(p=>{const want=prob(wantExp(p.id,S.pr[p.id],ev)*(.9+Math.random()*.2)),have=S.stock[p.id]||0;return {p,want,have,can:Math.min(have,want),sold:0}});
+  {const tot=rows.reduce((a,x)=>a+x.can,0),shelf=shelfCap();let left=shelf;
+   if(tot<=shelf)for(const x of rows)x.sold=x.can;
+   else{const f=shelf/tot;for(const x of rows){x.sold=Math.floor(x.can*f);left-=x.sold}
+     for(let again=true;again&&left>0;){again=false;for(const x of rows)if(left>0&&x.sold<x.can){x.sold++;left--;again=true}}
+     R.shelfLost=tot-shelf}}
+  for(const {p,want,have,sold,can} of rows){
     const price=S.pr[p.id];
-    const want=prob(wantExp(p.id,price,ev)*(.9+Math.random()*.2));
-    const have=S.stock[p.id]||0;const sold=Math.min(have,want);
     S.stock[p.id]=have-sold;const rev=r2(sold*price);S.cash=r2(S.cash+rev);S.stats.sold+=sold;S.stats.earned+=rev;
     soldAll+=sold;ratioSum+=sold*(price/mpE(p.id));
     if(want>=10&&sold<want*.65)unhappy++;
     S.lastSold[p.id]={sold,want,price};
     if(want>sold){
       const pl=pv.plan[p.id]||0,mk=pv.made[p.id]||0,miss=want-sold;
-      if(have===0&&!pl)R.why.push(`${p.e} <b>${esc(p.n)}</b>: ${want} shoppers wanted it, but you made none! Set “Make today” or tap 🤖 Auto.`);
-      else if(mk<pl)R.why.push(`${p.e} <b>${esc(p.n)}</b>: you planned ${pl} but only ${mk} got made (${pv.limited==='cash'?'not enough cash':'the factory was full'}). ${miss} shopper${miss===1?'':'s'} left without one.`);
+      if(can>sold)R.why.push(`${p.e} <b>${esc(p.n)}</b>: ${can-sold} shopper${can-sold===1?'':'s'} wanted it and you had it, but there was no room on your shelves! Hire 🚚 stockers or open another store.`);
+      else if(have===0&&!pl)R.why.push(`${p.e} <b>${esc(p.n)}</b>: ${want} shoppers wanted it, but you made none! Set “Make today” or tap 🤖 Auto.`);
+      else if(mk<pl)R.why.push(`${p.e} <b>${esc(p.n)}</b>: you planned ${pl} but only ${mk} got made (${pv.boxLim&&pv.boxLim[p.id]?'not enough 📦 boxing — hire boxers or a Box Bot':pv.limited==='cash'?'not enough cash':'the factory was full'}). ${miss} shopper${miss===1?'':'s'} left without one.`);
       else R.why.push(`${p.e} <b>${esc(p.n)}</b>: sold out! ${miss} more shopper${miss===1?'':'s'} wanted it. Make more next time.`);
     }
     if(sold>0||want>0||have>0)R.prod.push({id:p.id,sold,want,price,rev});
@@ -402,7 +452,7 @@ function endDay(){
     else{const t=rnd(40,120)*S.fac;S.cash=r2(S.cash+t);R.notes.push('🎁 A happy customer left a big tip: +'+fm(t)+'!')}
   }
   /* 5. daily costs */
-  const rent=rentToday(),ad=adCost();S.cash=r2(S.cash-rent-ad);R.rent=rent;R.ad=ad;
+  const rent=rentToday(),ad=adCost(),wg=wagesToday();S.cash=r2(S.cash-rent-ad-wg);R.rent=rent;R.ad=ad;R.wages=wg;S.apps=S.apps.slice(0,3);if(Math.random()<.6)S.apps.shift();fillApps();
   /* 6. reputation */
   const rep0=S.rep;
   if(soldAll>0){const ratio=ratioSum/soldAll;S.rep+=ratio<=1.05?1.2:ratio<=1.25?.3:ratio<=1.5?-.6:-1.5}
@@ -477,16 +527,16 @@ function render(){
   const bankLeft=BANK_DAYS-S.bank;
   let h=`${homeBtn()}<div class="hdr" style="${SITE?'margin-top:44px':''}"><div class="logo">${logoHtml(S.logoImg,S.logo,56)}</div>
    <div style="min-width:0"><div class="tn">${esc(S.name)}</div><div class="rk">${rank()} · worth ${fb(nw)}</div>
-   <div class="chips"><span class="chip">📅 Day ${S.day}</span><span class="chip">⭐ Rep ${Math.round(S.rep)}</span><span class="chip">🏭 Factory ${S.fac}</span><span class="chip">🏪 ${S.shops.length}/${MAXSHOPS} stores</span></div></div>
+   <div class="chips"><span class="chip">📅 Day ${S.day}</span><span class="chip">⭐ Rep ${Math.round(S.rep)}</span><span class="chip">👷 ${usedSeats()}/${seats()}</span><span class="chip">🏪 ${S.shops.length}/${MAXSHOPS} stores</span></div></div>
    <div class="cash"><div class="sub">Cash</div><div class="v ${S.cash<0?'neg':''}" id="cashv">${fb(S.cash)}</div></div></div>`;
   if(S.cash<0)h+=`<div class="banner bad">🚨 <b>BANKRUPT!</b> You're in debt. Get back above $0 in <b>${bankLeft}</b> day${bankLeft===1?'':'s'} or you lose!<br><span class="sub">Sell stock, turn off ads and make stuff people want. (Suppliers give you up to ${fm(CREDIT)} of credit a day.)</span></div>`;
-  else if(S.cash<rentToday()+adCost()+20)h+=`<div class="banner bad">⚠️ Careful: your cash is almost used up by tomorrow's costs (${fm(rentToday()+adCost())}).</div>`;
+  else if(S.cash<rentToday()+wagesToday()+adCost()+20)h+=`<div class="banner bad">⚠️ Careful: your cash is almost used up by tomorrow's costs (${fm(rentToday()+wagesToday()+adCost())}).</div>`;
   if(S.fore)h+=`<div class="banner info">${S.fore.e} <b>Today: ${S.fore.t}</b> — ${S.fore.d}</div>`;
   if(!STORE_OK)h+=`<div class="banner bad">⚠️ This browser can't save your game (private mode?). Don't close or refresh the page!</div>`;
   if(S.paused)h+=`<div class="banner info">⏸️ <b>Paused.</b> The clock is stopped. Tap ▶ at the bottom to keep going.</div>`;
   const nOff=S.offers.length;
-  h+=`<div class="tabs">${[['make','🏭 Make'],['shop','🛒 New stuff'],['mystores','🏪 My stores'],['stores','📬 Deals'],['boost','🛠️ Upgrades'],['rep','📊 Report']].map(t=>`<button data-a="tab" data-v="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}${t[0]==='stores'&&nOff?`<span class="dot">${nOff}</span>`:''}</button>`).join('')}</div>`;
-  h+=`<div id="tabbody">${({make:tabMake,shop:tabShop,mystores:tabMyStores,stores:tabStores,boost:tabBoost,rep:tabReport})[TAB]()}</div>`;
+  h+=`<div class="tabs">${[['make','🏭 Make'],['shop','🛒 New stuff'],['mystores','🏪 My stores'],['stores','📬 Deals'],['crew','👷 Crew'],['boost','🛠️ Upgrades'],['rep','📊 Report']].map(t=>`<button data-a="tab" data-v="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}${t[0]==='stores'&&nOff?`<span class="dot">${nOff}</span>`:''}</button>`).join('')}</div>`;
+  h+=`<div id="tabbody">${({make:tabMake,shop:tabShop,mystores:tabMyStores,stores:tabStores,crew:tabCrew,boost:tabBoost,rep:tabReport})[TAB]()}</div>`;
   h+=`<div style="text-align:center;margin:16px 0"><button class="small gray" data-a="mute">${MUTE?'🔇 Sound off':'🔊 Sound on'}</button> <button class="small gray" data-a="menu">☰ Menu</button></div>`;
   $('#app').innerHTML=h;
   const st=$('#sticky');st.classList.remove('hide');
@@ -520,7 +570,7 @@ function tabMake(){
      <div class="pr"><button class="small" data-a="pm" data-id="${id}" data-d="-1">−</button><div class="val" id="pv-${id}">${fp(price)}</div><button class="small" data-a="pm" data-id="${id}" data-d="1">+</button><div class="face" id="pf-${id}">${f[0]}</div><div class="sub" id="pt-${id}" style="flex:1">${f[1]}</div></div>
      <input type="range" id="pr-${id}" data-k="price" data-id="${id}" min="${r2(Math.max(step,mpE(id)*.5))}" max="${r2(mpE(id)*2.2)}" step="${step}" value="${price}">
      <div class="row sp" style="margin-top:2px"><b>Make today: <span id="mk-${id}" style="color:var(--gold);font-family:'Lilita One';font-size:1.3em">${S.plan[id]||0}</span></b><span class="row"><button class="small gray" data-a="mk0" data-id="${id}">0</button><button class="small green" data-a="mkauto" data-id="${id}">🤖 Auto</button></span></div>
-     <input type="range" id="mkr-${id}" data-k="make" data-id="${id}" min="0" max="${Math.max(10,Math.ceil(level().cap/p.work))}" step="1" value="${S.plan[id]||0}">
+     <input type="range" id="mkr-${id}" data-k="make" data-id="${id}" min="0" max="${Math.max(10,Math.ceil(Math.max(capNow(),30)/p.work))}" step="1" value="${S.plan[id]||0}">
      <div class="hint warn" id="lm-${id}"></div>
      <div class="hint" id="es-${id}">👥 Today: ${estText(id)}${ls?` · Yesterday: sold ${ls.sold} of ${ls.want} wanted`:''}</div>
      ${(S.stock[id]||0)>0?`<div style="margin-top:6px"><button class="small red" data-a="sell" data-id="${id}">💸 Sell all stock (55% price)</button></div>`:''}
@@ -532,8 +582,8 @@ function liveUpdate(){
   const pv=planPreview();
   const sum=$('#sum');
   if(sum){
-    const after=r2(S.cash-pv.cost-rentToday()-adCost());
-    sum.innerHTML=`Making: <b>${fm(pv.cost)}</b> · Rent+ads: <b>${fm(rentToday()+adCost())}</b><br>Cash before shoppers: <b class="${after<0?'warn':''}">${fm(after)}</b>${pv.limited?` · <span class="warn">${pv.limited==='cap'?'Factory full!':'Not enough cash!'}</span>`:''}`;
+    const after=r2(S.cash-pv.cost-rentToday()-wagesToday()-adCost());
+    sum.innerHTML=`Making: <b>${fm(pv.cost)}</b> · Rent+pay+ads: <b>${fm(rentToday()+wagesToday()+adCost())}</b><br>Cash before shoppers: <b class="${after<0?'warn':''}">${fm(after)}</b>${pv.limited?` · <span class="warn">${pv.limited==='cap'?'Factory full!':'Not enough cash!'}</span>`:''}`;
   }
   const wk=$('#wk');if(wk)wk.textContent=pv.work+'/'+pv.cap;
   for(const p of unlocked()){
@@ -543,7 +593,7 @@ function liveUpdate(){
     a.textContent=fp(price);$('#pf-'+id).textContent=f[0];$('#pt-'+id).textContent=f[1];
     $('#mk-'+id).textContent=S.plan[id]||0;
     {const lm=$('#lm-'+id);if(lm){const pl=S.plan[id]||0,mk=pv.made[id]||0;let t='';
-      if(pl&&sellable(id)&&mk<pl)t='⚠️ Only '+mk+' of '+pl+' will get made today ('+(pv.limited==='cash'?'not enough cash':'the factory is full')+').';
+      if(pl&&sellable(id)&&mk<pl)t='⚠️ Only '+mk+' of '+pl+' will get made today ('+(pv.boxLim&&pv.boxLim[id]?'not enough 📦 boxing':pv.limited==='cash'?'not enough cash':'the factory is full')+').';
       else if(!pl&&shopMult(p.cat)>0&&!(S.stock[id]>0)&&wantExp(id,S.pr[id],S.fore)>=3)t='💡 Shoppers want this, but you are making 0! Move the slider or tap 🤖 Auto.';
       lm.textContent=t}}
     const ls=S.lastSold[id];
@@ -631,10 +681,31 @@ function tabStores(){
   return h;
 }
 
+function tabCrew(){
+  const free=seats()-usedSeats(),mk=capNow();
+  let h=`<div class="card"><h3>👷 Your crew: ${usedSeats()}/${seats()} spots</h3><div class="hint">Your ${esc(level().n.toLowerCase())} has room for <b>${seats()}</b> workers. Workers get paid <b>every day</b>.
+   <br>🔨 Making: <b>${mk}</b> work points a day<br>📦 Boxing: <b>${boxCap()}</b> box points a day (big stuff like chairs, tables and beds needs boxing!)<br>🚚 Stocking: <b>${shelfCap()}</b> things a day can reach your shelves (<b>60</b> per store + your stockers)<br>🎁 Nice packing: shoppers <b>+${Math.round(Math.min(.15,.03*crewSum('pack'))*100)}%</b></div></div>`;
+  for(const w of S.crew){
+    h+=`<div class="card sub"><div class="row sp"><span style="font-size:1.6em">${w.em}</span><div style="flex:1;margin-left:8px"><b>${esc(w.nm)}</b> <span class="sub">· ${fm(w.wage)}/day</span><br>${Object.keys(TRADES).map(t=>`<span class="sub" style="white-space:nowrap">${TRADES[t].e}${stars(w[TRADES[t].k])}</span>`).join(' ')}</div></div>
+     <div class="hint">Works at: <b>${TRADES[w.role].e} ${TRADES[w.role].n}</b>${w.role==='make'?` (${pts(w)} points)`:''}</div>
+     <div class="opt">${Object.keys(TRADES).map(t=>`<button class="small ${w.role===t?'on':''}" data-a="role" data-id="${w.id}" data-v="${t}">${TRADES[t].e} ${TRADES[t].n}</button>`).join('')}<button class="small" data-a="fire" data-id="${w.id}">👋 Let go</button></div></div>`}
+  h+=`<h3>🧑‍💼 People who want a job</h3><div class="hint">${free>0?`You have <b>${free}</b> free spot${free===1?'':'s'}. Hiring costs <b>4 days</b> of pay up front.`:'<span class="warn">⚠️ No free spots! Buy more land in 🛠️ Upgrades, or let someone go.</span>'}</div>`;
+  for(const w of S.apps){
+    const fee=w.wage*4;
+    h+=`<div class="card"><div class="row sp"><span style="font-size:1.6em">${w.em}</span><div style="flex:1;margin-left:8px"><b>${esc(w.nm)}</b> <span class="sub">· ${fm(w.wage)}/day</span><br>${Object.keys(TRADES).map(t=>`<span class="sub" style="white-space:nowrap">${TRADES[t].e}${stars(w[TRADES[t].k])}</span>`).join(' ')}</div></div>
+     <div class="hint" style="margin:6px 0">💬 “${esc(w.line)} I'm best at <b>${TRADES[w.role].e} ${TRADES[w.role].n.toLowerCase()}</b>!”</div>
+     <div class="hint" id="tk-${w.id}" style="display:none">💬 “${esc(w.talk)}”</div>
+     <div class="opt"><button class="small" data-a="talk" data-id="${w.id}">💬 Talk</button><button class="small gold" data-a="hire" data-id="${w.id}" ${free<=0||S.cash<fee?'disabled':''}>✅ Hire ${fm(fee)}</button></div></div>`}
+  h+=`<h3>🤖 Robots</h3><div class="hint">Robots don't get paid, but they cost a lot, need a spot, and use power every day. <b>They only make and box.</b> People still have to stock your shelves!</div>`;
+  for(const b of S.bots){const r=ROBOTS.find(x=>x.id===b.t);h+=`<div class="card sub row sp"><span>${r.e} <b>${r.n}</b> <span class="sub">· ${r.pts} ${r.k==='make'?'work':'box'} points · power ${fm(r.up)}/day</span></span><button class="small" data-a="sellbot" data-id="${b.id}">♻️ Sell ${fm(Math.round(r.cost/2))}</button></div>`}
+  for(const r of ROBOTS)h+=`<div class="card"><div class="row sp"><span>${r.e} <b>${r.n}</b><br><span class="sub">${r.k==='make'?'🔨 makes':'📦 boxes'} ${r.pts} points a day · power ${fm(r.up)}/day</span></span><button class="small gold" data-a="buybot" data-v="${r.id}" ${free<=0||S.cash<r.cost?'disabled':''}>Buy ${fm(r.cost)}</button></div></div>`;
+  h+=`<div style="margin-top:8px"><button data-a="moreapps" ${S.cash<15?'disabled':''}>🔄 Look for new people ${fm(15)}</button></div>`;
+  return h;
+}
 function tabBoost(){
   const L=level(),nx=FACT[S.fac];
-  let h=`<div class="card"><h3>🏭 Factory ${S.fac}</h3><div class="hint">Makes <b>${L.cap}</b> work points a day. Rent: <b>${fm(rentToday())}</b>/day.</div>
-   ${nx?`<div class="hint">Next: <b>${nx.cap}</b> points a day, rent ${fm(Math.round(nx.rent*DIFF[S.diff].rent))}/day.</div><div style="margin-top:6px"><button class="gold" data-a="fac" ${S.cash<nx.up?'disabled':''}>⬆️ Upgrade for ${fm(nx.up)}</button></div>`:'<div class="ok">🎉 Biggest factory!</div>'}</div>`;
+  let h=`<div class="card"><h3>🏞️ Your land: ${L.n}</h3><div class="hint">Room for <b>${L.seats}</b> workers. Rent: <b>${fm(rentToday())}</b>/day.</div>
+   ${nx?`<div class="hint">Buy more land → <b>${nx.n}</b> with room for <b>${nx.seats}</b> workers, rent ${fm(Math.round(nx.rent*DIFF[S.diff].rent))}/day.</div><div style="margin-top:6px"><button class="gold" data-a="fac" ${S.cash<nx.up?'disabled':''}>🏞️ Buy land for ${fm(nx.up)}</button></div>`:'<div class="ok">🎉 Biggest land!</div>'}</div>`;
   h+=`<div class="card"><h3>📣 Ads</h3><div class="hint">More ads = more shoppers. You pay <b>every day</b>.</div><div class="opt">${ADS.map((a,i)=>`<button data-a="ad" data-v="${i}" class="${S.ad===i?'on':''}">${a.e} ${a.n}<br><span class="sub">${a.cost?fm(a.cost)+'/day':'free'} · ×${a.m}</span></button>`).join('')}</div></div>`;
   h+=`<div class="card"><h3>🌟 Endorsement</h3><div class="hint">A star shows off your stuff: more shoppers and a better reputation. You pay <b>every day</b>.</div><div class="opt">${ENDS.map((a,i)=>`<button data-a="endorse" data-v="${i}" class="${S.endorse===i?'on':''}">${a.e} ${a.n}<br><span class="sub">${a.cost?fm(a.cost)+'/day':'free'} · ×${a.m}</span></button>`).join('')}</div></div>`;
   h+=`<div class="card"><h3>⭐ Better quality</h3><div class="hint">Better stuff sells for a higher market price, but costs 10% more to make.</div>`;
@@ -644,10 +715,25 @@ function tabBoost(){
   return h;
 }
 
+/* company worth as a line: up, up, down... */
+function lineChart(hs){
+  if(hs.length<2)return '<div class="hint">Play a few days to see your line!</div>';
+  const W=320,H=120,pad=8;const v=hs.map(x=>x.nw);let lo=Math.min(0,...v),hi=Math.max(1,...v);if(hi-lo<1)hi=lo+1;
+  const X=i=>pad+i*(W-2*pad)/(hs.length-1),Y=n=>H-pad-(n-lo)/(hi-lo)*(H-2*pad);
+  const pts=hs.map((x,i)=>X(i).toFixed(1)+','+Y(x.nw).toFixed(1)).join(' ');
+  const last=hs[hs.length-1],up=last.nw>=hs[hs.length-2].nw;
+  return `<svg viewBox="0 0 ${W} ${H}" class="lc" role="img" aria-label="Company worth over the days">
+   <line x1="${pad}" x2="${W-pad}" y1="${Y(0)}" y2="${Y(0)}" stroke="#ffffff55" stroke-dasharray="4 4"/>
+   <line x1="${pad}" x2="${W-pad}" y1="${Y(Math.min(WIN_AT,hi))}" y2="${Y(Math.min(WIN_AT,hi))}" stroke="#ffc83d66" stroke-dasharray="2 4" ${hi<WIN_AT?'display="none"':''}/>
+   <polygon points="${X(0)},${Y(0)} ${pts} ${X(hs.length-1)},${Y(0)}" fill="#18b85f33"/>
+   <polyline points="${pts}" fill="none" stroke="#ffc83d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+   <circle cx="${X(hs.length-1)}" cy="${Y(last.nw)}" r="5.5" fill="${up?'#4dff88':'#ff6b6b'}" stroke="#fff" stroke-width="2"/></svg>
+   <div class="row sp sub"><span>Day ${hs[0].day}</span><span>${up?'📈 up':'📉 down'} · ${fb(last.nw)}</span><span>Day ${last.day}</span></div>`;
+}
 function tabReport(){
   const R=S.last;let h='';
   const hs=S.hist.slice(-30),mx=Math.max(1,...hs.map(x=>x.nw));
-  h+=`<div class="card"><h3>📈 Company worth</h3><div class="chart">${hs.map(x=>`<i style="height:${clamp(Math.max(0,x.nw)/mx*100,2,100)}%" title="Day ${x.day}"></i>`).join('')}</div>
+  h+=`<div class="card"><h3>📈 Company worth</h3>${lineChart(hs)}
    <div class="hint">Goal: ${fm(WIN_AT)} ${S.won?'✅ reached!':''} · you made ${S.stats.made.toLocaleString('en-US')} things and sold ${S.stats.sold.toLocaleString('en-US')} to shoppers.</div></div>`;
   h+=R?reportHtml(R):`<div class="card">No days finished yet. Tap <b>End Day</b>!</div>`;
   return h;
@@ -660,9 +746,9 @@ function reportHtml(R){
   for(const r of R.store){const st=STORES.find(s=>s.id===r.sid),p=P(r.pid);h+=`<tr><td>${st.e} ${st.n}</td><td>${r.d}</td><td class="${r.d<r.q?'warn':''}">${r.q}</td><td></td><td class="ok">${fm(r.rev)}</td></tr>`}
   h+=`</table>`;
   if(R.why&&R.why.length)h+=`<div class="banner bad" style="margin:10px 0 0"><b>😮 Missed sales</b>${R.why.slice(0,6).map(x=>`<div class="hint" style="margin-top:4px">${x}</div>`).join('')}</div>`;
-  h+=`<div class="hint" style="margin-top:8px">🏭 Made stuff: <b>-${fm(R.cost)}</b> · 🏢 Rent: <b>-${fm(R.rent)}</b>${R.ad?` · 📣 Ads: <b>-${fm(R.ad)}</b>`:''}</div>`;
+  h+=`<div class="hint" style="margin-top:8px">🏭 Made stuff: <b>-${fm(R.cost)}</b> · 🏢 Rent: <b>-${fm(R.rent)}</b>${R.wages?` · 👷 Pay: <b>-${fm(R.wages)}</b>`:''}${R.ad?` · 📣 Ads: <b>-${fm(R.ad)}</b>`:''}</div>`;
   if(R.spoil&&R.spoil.length)h+=`<div class="hint warn">🗑️ Spoiled: ${R.spoil.map(x=>`${x.n} ${P(x.id)?P(x.id).e:''}`).join(', ')}</div>`;
-  if(R.limited)h+=`<div class="hint warn">${R.limited==='cap'?'🏭 Your factory was full, so you couldn\'t make everything you planned. A bigger factory (🛠️ Upgrades) makes more!':'💸 You didn\'t have enough cash to make everything you planned.'}</div>`;
+  if(R.limited)h+=`<div class="hint warn">${R.limited==='cap'?'🏭 Your factory was full, so you couldn\'t make everything you planned. Hire more 🔨 makers or buy a 🤖 robot in 👷 Crew!':R.limited==='box'?'📦 Big things need boxing and you didn\'t have enough boxers. Hire 📦 boxers or buy a Box Bot in 👷 Crew!':'💸 You didn\'t have enough cash to make everything you planned.'}</div>`;
   for(const n of R.notes)h+=`<div class="hint">${n}</div>`;
   h+=`<div style="margin-top:8px;font-size:1.2em" class="disp">${R.profit>=0?'📈 Profit':'📉 Loss'}: <span class="${R.profit>=0?'ok':'warn'}">${fm(R.profit)}</span> · Cash: ${fm(R.cash1)}</div>`;
   if(R.repd)h+=`<div class="hint">⭐ Reputation ${R.repd>0?'+':''}${R.repd}</div>`;
@@ -729,6 +815,13 @@ function act(a,el){
     case 'accept':{const o=S.offers[parseInt(el.dataset.i)];if(!o)break;if(STORES.filter(s=>S.stores[s.id].st==='trial').length>=2){modal('<h3>✋ Too many trials</h3><div class="hint">You can only run 2 trials at once. Finish one first!</div>',[{t:'OK',c:'gold'}]);break}
       S.stores[o.sid]={st:'trial',pid:o.pid,q:o.q,w:o.w,target:o.target,got:0,left:o.days,miss:0};S.offers.splice(parseInt(el.dataset.i),1);save();render();break}
     case 'decline':S.offers.splice(parseInt(el.dataset.i),1);save();render();break;
+    case 'role':{const w=S.crew.find(x=>x.id===id);if(w){w.role=el.dataset.v;save();render()}break}
+    case 'buybot':{const r=ROBOTS.find(x=>x.id===v);if(r&&usedSeats()<seats()&&S.cash>=r.cost){S.cash=r2(S.cash-r.cost);S.bots.push({id:'b'+wid(),t:r.id});save();sCash();toast('🤖 '+r.n+' is working!');render()}break}
+    case 'sellbot':{const b=S.bots.find(x=>x.id===id);if(b){const r=ROBOTS.find(x=>x.id===b.t);S.cash=r2(S.cash+Math.round(r.cost/2));S.bots=S.bots.filter(x=>x.id!==id);save();sCash();render()}break}
+    case 'fire':{if(S.crew.length>1){S.crew=S.crew.filter(x=>x.id!==id);save();render()}else toast('You need at least one worker!');break}
+    case 'talk':{const t=$('#tk-'+id);if(t)t.style.display='block';break}
+    case 'hire':{const w=S.apps.find(x=>x.id===id);if(!w||usedSeats()>=seats())break;const fee=w.wage*4;if(S.cash<fee)break;S.cash=r2(S.cash-fee);S.apps=S.apps.filter(x=>x.id!==id);S.crew.push(w);fillApps();save();sCash();toast('🎉 '+w.nm+' joined your crew!');render();break}
+    case 'moreapps':{if(S.cash>=15){S.cash=r2(S.cash-15);S.apps=[];fillApps();save();sCash();render()}break}
     case 'fac':{const nx=FACT[S.fac];if(nx&&S.cash>=nx.up){S.cash=r2(S.cash-nx.up);S.fac++;save();sCash();render()}break}
     case 'ad':S.ad=parseInt(v);save();render();break;
     case 'qual':{const q=S.q[id]||0,p=P(id),tier=p.unlock>=3000?8:p.unlock>=900?3:1,c=Math.round(200*(q+1)*tier);if(q<3&&S.cash>=c){S.cash=r2(S.cash-c);S.q[id]=q+1;S.pr[id]=Math.max(S.pr[id],0);S.pr[id]=r2(mpE(id));save();sCash();render()}break}
@@ -806,7 +899,7 @@ setInterval(()=>{
 },250);
 
 /* test hooks (used by the tests, harmless in play) */
-window.__ct={get S(){return S},newGame,endDay,planPreview,wantExp,netWorth,unlocked,P,mpE,uc,pushOffers,STORES,BASE,FACT,ADS,MYTYPES,SHOPFEE,WIN_AT,BANK_DAYS,DAY_SECS,sellable,shopMult,save,render,act,advance};
+window.__ct={get S(){return S},newGame,endDay,planPreview,wantExp,netWorth,unlocked,P,mpE,uc,pushOffers,STORES,BASE,FACT,ADS,MYTYPES,SHOPFEE,WIN_AT,BANK_DAYS,DAY_SECS,sellable,shopMult,save,render,act,advance,capNow,boxCap,shelfCap,seats,usedSeats,ROBOTS,TRADES,wagesToday,crewMult,fillApps};
 function toast(msg){const el=document.createElement('div');el.textContent=msg;
   el.style.cssText='position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:99999;background:#fff8d6;color:#5a3b00;border:3px solid #f1c40f;border-radius:14px;padding:8px 16px;font-family:inherit;font-weight:bold;font-size:17px;max-width:92vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;transition:opacity .6s';
   document.body.appendChild(el);setTimeout(()=>{el.style.opacity='0'},4500);setTimeout(()=>el.remove(),5200)}
