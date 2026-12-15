@@ -100,7 +100,8 @@ th{opacity:.7;font-size:.82em}
 .stn{background:#0f4a39;border:3px solid #2a8f6a;border-radius:14px;padding:8px 10px}
 .stn.on{border-color:#7b4a1e;background:#2b1a0e}
 .stn-h{display:flex;justify-content:space-between;gap:6px}
-.faces{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px;font-size:26px}
+.faces{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;font-size:30px}
+.pp{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1}.pp small{font-size:11px;font-weight:800;opacity:.85}
 .wk.sel{outline:3px solid #ffc83d;border-radius:50%;background:#ffc83d44}
 .wk{display:inline-block;cursor:pointer;animation:wkbob .7s ease-in-out infinite alternate}
 @keyframes wkbob{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-5px) rotate(6deg)}}
@@ -270,12 +271,12 @@ function shopRent(){let n=0;for(let i=0;i<S.shops.length;i++)n+=SHOPFEE.rent[i];
 const prob=x=>Math.floor(x)+(Math.random()<x-Math.floor(x)?1:0);
 function level(){return FACT[S.fac-1]}
 /* ---------- crew (workers) ---------- */
-const TRADES={make:{e:'🔨',n:'Making',k:'mk',tip:'makes your stuff'},pack:{e:'📦',n:'Boxing',k:'pk',tip:'boxes the tricky stuff and wraps it nicely'},deco:{e:'✨',n:'Finishing',k:'dc',tip:'sprinkles, glaze and pretty touches'},stock:{e:'🚚',n:'Stocking',k:'st',tip:'puts goods on the shelves of your stores'}};
+const TRADES={make:{e:'🔨',n:'Making',k:'mk',tip:'makes your stuff'},pack:{e:'📦',n:'Boxing',k:'pk',tip:'boxes the tricky stuff and wraps it nicely'},deco:{e:'✨',n:'Finishing',k:'dc',tip:'the finishing touches, like polish, paint or sprinkles'},stock:{e:'🚚',n:'Stocking',k:'st',tip:'puts goods on the shelves of your stores'}};
 const WNAMES=['Mia','Leo','Ava','Sam','Zoe','Max','Ivy','Ben','Ruby','Finn','Luna','Jack','Nora','Owen','Cleo','Theo','Lily','Kai','Maya','Eli','Rosa','Hugo','Pia','Dan','Tess','Gus'];
 const WFACES=['🧑','👩','👨','🧒','👧','👦','🧑‍🔧','👩‍🍳','👨‍🔧','🧑‍🎨','👩‍🔬','🧓'];
 const LINES={make:['I love building things!','Give me a hammer and watch me go!','I am super fast with my hands.','Making stuff is my favorite thing ever!'],
  pack:['I wrap everything perfectly!','Boxes, bows and bubble wrap are my thing.','I make every package look amazing!','Nobody tapes a box better than me.'],
- deco:['Sprinkles make everything better!','I paint the prettiest glaze!','I add the sparkle on top!','Every thing I touch gets extra shiny.'],
+ deco:['I make everything look perfect!','I am great at the finishing touches!','I add the sparkle on top!','Everything I touch gets extra shiny.'],
  stock:['I stack shelves super fast!','Put me in the mall and I will fill it up!','Every shelf will look perfect.','I can carry a whole pallet by myself.']};
 const TALK=['I never miss a day of work!','My dog helps me practice. 🐶','I can work really fast when I drink juice.','I want to learn everything about this company!','I once packed 100 boxes before lunch.'];
 function wid(){S.wid=(S.wid||0)+1;return 'w'+S.wid}
@@ -305,6 +306,14 @@ const FINK={food:{e:'🍫',t:'Coating',c:'#8a4b1a',bg:'#3d2410',lv:['Chocolate w
  tech:{e:'🔧',t:'Testing',c:'#4fc3f7',bg:'#10303f',lv:['Quality tester','Polish & test bay','Robot inspector'],say:'Every gadget gets tested and polished!'},
  cars:{e:'🚗',t:'Paint booth',c:'#ff5252',bg:'#3b1414',lv:['Paint booth','Shiny wax tunnel','Chrome dip'],say:'Fresh paint and a big shine!'},
  gems:{e:'💎',t:'Polishing',c:'#b388ff',bg:'#271a45',lv:['Polishing wheel','Diamond buffer','Sparkle laser'],say:'Sparkly and perfectly polished. No chocolate here!'}};
+const FINJOB={food:{sub:'sprinkles, glaze and toppings',v:['adding sprinkles on','painting glaze on','adding toppings to']},
+ pets:{sub:'tasty toppings and cute bows',v:['adding tasty toppings to','tying a bow on','adding treats to']},
+ toys:{sub:'stickers, paint and sparkles',v:['sticking stickers on','painting details on','adding sparkles to']},
+ home:{sub:'sanding, staining and polishing',v:['sanding','staining','polishing']},
+ tech:{sub:'cleaning screens and testing',v:['cleaning the screen of','testing','wiping and polishing']},
+ cars:{sub:'waxing and polishing',v:['waxing','polishing','washing']},
+ gems:{sub:'polishing and setting sparkly stones',v:['polishing','setting a sparkly stone in','cleaning']}};
+function kindOfProd(p){const t=MYTYPES.find(x=>x.cats.includes(p.cat));return t?t.id:'food'}
 function shopsOfCat(cat){return S.shops.filter(sh=>MYTYPES.find(t=>t.id===sh.type).cats.includes(cat))}
 function beltFor(cat){let b=0;for(const sh of shopsOfCat(cat))b=Math.max(b,sh.belt|0);return b}
 function finFor(cat){let b=0;for(const sh of shopsOfCat(cat))b=Math.max(b,sh.fin|0);return b}
@@ -724,13 +733,24 @@ function tabStores(){
 function doing(w){
   const us=unlocked(),p=us.length?us[(w.id.length*7+S.day+w.mk)%us.length]:null,nm=p?p.n.toLowerCase():'stuff';
   const big=us.filter(x=>boxPtsOf(x)>0),bn=big.length?big[(S.day+w.pk)%big.length].n.toLowerCase():'gift boxes';
-  return ({make:'building '+nm+' ('+pts(w)+' pts)',pack:'putting '+bn+' in boxes ('+(12+6*w.pk)+' pts)',deco:['adding sprinkles on','painting glaze on','adding sparkles to'][(S.day+w.dc)%3]+' '+nm,stock:'filling the shelves ('+(30+12*w.st)+' items)'})[w.role];
+  return ({make:'building '+nm+' ('+pts(w)+' pts)',pack:'putting '+bn+' in boxes ('+(12+6*w.pk)+' pts)',deco:(p?FINJOB[kindOfProd(p)].v[(S.day+w.dc)%3]:'finishing')+' '+nm,stock:'filling the shelves ('+(30+12*w.st)+' items)'})[w.role];
+}
+function autoCrew(){
+  const n=S.crew.length;if(!n)return;
+  let exp=0,boxNeed=0;for(const p of unlocked()){const e=wantExp(p.id,S.pr[p.id]||p.mp,S.fore)*1.05;exp+=e;boxNeed+=e*boxPtsOf(p)}
+  const mk0=S.crew.filter(w=>w.role==='make').length;
+  let stockN=Math.max(0,Math.ceil((exp-60*S.shops.length)/60)),packN=Math.max(0,Math.ceil((boxNeed-botPts('pack'))/36)),decoN=n>=8?2:n>=5?1:0;
+  stockN=Math.min(stockN,Math.floor(n/3));packN=Math.min(packN,Math.floor(n/3));
+  while(stockN+packN+decoN>n-1){if(decoN)decoN--;else if(stockN>packN)stockN--;else packN--}
+  const left=S.crew.slice(),take=(role,k)=>{for(let i=0;i<k;i++){left.sort((a,b)=>b[TRADES[role].k]-a[TRADES[role].k]);const w=left.shift();if(w)w.role=role}};
+  take('stock',stockN);take('pack',packN);take('deco',decoN);for(const w of left)w.role='make';
+  WSEL=null;save();toast('⚖️ Everybody has a job! 🔨'+S.crew.filter(w=>w.role==='make').length+' 📦'+packN+' ✨'+decoN+' 🚚'+stockN);
 }
 function tabLine(){
   if(LINESEL>=S.shops.length)LINESEL=0;
   const sh=S.shops[LINESEL],kt=MYTYPES.find(t=>t.id===sh.type),fk=FINK[sh.type],bl=sh.belt|0,fl=sh.fin|0;
   const us=unlocked().filter(p=>kt.cats.includes(p.cat)),pv=planPreview();
-  const faces=(list)=>list.length?list.slice(0,8).map((x,i)=>`<span class="wk ${x.id&&x.id===WSEL?'sel':''}" style="animation-delay:${(i*.17).toFixed(2)}s" ${x.id&&x.role?`data-a="who" data-id="${x.id}"`:''} title="${esc(x.nm||x.n||'')}">${x.em||x.e}</span>`).join('')+(list.length>8?`<span class="sub"> +${list.length-8}</span>`:''):'<span class="sub">nobody yet</span>';
+  const faces=(list)=>list.length?list.slice(0,12).map((x,i)=>`<span class="pp"><span class="wk ${x.id&&x.id===WSEL?'sel':''}" style="animation-delay:${(i*.17).toFixed(2)}s" ${x.id&&x.role?`data-a="who" data-id="${x.id}"`:''}>${x.em||x.e}</span><small>${esc((x.nm||x.n||'').split(' ')[0])}</small></span>`).join('')+(list.length>12?`<span class="sub"> +${list.length-12}</span>`:''):'<span class="sub">nobody here yet — tap a worker, then Move</span>';
   const by=r=>S.crew.filter(w=>w.role===r),bt=k=>S.bots.map(b=>ROBOTS.find(r=>r.id===b.t)).filter(r=>r.k===k).map(r=>({e:r.e,n:r.n}));
   const mk=capNow(),needW=Object.keys(pv.plan).reduce((a,id)=>a+pv.plan[id]*workOf(P(id)),0);
   const needBox=Object.keys(pv.plan).reduce((a,id)=>a+pv.plan[id]*boxPtsOf(P(id)),0);
@@ -743,11 +763,13 @@ function tabLine(){
   const drips=[1,2,3,4,5].map(()=>`<i style="background:${fk.c}"></i>`).join('');
   return `<div class="card"><h3>🏭 Your production lines</h3><div class="hint">Every store has its <b>own conveyor belt</b> and its <b>own machine</b> for the stuff it sells. Your crew works on all of them.</div>
    <div class="hint" style="margin-top:6px">${selW?`👉 <b>${esc(selW.nm)}</b> is picked (${esc(doing(selW))}). Tap a station's <b>➡️ Move</b> button to send them there!`:'👆 <b>Tap a worker</b>, then tap <b>➡️ Move here</b> on any station to change their job.'}</div>
+   <div class="hint" style="margin-top:6px">👷 All <b>${S.crew.length}</b> workers are on the line: ${Object.keys(TRADES).map(t=>TRADES[t].e+' '+by(t).length).join(' · ')}${S.bots.length?' · 🤖 '+S.bots.length+' robot'+(S.bots.length===1?'':'s'):''}</div>
+   <div style="margin-top:6px"><button class="small gold" data-a="autocrew">⚖️ Auto-assign my crew</button></div>
    <div class="opt" style="margin-top:6px">${S.shops.map((x,i)=>`<button class="small ${i===LINESEL?'on':''}" data-a="line" data-i="${i}">${MYTYPES.find(t=>t.id===x.type).e} ${esc(x.name)}</button>`).join('')}</div></div>
   <div class="line"><div class="belt b${bl}"></div><div class="items">${items}</div><div class="stns">
    ${st('s1','🔨','Making',`${mk} work points a day`,faces(by('make').concat(bt('make'))),bad('make'),'make')}
    <div class="stn s2" style="${fl?`border-color:${fk.c};background:${fk.bg}`:''}"><div class="stn-h"><b>${fk.e} ${fk.t}</b><span class="fine">${fl?'+'+Math.round(FINLV[fl].b*100)+'% shoppers':''}</span></div><div class="sub">${fl?fk.lv[fl-1]+' · power '+fm(FINLV[fl].up)+'/day':'No machine yet'}</div>${fl?`<div class="choc" style="background:${fk.bg}">${drips}</div>`:''}</div>
-   ${st('s3','✨','Finishing','sprinkles, glaze and sparkles',faces(by('deco')),'<span class="fine">+'+Math.round(decoBonus()*100)+'% shoppers</span>','deco')}
+   ${st('s3','✨','Finishing',FINJOB[sh.type].sub,faces(by('deco')),'<span class="fine">+'+Math.round(decoBonus()*100)+'% shoppers</span>','deco')}
    ${st('s4','📦','Boxing',`${boxCap()} box points a day`,faces(by('pack').concat(bt('pack'))),bad('pack'),'pack')}
    ${st('s5','🚚','Stocking',`${shelfCap()} things a day on shelves`,faces(by('stock')),bad('stock'),'stock')}
    <div class="stn s6"><div class="stn-h"><b>${kt.e} ${esc(sh.name)}</b></div><div class="sub">${us.length?us.map(p=>p.e).join(' '):'Nothing to sell here yet'}</div></div>
@@ -896,8 +918,9 @@ function act(a,el){
       if(v==='belt'){const n=BELT[(sh.belt|0)+1];if(n&&S.cash>=n.cost){S.cash=r2(S.cash-n.cost);sh.belt=(sh.belt|0)+1;save();sCash();toast('🏭 '+n.n+' for '+sh.name+'! Stuff takes '+Math.round((1-1/n.m)*100)+'% less work');render()}}
       else{const n=FINLV[(sh.fin|0)+1],k=FINK[sh.type];if(n&&S.cash>=n.cost){S.cash=r2(S.cash-n.cost);sh.fin=(sh.fin|0)+1;save();sCash();toast(k.e+' '+k.lv[sh.fin-1]+' is running!');render()}}break}
     case 'line':{LINESEL=+el.dataset.i;render();break}
-    case 'who':{const w=S.crew.find(x=>x.id===id);if(w){WSEL=WSEL===id?null:id;render()}break}
-    case 'moveto':{const w=S.crew.find(x=>x.id===WSEL);if(w&&TRADES[v]){w.role=v;toast(w.em+' '+w.nm+' now works at '+TRADES[v].e+' '+TRADES[v].n+'!');WSEL=null;save();render()}break}
+    case 'autocrew':{autoCrew();const y=scrollY;render();scrollTo(0,y);break}
+    case 'who':{const w=S.crew.find(x=>x.id===id);if(w){WSEL=WSEL===id?null:id;const y=scrollY;render();scrollTo(0,y)}break}
+    case 'moveto':{const w=S.crew.find(x=>x.id===WSEL);if(w&&TRADES[v]){w.role=v;toast(w.em+' '+w.nm+' now works at '+TRADES[v].e+' '+TRADES[v].n+'!');WSEL=null;save();const y=scrollY;render();scrollTo(0,y)}break}
     case 'buybot':{const r=ROBOTS.find(x=>x.id===v);if(r&&usedSeats()<seats()&&S.cash>=r.cost){S.cash=r2(S.cash-r.cost);S.bots.push({id:'b'+wid(),t:r.id});save();sCash();toast('🤖 '+r.n+' is working!');render()}break}
     case 'sellbot':{const b=S.bots.find(x=>x.id===id);if(b){const r=ROBOTS.find(x=>x.id===b.t);S.cash=r2(S.cash+Math.round(r.cost/2));S.bots=S.bots.filter(x=>x.id!==id);save();sCash();render()}break}
     case 'fire':{if(S.crew.length>1){S.crew=S.crew.filter(x=>x.id!==id);save();render()}else toast('You need at least one worker!');break}
