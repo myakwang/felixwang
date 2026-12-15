@@ -103,6 +103,7 @@ th{opacity:.7;font-size:.82em}
 .faces{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px;font-size:26px}
 .wk{display:inline-block;cursor:pointer;animation:wkbob .7s ease-in-out infinite alternate}
 @keyframes wkbob{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-5px) rotate(6deg)}}
+.faces .sub{font-size:15px}
 .slow{color:#ff8a80;font-weight:800}.fine{color:#7dffb0;font-weight:800}
 .choc{position:relative;height:34px;margin-top:4px;background:#3d2410;border-radius:8px;overflow:hidden}
 .choc i{position:absolute;top:-12px;width:8px;height:16px;border-radius:0 0 8px 8px;background:#8a4b1a;animation:drip 1s linear infinite}
@@ -251,7 +252,7 @@ const logoHtml=(img,emo,sz)=>img?`<img class="lg" src="${img}" width="${sz}" hei
 
 /* ---------- state ---------- */
 let S=null;            // the game
-let TAB='make';        // current tab
+let LINESEL=0;let TAB='make';        // current tab
 let INV={name:'',e:'🍩',cat:'food',tier:0,man:false};
 let NS={type:'food',name:''};
 const MORE={};
@@ -290,16 +291,26 @@ function makeApplicant(){
 function fillApps(){while(S.apps.length<3)S.apps.push(makeApplicant())}
 function seats(){return level().seats}
 function pts(w){return 20+9*w.mk}
-function capNow(){let c=botPts('make');for(const w of S.crew)if(w.role==='make')c+=pts(w);return Math.round(c*BELT[beltLv()].m)}
+function capNow(){let c=botPts('make');for(const w of S.crew)if(w.role==='make')c+=pts(w);return Math.round(c)}
 function crewSum(role){let n=0;for(const w of S.crew)if(w.role===role)n+=w[TRADES[role].k];return n}
 /* the line: conveyor belt + coating machine */
 const BELT=[{n:'Slow belt',m:1,cost:0},{n:'Faster belt',m:1.12,cost:500},{n:'Fast belt',m:1.25,cost:1800},{n:'Turbo belt',m:1.4,cost:5000}];
-const COAT=[{n:'No coating yet',b:0,cost:600,up:0},{n:'Chocolate waterfall',b:.04,cost:600,up:4},{n:'Double waterfall',b:.08,cost:2200,up:9},{n:'Rainbow glaze fountain',b:.12,cost:6000,up:16}];
-function beltLv(){return S.line.belt}
-function coatLv(){return S.line.coat}
+const FINLV=[{b:0,cost:600,up:0},{b:.04,cost:600,up:4},{b:.08,cost:2200,up:9},{b:.12,cost:6000,up:16}];
+/* every kind of store gets its OWN machine (chocolate on a ring would be yucky!) */
+const FINK={food:{e:'🍫',t:'Coating',c:'#8a4b1a',bg:'#3d2410',lv:['Chocolate waterfall','Double waterfall','Rainbow glaze fountain'],say:'Yummy chocolate pours over every treat!'},
+ pets:{e:'🥫',t:'Tasty sauce',c:'#c9822b',bg:'#3a2610',lv:['Gravy sprayer','Gravy shower','Gourmet sauce fountain'],say:'Pets love the tasty sauce!'},
+ toys:{e:'🎨',t:'Paint',c:'#e84fa0',bg:'#3a1530',lv:['Paint sprayer','Rainbow sprayer','Glitter cannon'],say:'Bright colors on every toy!'},
+ home:{e:'🪵',t:'Varnish',c:'#c98b4a',bg:'#33220f',lv:['Varnish sprayer','Wood polisher','Luxury lacquer booth'],say:'Shiny smooth wood!'},
+ tech:{e:'🔧',t:'Testing',c:'#4fc3f7',bg:'#10303f',lv:['Quality tester','Polish & test bay','Robot inspector'],say:'Every gadget gets tested and polished!'},
+ cars:{e:'🚗',t:'Paint booth',c:'#ff5252',bg:'#3b1414',lv:['Paint booth','Shiny wax tunnel','Chrome dip'],say:'Fresh paint and a big shine!'},
+ gems:{e:'💎',t:'Polishing',c:'#b388ff',bg:'#271a45',lv:['Polishing wheel','Diamond buffer','Sparkle laser'],say:'Sparkly and perfectly polished. No chocolate here!'}};
+function shopsOfCat(cat){return S.shops.filter(sh=>MYTYPES.find(t=>t.id===sh.type).cats.includes(cat))}
+function beltFor(cat){let b=0;for(const sh of shopsOfCat(cat))b=Math.max(b,sh.belt|0);return b}
+function finFor(cat){let b=0;for(const sh of shopsOfCat(cat))b=Math.max(b,sh.fin|0);return b}
+function workOf(p){return p.work/BELT[beltFor(p.cat)].m}
 function packBonus(){return Math.min(.10,.025*crewSum('pack'))}
 function decoBonus(){return Math.min(.12,.03*crewSum('deco'))}
-function crewMult(){return (1+packBonus())*(1+decoBonus())*(1+COAT[coatLv()].b)}
+function crewMult(cat){return (1+packBonus())*(1+decoBonus())*(1+FINLV[cat?finFor(cat):0].b)}
 /* robots: no pay, but they need a spot, cost a lot, and need power every day */
 const ROBOTS=[{id:'m1',k:'make',e:'🤖',n:'Maker Bot',pts:60,cost:1500,up:6},{id:'m2',k:'make',e:'🦾',n:'Super Maker Bot',pts:120,cost:5500,up:14},
  {id:'b1',k:'pack',e:'📦',n:'Box Bot',pts:50,cost:1200,up:5},{id:'b2',k:'pack',e:'🏗️',n:'Super Box Bot',pts:100,cost:4500,up:12}];
@@ -309,7 +320,7 @@ function usedSeats(){return S.crew.length+S.bots.length}
 function boxPtsOf(p){return p.work>=8?p.work:0}
 function boxCap(){let c=botPts('pack');for(const w of S.crew)if(w.role==='pack')c+=12+6*w.pk;return c}
 function shelfCap(){let c=60*S.shops.length;for(const w of S.crew)if(w.role==='stock')c+=30+12*w.st;return c}
-function wagesToday(){let n=0;for(const w of S.crew)n+=w.wage;n=n*DIFF[S.diff].rent;for(const b of S.bots)n+=ROBOTS.find(r=>r.id===b.t).up;n+=COAT[coatLv()].up;return Math.round(n)}
+function wagesToday(){let n=0;for(const w of S.crew)n+=w.wage;n=n*DIFF[S.diff].rent;for(const b of S.bots)n+=ROBOTS.find(r=>r.id===b.t).up;for(const sh of S.shops)n+=FINLV[sh.fin|0].up;return Math.round(n)}
 function stars(n){return '<span style="color:#ffc83d;letter-spacing:-1px">'+'★'.repeat(n)+'<span style="opacity:.3">'+'★'.repeat(5-n)+'</span></span>'}
 function rentToday(){return Math.round((level().rent+3*unlocked().length+shopRent())*DIFF[S.diff].rent)}
 function adCost(){return ADS[S.ad].cost+ENDS[S.endorse].cost}
@@ -319,7 +330,7 @@ function rank(){let r=RANKS[0][1];for(const a of RANKS)if(netWorth()>=a[0])r=a[1
 function newGame(name,logo,diff,first,img){
   const d=DIFF[diff];first=first||'pets';
   S={v:2,name,logo,logoImg:validImg(img)?img:'',diff,day:1,t:0,paused:false,cash:d.cash,rep:15,fac:1,ad:0,endorse:0,shops:[{name:MYTYPES.find(x=>x.id===first).n,type:first}],custom:[],un:{},stock:{},q:{},pr:{},plan:{},stores:{},offers:[],bank:0,hist:[],last:null,fore:null,won:false,over:false,lastSold:{},stats:{sold:0,made:0,earned:0}};
-  S.un[STARTER[first]]=true;S.crew=[];S.bots=[];S.apps=[];S.wid=0;S.line={belt:0,coat:0};for(const nm of ['Mia','Leo','Sam']){const w=newWorker('make',3);w.nm=nm;w.mk=3;w.wage=wageFor(w);S.crew.push(w)}if(boxPtsOf(P(STARTER[first]))){const w=S.crew[2];w.role='pack';w.pk=3;w.nm='Sam';w.wage=wageFor(w)}fillApps();
+  S.un[STARTER[first]]=true;S.crew=[];S.bots=[];S.apps=[];S.wid=0;for(const nm of ['Mia','Leo','Sam']){const w=newWorker('make',3);w.nm=nm;w.mk=3;w.wage=wageFor(w);S.crew.push(w)}if(boxPtsOf(P(STARTER[first]))){const w=S.crew[2];w.role='pack';w.pk=3;w.nm='Sam';w.wage=wageFor(w)}fillApps();
   for(const p of defs()){S.stock[p.id]=0;S.q[p.id]=0;S.pr[p.id]=p.mp;S.plan[p.id]=0}
   for(const s of STORES)S.stores[s.id]={st:'none'};
   S.fore=rollForecast();
@@ -338,7 +349,8 @@ function fixSave(v){
     v.shops=ty.slice(0,MAXSHOPS).map(id=>({name:MYTYPES.find(x=>x.id===id).n,type:id}));
   }
   if(v.v!==2)return null;
-  v.shops=(Array.isArray(v.shops)?v.shops:[]).filter(x=>x&&MYTYPES.some(t=>t.id===x.type)).slice(0,MAXSHOPS).map(x=>({name:String(x.name||'').slice(0,16)||MYTYPES.find(t=>t.id===x.type).n,type:x.type}));
+  const old=Array.isArray(v.shops)?v.shops:[];
+  v.shops=(Array.isArray(v.shops)?v.shops:[]).filter(x=>x&&MYTYPES.some(t=>t.id===x.type)).slice(0,MAXSHOPS).map(x=>({name:String(x.name||'').slice(0,16)||MYTYPES.find(t=>t.id===x.type).n,type:x.type,belt:Math.max(0,Math.min(BELT.length-1,(x.belt|0)||(x===old[0]&&v.line?v.line.belt|0:0))),fin:Math.max(0,Math.min(3,(x.fin|0)||(x===old[0]&&v.line?v.line.coat|0:0)))}));delete v.line;
   if(!v.shops.length)v.shops=[{name:'Pet Shop',type:'pets'}];
   if(!validImg(v.logoImg))v.logoImg='';
   if(!(v.t>=0))v.t=0;if(![0,1,2].includes(v.endorse))v.endorse=0;
@@ -353,7 +365,7 @@ function fixSave(v){
   if(!(v.day>=1))v.day=1;if(!(v.fac>=1&&v.fac<=FACT.length))v.fac=1;if(!ADS[v.ad])v.ad=0;
   if(!Array.isArray(v.crew)){const keep=S;S=v;v.wid=0;v.crew=[];const n=Math.max(1,FACT[v.fac-1].seats-1),nm=['Mia','Leo','Sam','Ava','Zoe','Max','Ivy','Ben'];
     for(let i=0;i<n;i++){const w=newWorker('make',3);w.mk=3;w.wage=wageFor(w);w.nm=i<nm.length?nm[i]:w.nm;v.crew.push(w)}S=keep}
-  if(!v.line||typeof v.line!=='object')v.line={};v.line.belt=Math.max(0,Math.min(BELT.length-1,v.line.belt|0));v.line.coat=Math.max(0,Math.min(COAT.length-1,v.line.coat|0));if(!Array.isArray(v.bots))v.bots=[];v.bots=v.bots.filter(b=>b&&ROBOTS.some(r=>r.id===b.t));if(!Array.isArray(v.apps))v.apps=[];if(!(v.wid>=0))v.wid=v.crew.length;
+  if(!Array.isArray(v.bots))v.bots=[];v.bots=v.bots.filter(b=>b&&ROBOTS.some(r=>r.id===b.t));if(!Array.isArray(v.apps))v.apps=[];if(!(v.wid>=0))v.wid=v.crew.length;
   v.crew=v.crew.filter(w=>w&&TRADES[w.role]&&w.mk>=1);v.crew.forEach(w=>{w.dc=w.dc||1;w.st=w.st||1;w.pk=w.pk||1});v.apps.forEach(w=>{w.dc=w.dc||1});{const sc=FACT[v.fac-1].seats;if(v.crew.length>sc)v.crew.length=sc;if(v.crew.length+v.bots.length>sc)v.bots.length=Math.max(0,sc-v.crew.length)}
   {const keep=S;S=v;fillApps();S=keep}
   return v;
@@ -370,7 +382,7 @@ function priceF(price,mp){if(price<=0)return 2;if(price>mp*2.2)return 0;return c
 function wantExp(id,price,ev){
   const p=P(id);
   const repF=.5+S.rep/100;
-  return p.base*repF*ADS[S.ad].m*ENDS[S.endorse].m*DIFF[S.diff].dem*evMult(ev,p)*priceF(price,mpE(id))*shopMult(p.cat)*crewMult();
+  return p.base*repF*ADS[S.ad].m*ENDS[S.endorse].m*DIFF[S.diff].dem*evMult(ev,p)*priceF(price,mpE(id))*shopMult(p.cat)*crewMult(p.cat);
 }
 function rollForecast(){return Math.random()<.4?pick(EVENTS):null}
 
@@ -379,7 +391,7 @@ function planPreview(){
   const cap=capNow(),spend=S.cash>0?S.cash:CREDIT;
   const items=[];
   for(const p of unlocked()){const n=Math.max(0,Math.floor(S.plan[p.id]||0));if(n&&sellable(p.id))items.push({p,n,c:uc(p.id)})}
-  const totW=items.reduce((a,x)=>a+x.n*x.p.work,0),totC=items.reduce((a,x)=>a+x.n*x.c,0);
+  const totW=items.reduce((a,x)=>a+x.n*workOf(x.p),0),totC=items.reduce((a,x)=>a+x.n*x.c,0);
   /* not enough room or money? everything shrinks by the same share, so nothing gets starved */
   let f=1,limited=null;
   if(totW>cap){f=cap/totW;limited='cap'}
@@ -387,11 +399,11 @@ function planPreview(){
   const made={},plan={};let capLeft=cap,cash=spend,boxLeft=boxCap();const boxLim={};
   for(const x of items){plan[x.p.id]=x.n;let m=Math.floor(x.n*f+1e-9);const bp=boxPtsOf(x.p);
     if(bp&&m*bp>boxLeft){m=Math.floor(boxLeft/bp+1e-9);boxLim[x.p.id]=true}
-    if(m>0){made[x.p.id]=m;capLeft-=m*x.p.work;cash-=m*x.c;boxLeft-=m*bp}}
+    if(m>0){made[x.p.id]=m;capLeft-=m*workOf(x.p);cash-=m*x.c;boxLeft-=m*bp}}
   /* use up what is left over, one at a time, cheapest first */
   const order=items.slice().sort((a,b)=>a.c-b.c);
-  for(let again=true;again;){again=false;for(const x of order){const m=made[x.p.id]||0;if(m<x.n&&x.p.work<=capLeft+1e-9&&x.c<=cash+1e-9&&boxPtsOf(x.p)<=boxLeft+1e-9){made[x.p.id]=m+1;capLeft-=x.p.work;cash-=x.c;boxLeft-=boxPtsOf(x.p);again=true}}}
-  let cost=0,work=0;for(const x of items){const m=made[x.p.id]||0;cost+=m*x.c;work+=m*x.p.work}
+  for(let again=true;again;){again=false;for(const x of order){const m=made[x.p.id]||0;if(m<x.n&&workOf(x.p)<=capLeft+1e-9&&x.c<=cash+1e-9&&boxPtsOf(x.p)<=boxLeft+1e-9){made[x.p.id]=m+1;capLeft-=workOf(x.p);cash-=x.c;boxLeft-=boxPtsOf(x.p);again=true}}}
+  let cost=0,work=0;for(const x of items){const m=made[x.p.id]||0;cost+=m*x.c;work+=m*workOf(x.p)}
   for(const x of items)if(boxLim[x.p.id]&&(made[x.p.id]||0)<x.n)limited=limited||'box';return {made,plan,boxLim,cost:r2(cost),work:Math.round(work),cap,limited};
 }
 
@@ -592,12 +604,12 @@ function tabMake(){
     const step=mpE(id)<20?.05:mpE(id)<100?.5:1;
     h+=`<div class="card pc" data-p="${id}">
      <div class="pt"><span class="big">${p.e}</span><span class="nm">${esc(p.n)}</span><span class="chip">📦 <b id="st-${id}">${S.stock[id]||0}</b></span><span class="chip">costs ${fp(uc(id))}</span>${p.spoil?`<span class="chip r">spoils</span>`:''}${S.q[id]?`<span class="chip g">⭐×${S.q[id]}</span>`:''}</div>
-     <div class="sub">Market price: ${fp(mpE(id))} · 💪 ${p.work} work each</div>
+     <div class="sub">Market price: ${fp(mpE(id))} · 💪 ${+workOf(p).toFixed(1)} work each</div>
      ${shopMult(p.cat)>0?'':`<div class="banner bad" style="margin:6px 0">${sellable(id)?'📬 Only your chain deal buys this.':'🚫 None of your stores sell '+CATS[p.cat].e+' '+CATS[p.cat].n+'!'} Open a ${MYTYPES.filter(t=>t.cats.includes(p.cat)).map(t=>t.e+' '+t.n).join(' or ')} in 🏪 My stores to sell it to shoppers.</div>`}
      <div class="pr"><button class="small" data-a="pm" data-id="${id}" data-d="-1">−</button><div class="val" id="pv-${id}">${fp(price)}</div><button class="small" data-a="pm" data-id="${id}" data-d="1">+</button><div class="face" id="pf-${id}">${f[0]}</div><div class="sub" id="pt-${id}" style="flex:1">${f[1]}</div></div>
      <input type="range" id="pr-${id}" data-k="price" data-id="${id}" min="${r2(Math.max(step,mpE(id)*.5))}" max="${r2(mpE(id)*2.2)}" step="${step}" value="${price}">
      <div class="row sp" style="margin-top:2px"><b>Make today: <span id="mk-${id}" style="color:var(--gold);font-family:'Lilita One';font-size:1.3em">${S.plan[id]||0}</span></b><span class="row"><button class="small gray" data-a="mk0" data-id="${id}">0</button><button class="small green" data-a="mkauto" data-id="${id}">🤖 Auto</button></span></div>
-     <input type="range" id="mkr-${id}" data-k="make" data-id="${id}" min="0" max="${Math.max(10,Math.ceil(Math.max(capNow(),30)/p.work))}" step="1" value="${S.plan[id]||0}">
+     <input type="range" id="mkr-${id}" data-k="make" data-id="${id}" min="0" max="${Math.max(10,Math.ceil(Math.max(capNow(),30)/workOf(p)))}" step="1" value="${S.plan[id]||0}">
      <div class="hint warn" id="lm-${id}"></div>
      <div class="hint" id="es-${id}">👥 Today: ${estText(id)}${ls?` · Yesterday: sold ${ls.sold} of ${ls.want} wanted`:''}</div>
      ${(S.stock[id]||0)>0?`<div style="margin-top:6px"><button class="small red" data-a="sell" data-id="${id}">💸 Sell all stock (55% price)</button></div>`:''}
@@ -714,34 +726,38 @@ function doing(w){
   return ({make:'building '+nm+' ('+pts(w)+' pts)',pack:'putting '+bn+' in boxes ('+(12+6*w.pk)+' pts)',deco:['adding sprinkles on','painting glaze on','adding sparkles to'][(S.day+w.dc)%3]+' '+nm,stock:'filling the shelves ('+(30+12*w.st)+' items)'})[w.role];
 }
 function tabLine(){
-  const us=unlocked(),pv=planPreview();
+  if(LINESEL>=S.shops.length)LINESEL=0;
+  const sh=S.shops[LINESEL],kt=MYTYPES.find(t=>t.id===sh.type),fk=FINK[sh.type],bl=sh.belt|0,fl=sh.fin|0;
+  const us=unlocked().filter(p=>kt.cats.includes(p.cat)),pv=planPreview();
   const faces=(list)=>list.length?list.slice(0,8).map((x,i)=>`<span class="wk" style="animation-delay:${(i*.17).toFixed(2)}s" ${x.id&&x.role?`data-a="who" data-id="${x.id}"`:''} title="${esc(x.nm||x.n||'')}">${x.em||x.e}</span>`).join('')+(list.length>8?`<span class="sub"> +${list.length-8}</span>`:''):'<span class="sub">nobody yet</span>';
   const by=r=>S.crew.filter(w=>w.role===r),bt=k=>S.bots.map(b=>ROBOTS.find(r=>r.id===b.t)).filter(r=>r.k===k).map(r=>({e:r.e,n:r.n}));
-  const mk=capNow(),needW=Object.keys(pv.plan).reduce((a,id)=>a+pv.plan[id]*P(id).work,0);
+  const mk=capNow(),needW=Object.keys(pv.plan).reduce((a,id)=>a+pv.plan[id]*workOf(P(id)),0);
   const needBox=Object.keys(pv.plan).reduce((a,id)=>a+pv.plan[id]*boxPtsOf(P(id)),0);
   const need={make:needW>mk,pack:needBox>boxCap(),stock:(Object.values(pv.made).reduce((a,b)=>a+b,0)+Object.values(S.stock).reduce((a,b)=>a+b,0))>shelfCap()};
   const bad=k=>need[k]?'<span class="slow">⚠️ too slow!</span>':'<span class="fine">✅ keeping up</span>';
   const st=(cls,e,t,sub,body,extra)=>`<div class="stn ${cls}"><div class="stn-h"><b>${e} ${t}</b>${extra||''}</div><div class="sub">${sub}</div><div class="faces">${body}</div></div>`;
-  const nb=BELT[S.line.belt+1],nc=COAT[S.line.coat+1],cl=COAT[S.line.coat];
-  const items=us.slice(0,5).map((p,i)=>`<span class="itm" style="animation-duration:${(7-S.line.belt*1.2).toFixed(1)}s;animation-delay:-${(i*1.3).toFixed(1)}s">${p.e}</span>`).join('');
-  let h=`<div class="card"><h3>🏭 Your production line</h3><div class="hint">Watch your team work! Things ride the belt from top to bottom. Tap a worker to see what they're doing.</div></div>
-  <div class="line"><div class="belt b${S.line.belt}"></div><div class="items">${items}</div><div class="stns">
+  const nb=BELT[bl+1],nf=FINLV[fl+1];
+  const items=(us.length?us:[{e:kt.e}]).slice(0,5).map((p,i)=>`<span class="itm" style="animation-duration:${(7-bl*1.2).toFixed(1)}s;animation-delay:-${(i*1.3).toFixed(1)}s">${p.e}</span>`).join('');
+  const drips=[1,2,3,4,5].map(()=>`<i style="background:${fk.c}"></i>`).join('');
+  return `<div class="card"><h3>🏭 Your production lines</h3><div class="hint">Every store has its <b>own conveyor belt</b> and its <b>own machine</b> for the stuff it sells. Your crew works on all of them. Tap a worker to see what they're doing.</div>
+   <div class="opt" style="margin-top:6px">${S.shops.map((x,i)=>`<button class="small ${i===LINESEL?'on':''}" data-a="line" data-i="${i}">${MYTYPES.find(t=>t.id===x.type).e} ${esc(x.name)}</button>`).join('')}</div></div>
+  <div class="line"><div class="belt b${bl}"></div><div class="items">${items}</div><div class="stns">
    ${st('s1','🔨','Making',`${mk} work points a day`,faces(by('make').concat(bt('make'))),bad('make'))}
-   <div class="stn s2 ${S.line.coat?'on':''}"><div class="stn-h"><b>🍫 Coating</b><span class="fine">${cl.b?'+'+Math.round(cl.b*100)+'% shoppers':''}</span></div><div class="sub">${S.line.coat?cl.n+' · power '+fm(cl.up)+'/day':'No machine yet'}</div>${S.line.coat?'<div class="choc"><i></i><i></i><i></i><i></i><i></i></div>':''}</div>
+   <div class="stn s2" style="${fl?`border-color:${fk.c};background:${fk.bg}`:''}"><div class="stn-h"><b>${fk.e} ${fk.t}</b><span class="fine">${fl?'+'+Math.round(FINLV[fl].b*100)+'% shoppers':''}</span></div><div class="sub">${fl?fk.lv[fl-1]+' · power '+fm(FINLV[fl].up)+'/day':'No machine yet'}</div>${fl?`<div class="choc" style="background:${fk.bg}">${drips}</div>`:''}</div>
    ${st('s3','✨','Finishing','sprinkles, glaze and sparkles',faces(by('deco')),'<span class="fine">+'+Math.round(decoBonus()*100)+'% shoppers</span>')}
    ${st('s4','📦','Boxing',`${boxCap()} box points a day`,faces(by('pack').concat(bt('pack'))),bad('pack'))}
    ${st('s5','🚚','Stocking',`${shelfCap()} things a day on shelves`,faces(by('stock')),bad('stock'))}
-   <div class="stn s6"><div class="stn-h"><b>🏪 Your stores</b></div><div class="sub">${S.shops.length} store${S.shops.length===1?'':'s'} · people buy it!</div></div>
+   <div class="stn s6"><div class="stn-h"><b>${kt.e} ${esc(sh.name)}</b></div><div class="sub">${us.length?us.map(p=>p.e).join(' '):'Nothing to sell here yet'}</div></div>
   </div></div>
-  <div class="card"><h3>⚙️ Upgrade the line</h3>
-   <div class="row sp"><span>🏭 <b>${BELT[S.line.belt].n}</b><br><span class="sub">${S.line.belt?'Makers work '+Math.round((BELT[S.line.belt].m-1)*100)+'% faster':'Makers work at normal speed'}</span></span>${nb?`<button class="small gold" data-a="upl" data-v="belt" ${S.cash<nb.cost?'disabled':''}>⏫ ${nb.n} ${fm(nb.cost)}</button>`:'<span class="fine">MAX 🎉</span>'}</div>
-   <div class="row sp" style="margin-top:10px"><span>🍫 <b>${cl.n}</b><br><span class="sub">${S.line.coat?'Everything gets covered! +'+Math.round(cl.b*100)+'% shoppers':'Chocolate pours over every thing on the belt'}</span></span>${nc?`<button class="small gold" data-a="upl" data-v="coat" ${S.cash<nc.cost?'disabled':''}>⏫ ${S.line.coat?nc.n:'Build it'} ${fm(nc.cost)}</button>`:'<span class="fine">MAX 🎉</span>'}</div></div>`;
-  return h;
+  <div class="card"><h3>⚙️ Upgrade ${esc(sh.name)}'s line</h3>
+   <div class="row sp"><span>🏭 <b>${BELT[bl].n}</b><br><span class="sub">${bl?'Everything here takes '+Math.round((1-1/BELT[bl].m)*100)+'% less work':'Normal speed'}</span></span>${nb?`<button class="small gold" data-a="upl" data-v="belt" data-i="${LINESEL}" ${S.cash<nb.cost?'disabled':''}>⏫ ${nb.n} ${fm(nb.cost)}</button>`:'<span class="fine">MAX 🎉</span>'}</div>
+   <div class="row sp" style="margin-top:10px"><span>${fk.e} <b>${fl?fk.lv[fl-1]:fk.t+' machine'}</b><br><span class="sub">${fl?fk.say+' +'+Math.round(FINLV[fl].b*100)+'% shoppers':fk.say}</span></span>${nf?`<button class="small gold" data-a="upl" data-v="fin" data-i="${LINESEL}" ${S.cash<nf.cost?'disabled':''}>⏫ ${fl?fk.lv[fl]:'Build it'} ${fm(nf.cost)}</button>`:'<span class="fine">MAX 🎉</span>'}</div>
+   <div class="hint" style="margin-top:6px">Belts and machines only help the things <b>this</b> store sells.</div></div>`;
 }
 function tabCrew(){
   const free=seats()-usedSeats(),mk=capNow();
   let h=`<div class="card"><h3>👷 Your crew: ${usedSeats()}/${seats()} spots</h3><div class="hint">Your ${esc(level().n.toLowerCase())} has room for <b>${seats()}</b> workers. Workers get paid <b>every day</b>.
-   <br>🔨 Making: <b>${mk}</b> work points a day<br>📦 Boxing: <b>${boxCap()}</b> box points a day (big stuff like chairs, tables and beds needs boxing!)<br>🚚 Stocking: <b>${shelfCap()}</b> things a day can reach your shelves (<b>60</b> per store + your stockers)<br>🎁 Nice boxes <b>+${Math.round(packBonus()*100)}%</b> · ✨ Finishing <b>+${Math.round(decoBonus()*100)}%</b> · 🍫 Coating <b>+${Math.round(COAT[coatLv()].b*100)}%</b> more shoppers</div></div>`;
+   <br>🔨 Making: <b>${mk}</b> work points a day<br>📦 Boxing: <b>${boxCap()}</b> box points a day (big stuff like chairs, tables and beds needs boxing!)<br>🚚 Stocking: <b>${shelfCap()}</b> things a day can reach your shelves (<b>60</b> per store + your stockers)<br>🎁 Nice boxes <b>+${Math.round(packBonus()*100)}%</b> · ✨ Finishing <b>+${Math.round(decoBonus()*100)}%</b> · machines (see 🏭 Line) make some things even better</div></div>`;
   for(const w of S.crew){
     h+=`<div class="card sub"><div class="row sp"><span style="font-size:1.6em">${w.em}</span><div style="flex:1;margin-left:8px"><b>${esc(w.nm)}</b> <span class="sub">· ${fm(w.wage)}/day</span><br>${Object.keys(TRADES).map(t=>`<span class="sub" style="white-space:nowrap">${TRADES[t].e}${stars(w[TRADES[t].k])}</span>`).join(' ')}</div></div>
      <div class="hint">Works at: <b>${TRADES[w.role].e} ${TRADES[w.role].n}</b>${w.role==='make'?` (${pts(w)} points)`:''}</div>
@@ -873,8 +889,10 @@ function act(a,el){
       S.stores[o.sid]={st:'trial',pid:o.pid,q:o.q,w:o.w,target:o.target,got:0,left:o.days,miss:0};S.offers.splice(parseInt(el.dataset.i),1);save();render();break}
     case 'decline':S.offers.splice(parseInt(el.dataset.i),1);save();render();break;
     case 'role':{const w=S.crew.find(x=>x.id===id);if(w){w.role=el.dataset.v;save();render()}break}
-    case 'upl':{if(v==='belt'){const n=BELT[S.line.belt+1];if(n&&S.cash>=n.cost){S.cash=r2(S.cash-n.cost);S.line.belt++;save();sCash();toast('🏭 '+n.n+'! Makers work '+Math.round((n.m-1)*100)+'% faster');render()}}
-      else{const n=COAT[S.line.coat+1];if(n&&S.cash>=n.cost){S.cash=r2(S.cash-n.cost);S.line.coat++;save();sCash();toast('🍫 '+n.n+' is running!');render()}}break}
+    case 'upl':{const sh=S.shops[+el.dataset.i];if(!sh)break;
+      if(v==='belt'){const n=BELT[(sh.belt|0)+1];if(n&&S.cash>=n.cost){S.cash=r2(S.cash-n.cost);sh.belt=(sh.belt|0)+1;save();sCash();toast('🏭 '+n.n+' for '+sh.name+'! Stuff takes '+Math.round((1-1/n.m)*100)+'% less work');render()}}
+      else{const n=FINLV[(sh.fin|0)+1],k=FINK[sh.type];if(n&&S.cash>=n.cost){S.cash=r2(S.cash-n.cost);sh.fin=(sh.fin|0)+1;save();sCash();toast(k.e+' '+k.lv[sh.fin-1]+' is running!');render()}}break}
+    case 'line':{LINESEL=+el.dataset.i;render();break}
     case 'who':{const w=S.crew.find(x=>x.id===id);if(w)toast(w.em+' '+w.nm+': '+doing(w));break}
     case 'buybot':{const r=ROBOTS.find(x=>x.id===v);if(r&&usedSeats()<seats()&&S.cash>=r.cost){S.cash=r2(S.cash-r.cost);S.bots.push({id:'b'+wid(),t:r.id});save();sCash();toast('🤖 '+r.n+' is working!');render()}break}
     case 'sellbot':{const b=S.bots.find(x=>x.id===id);if(b){const r=ROBOTS.find(x=>x.id===b.t);S.cash=r2(S.cash+Math.round(r.cost/2));S.bots=S.bots.filter(x=>x.id!==id);save();sCash();render()}break}
@@ -891,7 +909,7 @@ function act(a,el){
     case 'nst':NS.name=$('#shopname').value;NS.type=v;render();break;
     case 'openshop':{const i=S.shops.length;if(i>=MAXSHOPS)break;const fee=SHOPFEE.open[i];if(S.cash<fee)break;
       const nm=cleanName($('#shopname').value,16)||MYTYPES.find(t=>t.id===NS.type).n;
-      S.cash=r2(S.cash-fee);S.shops.push({name:nm,type:NS.type});NS.name='';save();sCash();render();break}
+      S.cash=r2(S.cash-fee);S.shops.push({name:nm,type:NS.type,belt:0,fin:0});NS.name='';save();sCash();render();break}
   }
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;sTap();act(el.dataset.a,el)});
@@ -959,7 +977,7 @@ setInterval(()=>{
 },250);
 
 /* test hooks (used by the tests, harmless in play) */
-window.__ct={get S(){return S},newGame,endDay,planPreview,wantExp,netWorth,unlocked,P,mpE,uc,pushOffers,STORES,BASE,FACT,ADS,MYTYPES,SHOPFEE,WIN_AT,BANK_DAYS,DAY_SECS,sellable,shopMult,save,render,act,advance,capNow,boxCap,shelfCap,seats,usedSeats,ROBOTS,TRADES,wagesToday,crewMult,fillApps,BELT,COAT};
+window.__ct={get S(){return S},newGame,endDay,planPreview,wantExp,netWorth,unlocked,P,mpE,uc,pushOffers,STORES,BASE,FACT,ADS,MYTYPES,SHOPFEE,WIN_AT,BANK_DAYS,DAY_SECS,sellable,shopMult,save,render,act,advance,capNow,boxCap,shelfCap,seats,usedSeats,ROBOTS,TRADES,wagesToday,crewMult,fillApps,BELT,FINLV,FINK,workOf};
 function toast(msg){const el=document.createElement('div');el.textContent=msg;
   el.style.cssText='position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:99999;background:#fff8d6;color:#5a3b00;border:3px solid #f1c40f;border-radius:14px;padding:8px 16px;font-family:inherit;font-weight:bold;font-size:17px;max-width:92vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none;transition:opacity .6s';
   document.body.appendChild(el);setTimeout(()=>{el.style.opacity='0'},4500);setTimeout(()=>el.remove(),5200)}
