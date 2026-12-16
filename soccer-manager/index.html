@@ -1411,7 +1411,8 @@ function hexDist(a,b){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));try
 
 function startMatch(on){const xi=bestXI();if(xi.length<11)return toast('You need at least 11 players to play!');const o=on?on.o:(PRAC||nextOpp());if(!o)return;
  M={practice:!on&&!!PRAC,o,xi:xi.map(x=>({p:x.p,pos:x.pos})),min:0,my:0,op:0,done:false,pens:null,half:false,en:{},played:new Set(),subs:0};
- xi.forEach(x=>{M.en[x.p.id]=x.p.energy;M.played.add(x.p.id)});M.R=matchR();selSlot=null;PRAC=null;
+ xi.forEach(x=>{M.en[x.p.id]=x.p.energy;M.played.add(x.p.id)});if(RESUME&&!on&&!PRAC){const r=RESUME,xi2=r.xi.map(([id,pos])=>({p:S.players.find(p=>p.id===id),pos})).filter(x=>x.p);if(xi2.length===11){M.min=r.min;M.my=r.my;M.op=r.op;M.half=r.half;M.subs=r.subs;M.xi=xi2;M.en=Object.assign({},M.en,r.en);M.played=new Set(r.played)}}
+ M.R=matchR();selSlot=null;PRAC=null;
  if(!on&&o.sq){M.oppSt=o.sq.xi.map(p=>p.st||'');M.oppSts=o.sq.xi.map(p=>stsOf(p));M.oppSpots=FORMS[o.sq.form].pos;M.oppNums=o.sq.xi.map(p=>p.num);M.oppNames=o.sq.xi.map(p=>p.name);M.oppSpd=o.sq.xi.map(p=>p.s.spd/100)}
  if(on){M.online=true;M.host=on.host;M.oppR=on.oppR;M.queue=[];M.oppNums=on.nums;M.oppSpots=on.spots}
  $('#app').innerHTML=`<div class="card"><div class="muted" style="text-align:center">${o.label}</div>
@@ -1808,11 +1809,14 @@ function shoot(c,res){if(stOf(c,'sniper'))say(`🎯 ${pname(c)} the Sniper shoot
    fly(gx-dir*.14,clamp(.5+(Math.random()-.5)*.4,.1,.9),.012,.02,dfn,()=>{setCarrier(dfn);P.plan={team:dfn.t,kind:'keep',passes:1};P.wait=20;P.after=next})}})}
 
 function finishPlan(){P.plan=null;endChunk()}
+let RESUME=null;
+function snapM(){if(!M||M.online||M.practice||M.done||!S)return;try{S.ms={min:M.min,my:M.my,op:M.op,half:!!M.half,subs:M.subs||0,en:M.en,xi:M.xi.map(x=>[x.p.id,x.pos]),played:[...M.played]};save()}catch(e){}}
+function resumeMatch(){if(!S||!S.ms||M)return;RESUME=S.ms;startMatch();RESUME=null;if(!M){S.ms=null;save();return}toast(`▶ Match continued from ${M.min}'`)}
 function endChunk(){if(M.done)return;
  if(M.min>=90)return endMatch();
  if(M.min===45&&!M.half){M.half=true;return startHalf()}
  nextChunk()}
-function nextChunk(){if(M.done)return;
+function nextChunk(){if(M.done)return;snapM();
  if(M.online&&!M.host){while(M.queue.length>2){const e=M.queue.shift();M.min=e.min;if(e.kind==='goal'){if(e.team===1)M.my++;else M.op++}}
   const e=M.queue.shift();if(!e){P.wait=8;P.after=nextChunk;return}
   M.min=e.min;fatigue();M.R=matchR();sendR();upd();P.plan={team:1-e.team,kind:e.kind,result:e.result,card:e.card,passes:e.passes};P.steps=0;
@@ -1892,7 +1896,7 @@ function prz(base){const R=M.R||{att:60,def:60},mine=Math.max(20,(R.att+R.def)/2
  let p=base*m+M.my*(1+M.my/6)*money2(5)*Math.max(.6,Math.sqrt(m));
  if(!win&&!draw)p-=Math.max(1,M.op-M.my)*money2(6)*clamp(1/r,1,2.5)*(r<1?1.5:.6);
  return Math.round(clamp(p,-money2(150),money2(1500)))}
-function afterMatch(){if(!M||!M.done)return;if(M.online)return afterOnline();if(M.practice){M=null;stopAnim();S.tab='match';render();toast('🎓 Practice match done!');return}const win=M.my>M.op||(M.pens&&M.pens[0]>M.pens[1]),draw=!M.pens&&M.my===M.op;let prize,after=null;
+function afterMatch(){if(!M||!M.done)return;if(S&&S.ms){S.ms=null}if(M.online)return afterOnline();if(M.practice){M=null;stopAnim();S.tab='match';render();toast('🎓 Practice match done!');return}const win=M.my>M.op||(M.pens&&M.pens[0]>M.pens[1]),draw=!M.pens&&M.my===M.op;let prize,after=null;
  M.played.forEach(id=>{const p=S.players.find(x=>x.id===id);if(p&&M.en[id]!=null)p.energy=Math.round(M.en[id])});
  if(S.phase==='league'){prize=prz(money2(win?60:draw?30:15));record(0,M.o.idx,M.my,M.op);
   S.league.fixtures[S.league.round].forEach(([a,b])=>{if(a===0||b===0)return;const A=S.league.teams[a].str,B=S.league.teams[b].str;record(a,b,pois(clamp(1.25*Math.pow(A/B,EXP),.05,6)),pois(clamp(1.25*Math.pow(B/A,EXP),.05,6)))});
@@ -1940,7 +1944,7 @@ function askReset(){modal('<h2>Start over?</h2><p>Your whole team, money and tro
 
 {const mb=document.createElement('button');mb.id='musB';mb.setAttribute('aria-label','Music on/off');mb.textContent=MUS_ON?'🎵':'🔇';mb.onclick=toggleMusic;document.body.appendChild(mb);const lb=document.createElement('button');lb.id='langB';lb.setAttribute('aria-label','Language');lb.textContent='🌍';lb.onclick=langPicker;document.body.appendChild(lb);const nb=document.createElement('button');nb.id='musN';nb.setAttribute('aria-label','Next song');nb.textContent='⏭';nb.onclick=musNext;document.body.appendChild(nb)}
 document.documentElement.lang=LANG;i18nStart();
-load();ensureTalker();render();try{window.speechSynthesis&&speechSynthesis.getVoices()}catch(e){}if(S&&S.migrated){delete S.migrated;save();modal(`<div class="big">🪜</div><h2>New: Flights!</h2>${ladder()}<p>Your team now starts in Flight 4 (you keep your players and money). Finish top 4 to move up: F4 → F3 → F2 → F1 → Half National Team → Full National Team ⭐</p>`,[{t:"Let's climb!",c:'gold'}])}
+load();ensureTalker();render();if(S&&S.ms)setTimeout(resumeMatch,400);try{window.speechSynthesis&&speechSynthesis.getVoices()}catch(e){}if(S&&S.migrated){delete S.migrated;save();modal(`<div class="big">🪜</div><h2>New: Flights!</h2>${ladder()}<p>Your team now starts in Flight 4 (you keep your players and money). Finish top 4 to move up: F4 → F3 → F2 → F1 → Half National Team → Full National Team ⭐</p>`,[{t:"Let's climb!",c:'gold'}])}
 </script>
 <script>
 if('serviceWorker' in navigator && location.protocol!=='file:'){
