@@ -320,7 +320,7 @@ function makeApplicant(){
   return newWorker(trade,skill);
 }
 function fillApps(){while(S.apps.length<3)S.apps.push(makeApplicant())}
-function seats(){return level().seats}
+function seats(){return 9999}
 function pts(w){return 20+9*w.mk}
 function capNow(){let c=botPts('make');for(const w of S.crew)if(w.role==='make')c+=pts(w);return Math.round(c)}
 function crewSum(role){let n=0;for(const w of S.crew)if(w.role===role)n+=w[TRADES[role].k];return n}
@@ -605,7 +605,7 @@ function render(){
   const bankLeft=BANK_DAYS-S.bank;
   let h=`${homeBtn()}<div class="hdr" style="${SITE?'margin-top:44px':''}"><div class="logo">${logoHtml(S.logoImg,S.logo,56)}</div>
    <div style="min-width:0"><div class="tn">${esc(S.name)}</div><div class="rk">${rank()} · worth ${fb(nw)}</div>
-   <div class="chips"><span class="chip">📅 Day ${S.day}</span><span class="chip">⭐ Rep ${Math.round(S.rep)}</span><span class="chip">👷 ${usedSeats()}/${seats()}</span><span class="chip">🏪 ${S.shops.length}/${MAXSHOPS} stores</span></div></div>
+   <div class="chips"><span class="chip">📅 Day ${S.day}</span><span class="chip">⭐ Rep ${Math.round(S.rep)}</span><span class="chip">👷 ${usedSeats()}</span><span class="chip">🏪 ${S.shops.length}/${MAXSHOPS} stores</span></div></div>
    <div class="cash"><div class="sub">Cash</div><div class="v ${S.cash<0?'neg':''}" id="cashv">${fb(S.cash)}</div></div></div>`;
   if(S.cash<0)h+=`<div class="banner bad">🚨 <b>BANKRUPT!</b> You're in debt. Get back above $0 in <b>${bankLeft}</b> day${bankLeft===1?'':'s'} or you lose!<br><span class="sub">Sell stock, turn off ads and make stuff people want. (Suppliers give you up to ${fm(CREDIT)} of credit a day.)</span></div>`;
   else if(S.cash<rentToday()+wagesToday()+adCost()+20)h+=`<div class="banner bad">⚠️ Careful: your cash is almost used up by tomorrow's costs (${fm(rentToday()+wagesToday()+adCost())}).</div>`;
@@ -846,20 +846,20 @@ function tabLine(){
 }
 function tabCrew(){
   const free=seats()-usedSeats(),mk=capNow();
-  let h=`<div class="card"><h3>👷 Your crew: ${usedSeats()}/${seats()} spots</h3><div class="hint">Your ${esc(level().n.toLowerCase())} has room for <b>${seats()}</b> workers. Workers get paid <b>every day</b>. Pick each worker's job with the buttons. <b>🗑️ Fire</b> makes them leave for good!
+  let h=`<div class="card"><h3>👷 Your crew: ${usedSeats()}</h3><div class="hint">Hire as many as you like! Workers get paid <b>every day</b>. Pick each worker's job with the buttons. <b>🗑️ Fire</b> makes them leave for good!
    <br>🔨 Making: <b>${mk}</b> work points a day<br>📦 Boxing: <b>${boxCap()}</b> box points a day (big stuff like chairs, tables and beds needs boxing!)<br>🚚 Stocking: <b>${shelfCap()}</b> things a day can reach your shelves (<b>60</b> per store + your stockers)<br>🎁 Nice boxes <b>+${Math.round(packBonus()*100)}%</b> · ✨ Finishing <b>+${Math.round(decoBonus()*100)}%</b> · machines (see 🏭 Line) make some things even better</div></div>`;
   for(const w of S.crew){
     h+=`<div class="card sub"><div class="row sp"><span style="font-size:1.6em">${w.em}</span><div style="flex:1;margin-left:8px"><b>${esc(w.nm)}</b> <span class="sub">· ${fm(w.wage)}/day</span><br>${Object.keys(TRADES).map(t=>`<span class="sub" style="white-space:nowrap">${TRADES[t].e}${stars(w[TRADES[t].k])}</span>`).join(' ')}</div></div>
      <div class="hint">Works at: <b>${TRADES[w.role].e} ${TRADES[w.role].n}</b>${w.role==='make'?` (${pts(w)} points)`:''}</div>
      <div class="opt">${Object.keys(TRADES).map(t=>`<button class="small ${w.role===t?'on':''}" data-a="role" data-id="${w.id}" data-v="${t}">${TRADES[t].e} ${TRADES[t].n}</button>`).join('')}<button class="small" data-a="fire" data-id="${w.id}">🗑️ Fire</button></div></div>`}
-  h+=`<h3>🧑‍💼 People who want a job</h3><div class="hint">${free>0?`You have <b>${free}</b> free spot${free===1?'':'s'}. Hiring costs <b>4 days</b> of pay up front.`:'<span class="warn">⚠️ No free spots! Buy more land in 🛠️ Upgrades, or let someone go.</span>'}</div>`;
+  h+=`<h3>🧑‍💼 People who want a job</h3><div class="hint">Hiring costs <b>4 days</b> of pay up front. Hire someone and a new person shows up!</div>`;
   for(const w of S.apps){
     const fee=w.wage*4;
     h+=`<div class="card"><div class="row sp"><span style="font-size:1.6em">${w.em}</span><div style="flex:1;margin-left:8px"><b>${esc(w.nm)}</b> <span class="sub">· ${fm(w.wage)}/day</span><br>${Object.keys(TRADES).map(t=>`<span class="sub" style="white-space:nowrap">${TRADES[t].e}${stars(w[TRADES[t].k])}</span>`).join(' ')}</div></div>
      <div class="hint" style="margin:6px 0">💬 “${esc(w.line)} I'm best at <b>${TRADES[w.role].e} ${TRADES[w.role].n.toLowerCase()}</b>!”</div>
      <div class="hint" id="tk-${w.id}" style="display:none">💬 “${esc(w.talk)}”</div>
      <div class="opt"><button class="small" data-a="talk" data-id="${w.id}">💬 Talk</button><button class="small gold" data-a="hire" data-id="${w.id}" ${free<=0||S.cash<fee?'disabled':''}>✅ Hire ${fm(fee)}</button></div></div>`}
-  h+=`<h3>🤖 Robots</h3><div class="hint">Robots don't get paid, but they cost a lot, need a spot, and use power every day. <b>They only make and box.</b> People still have to stock your shelves!</div>`;
+  h+=`<h3>🤖 Robots</h3><div class="hint">Robots don't get paid, but they cost a lot and use power every day. <b>They only make and box.</b> People still have to stock your shelves!</div>`;
   for(const b of S.bots){const r=ROBOTS.find(x=>x.id===b.t);h+=`<div class="card sub row sp"><span>${r.e} <b>${r.n}</b> <span class="sub">· ${r.pts} ${r.k==='make'?'work':'box'} points · power ${fm(r.up)}/day</span></span><button class="small" data-a="sellbot" data-id="${b.id}">♻️ Sell ${fm(Math.round(r.cost/2))}</button></div>`}
   for(const r of ROBOTS)h+=`<div class="card"><div class="row sp"><span>${r.e} <b>${r.n}</b><br><span class="sub">${r.k==='make'?'🔨 makes':'📦 boxes'} ${r.pts} points a day · power ${fm(r.up)}/day</span></span><button class="small gold" data-a="buybot" data-v="${r.id}" ${free<=0||S.cash<r.cost?'disabled':''}>Buy ${fm(r.cost)}</button></div></div>`;
   h+=`<div style="margin-top:8px"><button data-a="moreapps" ${S.cash<15?'disabled':''}>🔄 Look for new people ${fm(15)}</button></div>`;
@@ -867,8 +867,8 @@ function tabCrew(){
 }
 function tabBoost(){
   const L=level(),nx=FACT[S.fac];
-  let h=`<div class="card"><h3>🏞️ Your land: ${L.n}</h3><div class="hint">Room for <b>${L.seats}</b> workers. Rent: <b>${fm(rentToday())}</b>/day.</div>
-   ${nx?`<div class="hint">Buy more land → <b>${nx.n}</b> with room for <b>${nx.seats}</b> workers, rent ${fm(Math.round(nx.rent*DIFF[S.diff].rent))}/day.</div><div style="margin-top:6px"><button class="gold" data-a="fac" ${S.cash<nx.up?'disabled':''}>🏞️ Buy land for ${fm(nx.up)}</button></div>`:'<div class="ok">🎉 Biggest land!</div>'}</div>`;
+  let h=`<div class="card"><h3>🏞️ Your land: ${L.n}</h3><div class="hint">Rent: <b>${fm(rentToday())}</b>/day.</div>
+</div>`;
   h+=`<div class="card"><h3>📣 Ads</h3><div class="hint">More ads = more shoppers. You pay <b>every day</b>.</div><div class="opt">${ADS.map((a,i)=>`<button data-a="ad" data-v="${i}" class="${S.ad===i?'on':''}">${a.e} ${a.n}<br><span class="sub">${a.cost?fm(a.cost)+'/day':'free'} · ×${a.m}</span></button>`).join('')}</div></div>`;
   h+=`<div class="card"><h3>🌟 Endorsement</h3><div class="hint">A star shows off your stuff: more shoppers and a better reputation. You pay <b>every day</b>.</div><div class="opt">${ENDS.map((a,i)=>`<button data-a="endorse" data-v="${i}" class="${S.endorse===i?'on':''}">${a.e} ${a.n}<br><span class="sub">${a.cost?fm(a.cost)+'/day':'free'} · ×${a.m}</span></button>`).join('')}</div></div>`;
   h+=`<div class="card"><h3>⭐ Better quality</h3><div class="hint">Better stuff sells for a higher market price, but costs 10% more to make.</div>`;
