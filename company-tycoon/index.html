@@ -242,7 +242,7 @@ const STORES=[
 ];
 const FACT=[{seats:4,n:'Tiny garage',rent:15,up:0},{seats:8,n:'Small workshop',rent:35,up:600},{seats:15,n:'Big workshop',rent:80,up:2000},{seats:26,n:'Little factory',rent:160,up:6000},{seats:42,n:'Big factory',rent:320,up:15000},{seats:60,n:'Giant factory',rent:600,up:40000}];
 const ADS=[{n:'No ads',cost:0,m:1,e:'🔇'},{n:'Flyers',cost:25,m:1.25,e:'📄'},{n:'Radio',cost:70,m:1.6,e:'📻'},{n:'TV',cost:160,m:2,e:'📺'}];
-const DIFF={easy:{n:'Easy',e:'😎',cash:4000,rent:.7,dem:1.1},normal:{n:'Normal',e:'🙂',cash:800,rent:1,dem:1},hard:{n:'Hard',e:'😤',cash:400,rent:1.3,dem:.9}};
+const DIFF={easy:{n:'Easy',e:'😎',cash:10000,rent:.7,dem:1.1},normal:{n:'Normal',e:'🙂',cash:800,rent:1,dem:1},hard:{n:'Hard',e:'😤',cash:400,rent:1.3,dem:.9}};
 const RANKS=[[0,'Tiny Shop'],[600,'Garage Startup'],[1500,'Little Company'],[2500,'Local Brand'],[4000,'Big Business'],[6000,'Mega Corp 🏆']];
 const WIN_AT=6000, BANK_DAYS=10, MAX_CUSTOM=10, CREDIT=50, DAY_SECS=30, MAXSHOPS=5;
 const LOGOS=['🏭','🐶','🚀','🍕','⭐','🦁','🐉','⚽','🌈','🤖','🦄','🔥'];
@@ -348,17 +348,20 @@ function beltFor(cat){let b=0;for(const sh of shopsOfCat(cat))b=Math.max(b,sh.be
 function finFor(cat){let b=0;for(const sh of shopsOfCat(cat))b=Math.max(b,sh.fin|0);return b}
 function workOf(p){return p.work/BELT[beltFor(p.cat)].m}
 function packBonus(){return Math.min(.10,.025*crewSum('pack'))}
-function decoBonus(){return Math.min(.12,.03*crewSum('deco'))}
+function decoBonus(){return bots('deco').length?.12:Math.min(.12,.03*crewSum('deco'))}
 function crewMult(cat){return (1+packBonus())*(1+decoBonus())*(1+FINLV[cat?finFor(cat):0].b)}
 /* robots: no pay, but they need a spot, cost a lot, and need power every day */
 const ROBOTS=[{id:'m1',k:'make',e:'🦾',n:'Super Maker Bot',pts:2000000000,cost:1500,up:20},
- {id:'b1',k:'pack',e:'🏗️',n:'Super Box Bot',pts:2000000000,cost:1200,up:15}];
+ {id:'b1',k:'pack',e:'🏗️',n:'Super Box Bot',pts:2000000000,cost:1200,up:15},
+ {id:'d1',k:'deco',e:'🎨',n:'Super Finish Bot',pts:2000000000,cost:1500,up:15},
+ {id:'s1',k:'stock',e:'🛒',n:'Super Stock Bot',pts:2000000000,cost:1500,up:15}];
+const RJOB={make:'🔨 makes 2 billion points a day',pack:'📦 boxes 2 billion points a day',deco:'✨ finishes everything (full +12% shoppers)',stock:'🛒 stocks 2 billion things a day'};
 function bots(k){return S.bots.filter(b=>ROBOTS.find(r=>r.id===b.t).k===k)}
 function botPts(k){let n=0;for(const b of S.bots){const r=ROBOTS.find(x=>x.id===b.t);if(r.k===k)n+=r.pts}return n}
 function usedSeats(){return S.crew.length+S.bots.length}
 function boxPtsOf(p){return p.work>=8?p.work:0}
 function boxCap(){let c=botPts('pack');for(const w of S.crew)if(w.role==='pack')c+=12+6*w.pk;return c}
-function shelfCap(){let c=60*S.shops.length;for(const w of S.crew)if(w.role==='stock')c+=30+12*w.st;return c}
+function shelfCap(){let c=60*S.shops.length+botPts('stock');for(const w of S.crew)if(w.role==='stock')c+=30+12*w.st;return c}
 function wagesToday(){let n=0;for(const w of S.crew)n+=w.wage;n=n*DIFF[S.diff].rent;for(const b of S.bots)n+=ROBOTS.find(r=>r.id===b.t).up;for(const sh of S.shops)n+=FINLV[sh.fin|0].up;return Math.round(n)}
 function stars(n){return '<span style="color:#ffc83d;letter-spacing:-1px">'+'★'.repeat(n)+'<span style="opacity:.3">'+'★'.repeat(5-n)+'</span></span>'}
 function rentToday(){return Math.round((level().rent+3*unlocked().length+shopRent())*DIFF[S.diff].rent)}
@@ -826,10 +829,10 @@ function tabLine(){
   });
   segs+=seg('s2',`<b>${fk.e} ${fk.t} machine</b><span class="fine">${fl?'+'+Math.round(FINLV[fl].b*100)+'% shoppers':''}</span>`,fl?fk.lv[fl-1]+' · power '+fm(FINLV[fl].up)+'/day':'No machine yet. Build one below!',
     `<div class="sc"><div class="col"><span style="font-size:34px">${fl?fk.e:'🚫'}</span></div><div class="bl b${bl}">${mv([pe],0)}${mv([pe],1)}${fl?`<div class="arch" style="background:${fk.c}">${[1,2,3,4].map(()=>`<i style="background:${fk.c}"></i>`).join('')}</div>`:''}</div><div class="col r sub">${fl?fk.say:''}</div></div>`,fl?`border-color:${fk.c};background:${fk.bg}`:'');
-  segs+=seg('s3','<b>✨ Finishing</b><span class="fine">+'+Math.round(decoBonus()*100)+'% shoppers</span>',FINJOB[sh.type].sub,scene(by('deco'),'deco',belt([pe,'✨']),'🖌️')+ctrl('deco',by('deco')));
+  segs+=seg('s3','<b>✨ Finishing</b><span class="fine">+'+Math.round(decoBonus()*100)+'% shoppers</span>',FINJOB[sh.type].sub,scene(by('deco').concat(bt('deco')),'deco',belt([pe,'✨']),'🖌️')+ctrl('deco',by('deco').concat(bt('deco'))));
   segs+=seg('s4','<b>📦 Boxing</b>'+bad('pack'),`${boxCap()} box points a day`,scene(by('pack').concat(bt('pack')),'pack',belt(['📦',pe]))+ctrl('pack',by('pack').concat(bt('pack'))));
   const shelves=[0,1,2,3,4,5].map(k=>`<span class="bx" style="animation-delay:${(k*.5).toFixed(1)}s">📦</span>`).join('');
-  segs+=seg('s5','<b>🏬 Storage room</b>'+bad('stock'),`${shelfCap()} things a day can go on the shelves`,scene(by('stock'),'stock',`<div class="rack">${shelves}</div>`)+ctrl('stock',by('stock')));
+  segs+=seg('s5','<b>🏬 Storage room</b>'+bad('stock'),`${shelfCap()} things a day can go on the shelves`,scene(by('stock').concat(bt('stock')),'stock',`<div class="rack">${shelves}</div>`)+ctrl('stock',by('stock').concat(bt('stock'))));
   segs+=seg('s6',`<b>🚚 Delivery</b>`,`The truck drives the boxes to ${esc(sh.name)}`,`<div class="road"><span class="truck">🚚</span><span class="shopx">${kt.e}</span></div><div class="sub" style="margin-top:4px">${us.length?us.map(p=>p.e).join(' '):'Nothing to sell here yet'}</div>`);
   const nb=BELT[bl+1],nf=FINLV[fl+1];
   return `<div class="card"><h3>🏭 Your production lines</h3><div class="hint">Every store has its <b>own conveyor belt</b> and its <b>own machine</b>. Watch your thing get built step by step!</div>
@@ -859,9 +862,9 @@ function tabCrew(){
      <div class="hint" style="margin:6px 0">💬 “${esc(w.line)} I'm best at <b>${TRADES[w.role].e} ${TRADES[w.role].n.toLowerCase()}</b>!”</div>
      <div class="hint" id="tk-${w.id}" style="display:none">💬 “${esc(w.talk)}”</div>
      <div class="opt"><button class="small" data-a="talk" data-id="${w.id}">💬 Talk</button><button class="small gold" data-a="hire" data-id="${w.id}" ${free<=0||S.cash<fee?'disabled':''}>✅ Hire ${fm(fee)}</button></div></div>`}
-  h+=`<h3>🤖 Robots</h3><div class="hint">Robots don't get paid and they work <b>way faster than people</b> (a Super Maker Bot does the work of <b>2 billion</b> points a day, more than a whole city of workers!), but they cost a lot and use power every day. <b>They only make and box.</b> People still have to stock your shelves!</div>`;
-  for(const b of S.bots){const r=ROBOTS.find(x=>x.id===b.t);h+=`<div class="card sub row sp"><span>${r.e} <b>${r.n}</b> <span class="sub">· ${r.pts} ${r.k==='make'?'work':'box'} points · power ${fm(r.up)}/day</span></span><button class="small" data-a="sellbot" data-id="${b.id}">♻️ Sell ${fm(Math.round(r.cost/2))}</button></div>`}
-  for(const r of ROBOTS)h+=`<div class="card"><div class="row sp"><span>${r.e} <b>${r.n}</b><br><span class="sub">${r.k==='make'?'🔨 makes':'📦 boxes'} ${r.pts} points a day · power ${fm(r.up)}/day</span></span><button class="small gold" data-a="buybot" data-v="${r.id}" ${free<=0||S.cash<r.cost?'disabled':''}>Buy ${fm(r.cost)}</button></div></div>`;
+  h+=`<h3>🤖 Robots</h3><div class="hint">Robots don't get paid and they work <b>way faster than people</b> (each one does <b>2 billion</b> points of work a day!), but they cost a lot and use power every day. There is a robot for <b>every job</b>: making, boxing, finishing and stocking!</div>`;
+  for(const b of S.bots){const r=ROBOTS.find(x=>x.id===b.t);h+=`<div class="card sub row sp"><span>${r.e} <b>${r.n}</b> <span class="sub">· ${RJOB[r.k]} · power ${fm(r.up)}/day</span></span><button class="small" data-a="sellbot" data-id="${b.id}">♻️ Sell ${fm(Math.round(r.cost/2))}</button></div>`}
+  for(const r of ROBOTS)h+=`<div class="card"><div class="row sp"><span>${r.e} <b>${r.n}</b><br><span class="sub">${RJOB[r.k]} · power ${fm(r.up)}/day</span></span><button class="small gold" data-a="buybot" data-v="${r.id}" ${free<=0||S.cash<r.cost?'disabled':''}>Buy ${fm(r.cost)}</button></div></div>`;
   h+=`<div style="margin-top:8px"><button data-a="moreapps" ${S.cash<15?'disabled':''}>🔄 Look for new people ${fm(15)}</button></div>`;
   return h;
 }
