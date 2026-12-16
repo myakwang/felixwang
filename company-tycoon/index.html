@@ -970,7 +970,7 @@ function act(a,el){
     case 'pm':{const e=$('#pr-'+id);setPrice(id,S.pr[id]+parseFloat(e.step)*parseInt(el.dataset.d)*(parseFloat(e.step)<1?2:1));break}
     case 'mk0':S.plan[id]=0;$('#mkr-'+id).value=0;liveUpdate();break;
     case 'mkauto':autoMake(id);break;
-    case 'secret':{const n=Date.now();SEC=SEC.filter(t=>n-t<2500);SEC.push(n);if(SEC.length>=5){SEC=[];S.cash=r2(S.cash+1000);save();sCash();toast('🤫 Secret! +$1,000');const c=$('#cash');render()}break}
+    case 'secret':{const n=Date.now();SEC=SEC.filter(t=>n-t<5000);SEC.push(n);if(SEC.length>=5){SEC=[];S.cash=r2(S.cash+1000);save();sCash();toast('🤫 Secret! +$1,000');const c=$('#cash');render()}break}
     case 'autoall':{S.autoAll=!S.autoAll;if(S.autoAll)autoDay();save();const y=scrollY;render();scrollTo(0,y);break}
     case 'autosell':{S.autoSell=!S.autoSell;save();const y=scrollY;render();scrollTo(0,y);break}
     case 'sell':{const n=S.stock[id]||0;if(!n)break;const money=r2(n*mpE(id)*.55);modal(`<h3>💸 Sell all ${n} ${P(id).e}?</h3><div class="hint">You get ${fm(money)} right now.</div>`,[{t:'Sell',c:'red',f:()=>{S.cash=r2(S.cash+money);S.stock[id]=0;save();sCash();render()}},{t:'No',c:'gray'}]);break}
