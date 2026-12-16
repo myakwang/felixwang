@@ -244,7 +244,7 @@ const FACT=[{seats:4,n:'Tiny garage',rent:15,up:0},{seats:8,n:'Small workshop',r
 const ADS=[{n:'No ads',cost:0,m:1,e:'🔇'},{n:'Flyers',cost:25,m:1.25,e:'📄'},{n:'Radio',cost:70,m:1.6,e:'📻'},{n:'TV',cost:160,m:2,e:'📺'}];
 const DIFF={easy:{n:'Easy',e:'😎',cash:1500,rent:.7,dem:1.1},normal:{n:'Normal',e:'🙂',cash:800,rent:1,dem:1},hard:{n:'Hard',e:'😤',cash:400,rent:1.3,dem:.9}};
 const RANKS=[[0,'Tiny Shop'],[600,'Garage Startup'],[1500,'Little Company'],[2500,'Local Brand'],[4000,'Big Business'],[6000,'Mega Corp 🏆']];
-const WIN_AT=6000, BANK_DAYS=10, MAX_CUSTOM=10, CREDIT=50, DAY_SECS=120, MAXSHOPS=5;
+const WIN_AT=6000, BANK_DAYS=10, MAX_CUSTOM=10, CREDIT=50, DAY_SECS=30, MAXSHOPS=5;
 const LOGOS=['🏭','🐶','🚀','🍕','⭐','🦁','🐉','⚽','🌈','🤖','🦄','🔥'];
 const EVENTS=[
  {id:'sun',e:'☀️',t:'Hot sunny day!',d:'Everybody wants ice cream.',pid:{ice:1.9,pizza:.9}},
@@ -591,7 +591,7 @@ function startGame(){
    <div class="hint" style="line-height:1.5">
    1️⃣ <b>Make</b> stuff: pick how many to make (it costs money).<br>
    2️⃣ <b>Price</b> it: too cheap = no profit, too pricey = no buyers.<br>
-   ⏱️ <b>Each day lasts 2 minutes.</b> You can't skip it! When the clock runs out your stuff is made and the shoppers come.<br>
+   ⏱️ <b>Each day lasts 30 seconds.</b> You can't skip it! When the clock runs out your stuff is made and the shoppers come.<br>
    🏪 Open up to <b>${MAXSHOPS} stores</b>. Each kind sells different stuff (toys, TVs & tech, furniture, cars, pets, food, jewelry & antiques…).<br>
    ✨ <b>Invent</b> anything you like. Just type its name!<br>
    📬 Big chains will offer <b>trials</b>: sell enough fast and they stock you forever.<br>
