@@ -371,7 +371,7 @@ function rank(){let r=RANKS[0][1];for(const a of RANKS)if(netWorth()>=a[0])r=a[1
 
 function newGame(name,logo,diff,first,img){
   const d=DIFF[diff];first=first||'pets';
-  S={v:2,name,logo,logoImg:validImg(img)?img:'',diff,day:1,t:0,paused:false,cash:d.cash,rep:15,fac:1,ad:0,endorse:0,shops:[{name:MYTYPES.find(x=>x.id===first).n,type:first}],custom:[],un:{},stock:{},q:{},pr:{},plan:{},stores:{},offers:[],bank:0,hist:[],last:null,fore:null,won:false,over:false,lastSold:{},stats:{sold:0,made:0,earned:0}};
+  S={autoAll:true,autoSell:true,v:2,name,logo,logoImg:validImg(img)?img:'',diff,day:1,t:0,paused:false,cash:d.cash,rep:15,fac:1,ad:0,endorse:0,shops:[{name:MYTYPES.find(x=>x.id===first).n,type:first}],custom:[],un:{},stock:{},q:{},pr:{},plan:{},stores:{},offers:[],bank:0,hist:[],last:null,fore:null,won:false,over:false,lastSold:{},stats:{sold:0,made:0,earned:0}};
   S.un[STARTER[first]]=true;S.crew=[];S.bots=[];S.apps=[];S.wid=0;for(const nm of ['Mia','Leo','Sam']){const w=newWorker('make',3);w.nm=nm;w.mk=3;w.wage=wageFor(w);S.crew.push(w)}if(boxPtsOf(P(STARTER[first]))){const w=S.crew[2];w.role='pack';w.pk=3;w.nm='Sam';w.wage=wageFor(w)}fillApps();
   for(const p of defs()){S.stock[p.id]=0;S.q[p.id]=0;S.pr[p.id]=p.mp;S.plan[p.id]=0}
   for(const s of STORES)S.stores[s.id]={st:'none'};
@@ -407,7 +407,7 @@ function fixSave(v){
   if(!(v.day>=1))v.day=1;if(!(v.fac>=1&&v.fac<=FACT.length))v.fac=1;if(!ADS[v.ad])v.ad=0;
   if(!Array.isArray(v.crew)){const keep=S;S=v;v.wid=0;v.crew=[];const n=Math.max(1,FACT[v.fac-1].seats-1),nm=['Mia','Leo','Sam','Ava','Zoe','Max','Ivy','Ben'];
     for(let i=0;i<n;i++){const w=newWorker('make',3);w.mk=3;w.wage=wageFor(w);w.nm=i<nm.length?nm[i]:w.nm;v.crew.push(w)}S=keep}
-  if(!Array.isArray(v.bots))v.bots=[];{const seen={};v.bots=(v.bots||[]).filter(b=>{if(!b||seen[b.t==='m2'?'m1':b.t==='b2'?'b1':b.t])return false;seen[b.t==='m2'?'m1':b.t==='b2'?'b1':b.t]=1;return true})}v.bots=v.bots.filter(b=>b&&b.t).map(b=>{if(b.t==='m2')b.t='m1';if(b.t==='b2')b.t='b1';return b}).filter(b=>ROBOTS.some(r=>r.id===b.t));if(!Array.isArray(v.apps))v.apps=[];if(!(v.wid>=0))v.wid=v.crew.length;
+  v.autoAll=!!v.autoAll;v.autoSell=!!v.autoSell;if(!Array.isArray(v.bots))v.bots=[];{const seen={};v.bots=(v.bots||[]).filter(b=>{if(!b||seen[b.t==='m2'?'m1':b.t==='b2'?'b1':b.t])return false;seen[b.t==='m2'?'m1':b.t==='b2'?'b1':b.t]=1;return true})}v.bots=v.bots.filter(b=>b&&b.t).map(b=>{if(b.t==='m2')b.t='m1';if(b.t==='b2')b.t='b1';return b}).filter(b=>ROBOTS.some(r=>r.id===b.t));if(!Array.isArray(v.apps))v.apps=[];if(!(v.wid>=0))v.wid=v.crew.length;
   v.crew=v.crew.filter(w=>w&&TRADES[w.role]&&w.mk>=1);v.crew.forEach(w=>{w.dc=w.dc||1;w.st=w.st||1;w.pk=w.pk||1});v.apps.forEach(w=>{w.dc=w.dc||1});
   {const keep=S;S=v;fillApps();S=keep}
   return v;
@@ -532,6 +532,7 @@ function endDay(){
     else if(k===4){S.rep=clamp(S.rep-3,0,100);R.notes.push('😠 Someone wrote a bad review. Reputation down.')}
     else{const t=rnd(40,120)*S.fac;S.cash=r2(S.cash+t);R.notes.push('🎁 A happy customer left a big tip: +'+fm(t)+'!')}
   }
+  if(S.autoSell){let tot=0;for(const p of unlocked()){const n=S.stock[p.id]||0;if(n>0){tot+=r2(n*mpE(p.id)*.55);S.stock[p.id]=0}}if(tot>0){S.cash=r2(S.cash+tot);R.notes.push('💸 Auto-sold your leftovers for '+fm(tot))}}
   /* 5. daily costs */
   const rent=rentToday(),ad=adCost(),wg=wagesToday();S.cash=r2(S.cash-rent-ad-wg);R.rent=rent;R.ad=ad;R.wages=wg;S.apps=S.apps.slice(0,3);if(Math.random()<.6)S.apps.shift();fillApps();
   /* 6. reputation */
@@ -589,7 +590,7 @@ function titleScreen(){
 }
 function startGame(){
   const nm=cleanName($('#cname')?$('#cname').value:TT.name,16)||'Felix Co';
-  TT.name=nm;newGame(nm,TT.logo,TT.diff,TT.first,TT.logoImg);TAB='make';playerNumber('ct');render();
+  TT.name=nm;newGame(nm,TT.logo,TT.diff,TT.first,TT.logoImg);TAB='make';autoDay();playerNumber('ct');render();
   modal(`<h2>👋 Welcome, boss of ${esc(S.name)}!</h2>
    <div class="hint" style="line-height:1.5">
    1️⃣ <b>Make</b> stuff: pick how many to make (it costs money).<br>
@@ -638,7 +639,7 @@ function estText(id){
 }
 function tabMake(){
   const pv=planPreview();
-  let h=`<div class="hint" style="margin:6px 2px">Set your <b>price</b> and how many to <b>make today</b>. The day ends by itself when the ⏱️ clock runs out. 🏭 Work today: <b id="wk">${pv.work}/${pv.cap}</b></div>`;
+  let h=`<div class="card"><div class="opt"><button data-a="autoall" class="${S.autoAll?'on':''}">${S.autoAll?'✅':'⬜'} 🤖 Auto everything</button><button data-a="autosell" class="${S.autoSell?'on':''}">${S.autoSell?'✅':'⬜'} 💸 Auto-sell leftovers</button></div><div class="hint">${S.autoAll?'Every day the game picks how many to make and gives your crew jobs for you.':'Turn on 🤖 Auto everything and you never have to tap Auto again!'} ${S.autoSell?'Leftovers get sold at the end of the day (55% price).':''}</div></div><div class="hint" style="margin:6px 2px">Set your <b>price</b> and how many to <b>make today</b>. The day ends by itself when the ⏱️ clock runs out. 🏭 Work today: <b id="wk">${pv.work}/${pv.cap}</b></div>`;
   const tix=c=>MYTYPES.findIndex(t=>t.cats.includes(c));let lastT=-2;
   for(const p of unlocked().slice().sort((a,b)=>tix(a.cat)-tix(b.cat))){
     if(tix(p.cat)!==lastT){lastT=tix(p.cat);const t=MYTYPES[lastT];if(t)h+=`<h3 style="margin:14px 2px 0">${t.e} ${t.n} stuff</h3>`}
@@ -923,7 +924,7 @@ function reportHtml(R){
 
 /* ---------- actions ---------- */
 function afterDay(res){
-  const R=res.R;
+  const R=res.R;autoDay();save();
   if(R.profit>=0)sCash();else sBad();
   render();
   const tip=R.prod.filter(r=>r.want>r.sold*1.3&&r.want>=8).map(r=>P(r.id)).filter(Boolean);
@@ -941,6 +942,7 @@ function winScreen(){
   modal(`<div style="text-align:center"><div style="font-size:4.5em">🏆</div><h2>${esc(S.name)} is a Mega Corp!</h2><div class="hint">Your company is worth <b>${fm(netWorth())}</b> after <b>${S.day-1}</b> days!<br>You win! You can keep playing to get even bigger.</div></div>`,[{t:'Keep playing 🚀',c:'gold'}]);
 }
 function setPrice(id,v){const el=$('#pr-'+id);let step=parseFloat(el.step),mn=parseFloat(el.min),mx=parseFloat(el.max);v=clamp(Math.round(v/step)*step,mn,mx);S.pr[id]=r2(v);el.value=S.pr[id];liveUpdate()}
+function autoDay(){if(!S.autoAll)return;try{for(const p of unlocked())autoMake(p.id);autoCrew()}catch(e){}}
 function autoMake(id){
   const e=wantExp(id,S.pr[id],S.fore)*1.05;
   const trial=STORES.reduce((n,s)=>{const ss=S.stores[s.id];return n+((ss.st==='trial'||ss.st==='listed')&&ss.pid===id?ss.q:0)},0);
@@ -967,8 +969,10 @@ function act(a,el){
     case 'pm':{const e=$('#pr-'+id);setPrice(id,S.pr[id]+parseFloat(e.step)*parseInt(el.dataset.d)*(parseFloat(e.step)<1?2:1));break}
     case 'mk0':S.plan[id]=0;$('#mkr-'+id).value=0;liveUpdate();break;
     case 'mkauto':autoMake(id);break;
+    case 'autoall':{S.autoAll=!S.autoAll;if(S.autoAll)autoDay();save();const y=scrollY;render();scrollTo(0,y);break}
+    case 'autosell':{S.autoSell=!S.autoSell;save();const y=scrollY;render();scrollTo(0,y);break}
     case 'sell':{const n=S.stock[id]||0;if(!n)break;const money=r2(n*mpE(id)*.55);modal(`<h3>💸 Sell all ${n} ${P(id).e}?</h3><div class="hint">You get ${fm(money)} right now.</div>`,[{t:'Sell',c:'red',f:()=>{S.cash=r2(S.cash+money);S.stock[id]=0;save();sCash();render()}},{t:'No',c:'gray'}]);break}
-    case 'buy':{const p=P(id);if(S.cash<p.unlock)break;S.cash=r2(S.cash-p.unlock);S.un[id]=true;S.pr[id]=p.mp;S.plan[id]=0;save();sCash();render();break}
+    case 'buy':{const p=P(id);if(S.cash<p.unlock)break;S.cash=r2(S.cash-p.unlock);S.un[id]=true;S.pr[id]=p.mp;S.plan[id]=0;if(S.autoAll)autoMake(id);save();sCash();render();break}
     case 'ie':INV.e=v;INV.man=true;refreshInv();break;
     case 'ic':INV.cat=v;INV.man=true;refreshInv();break;
     case 'it':INV.tier=parseInt(v);refreshInv();break;
@@ -1012,7 +1016,7 @@ function act(a,el){
     case 'nst':NS.name=$('#shopname').value;NS.type=v;render();break;
     case 'openshop':{const i=S.shops.length;if(i>=MAXSHOPS)break;const fee=SHOPFEE.open[i];if(S.cash<fee)break;
       const nm=cleanName($('#shopname').value,16)||MYTYPES.find(t=>t.id===NS.type).n;
-      S.cash=r2(S.cash-fee);S.shops.push({name:nm,type:NS.type,belt:0,fin:0});NS.name='';save();sCash();render();break}
+      S.cash=r2(S.cash-fee);S.shops.push({name:nm,type:NS.type,belt:0,fin:0});NS.name='';autoDay();save();sCash();render();break}
   }
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;sTap();act(el.dataset.a,el)});
