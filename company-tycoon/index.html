@@ -97,11 +97,22 @@ th{opacity:.7;font-size:.82em}
 .itm{position:absolute;left:5px;top:-30px;font-size:24px;animation:itmdown linear infinite}
 @keyframes itmdown{from{top:-30px}to{top:100%}}
 .stns{display:flex;flex-direction:column;gap:10px}
-.sc{display:grid;grid-template-columns:1fr 54px 1fr;gap:6px;margin-top:6px;min-height:110px}
+.sc{display:grid;grid-template-columns:1fr 70px 1fr;gap:6px;margin-top:6px;min-height:110px}
 .col{display:flex;flex-direction:column;justify-content:space-around;align-items:flex-start;gap:8px}.col.r{align-items:flex-end;text-align:right}
 .bl{position:relative;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 3px #222;background:repeating-linear-gradient(180deg,#3b3b3b 0 14px,#555 14px 20px);animation:beltgo 1.2s linear infinite}
 .bl.b1{animation-duration:.9s}.bl.b2{animation-duration:.65s}.bl.b3{animation-duration:.45s}
-.bl .itm{left:14px;font-size:22px}
+.mv{position:absolute;top:-60px;left:0;right:0;text-align:center;animation:itmdown linear infinite}
+.stk{display:inline-flex;flex-direction:column-reverse;align-items:center;font-size:22px;line-height:.6;padding-top:8px}
+.drop{position:absolute;top:2px;left:0;right:0;text-align:center;font-size:20px;animation:plop 1s ease-in infinite}
+@keyframes plop{0%{transform:translateY(-8px);opacity:0}25%{opacity:1}100%{transform:translateY(46px);opacity:0}}
+.rack{display:grid;grid-template-columns:1fr 1fr;gap:4px;align-content:center;background:#2b3a2e;border:3px solid #6b4a1e;border-radius:8px;padding:6px;text-align:center;font-size:20px}
+.bx{animation:boxin 3s ease-in-out infinite}@keyframes boxin{0%,15%{opacity:.15;transform:scale(.6)}35%,100%{opacity:1;transform:scale(1)}}
+.road{position:relative;height:58px;margin-top:6px;border-radius:10px;background:#333;overflow:hidden}
+.road:before{content:'';position:absolute;left:0;right:0;top:50%;border-top:4px dashed #ffe07a;animation:roadgo 1s linear infinite;opacity:.7}
+@keyframes roadgo{from{background-position:0}to{background-position:20px}}
+.truck{position:absolute;top:8px;left:0;font-size:34px;transform:scaleX(-1);animation:drive 5s ease-in-out infinite}
+@keyframes drive{0%{left:-40px}60%,80%{left:calc(100% - 110px)}100%{left:calc(100% - 110px);opacity:0}}
+.shopx{position:absolute;right:8px;top:6px;font-size:36px}
 .arch{position:absolute;top:34%;left:0;right:0;height:12px;box-shadow:0 3px 0 #0006}
 .arch i{position:absolute;top:10px;width:6px;height:12px;border-radius:0 0 6px 6px;animation:drip2 .8s linear infinite}
 .arch i:nth-child(1){left:8%}.arch i:nth-child(2){left:32%;animation-delay:-.25s}.arch i:nth-child(3){left:58%;animation-delay:-.5s}.arch i:nth-child(4){left:80%;animation-delay:-.1s}
@@ -764,41 +775,70 @@ function autoCrew(){
   take('stock',stockN);take('pack',packN);take('deco',decoN);for(const w of left)w.role='make';
   WSEL=[];save();toast('⚖️ Everybody has a job! 🔨'+S.crew.filter(w=>w.role==='make').length+' 📦'+packN+' ✨'+decoN+' 🚚'+stockN);
 }
+/* what happens on the line, step by step, for each thing you sell */
+const RECIPES={burger:{base:'🍽️',steps:[['🥩','Put the patty'],['🧀','Add the cheese'],['🍅','Add the tomato'],['🥬','Add the lettuce'],['🍞','Put the bun on top']]},
+ taco:{base:'🫓',steps:[['🥩','Add the meat'],['🥬','Add lettuce'],['🧀','Add cheese']]},
+ pizza:{base:'🫓',steps:[['🍅','Spread the sauce'],['🧀','Add the cheese'],['🍄','Add toppings']]},
+ cake:{base:'🥣',steps:[['🥚','Crack the eggs'],['🔥','Bake it'],['🍓','Add cream and berries']]},
+ cookie:{base:'🥣',steps:[['🥚','Mix the dough'],['🔥','Bake it'],['🍫','Add choc chips']]},
+ ice:{base:'🥛',steps:[['🍓','Add flavor'],['🧊','Freeze it'],['🍦','Fill the cone']]},
+ juice:{base:'🥤',steps:[['🍊','Squeeze the fruit'],['🧊','Add ice'],['🥤','Fill the cup']]},
+ dog:{base:'🥣',steps:[['🥩','Add the meat'],['🥕','Add veggies'],['🦴','Add a crunchy bone']]},
+ cat:{base:'🧶',steps:[['🪶','Add a feather'],['🔔','Add a bell'],['🐟','Add fish smell']]},
+ teddy:{base:'🧵',steps:[['✂️','Cut the fabric'],['🪡','Sew the bear'],['☁️','Fill with fluff']]},
+ ball:{base:'🧵',steps:[['✂️','Cut the panels'],['🪡','Stitch it'],['💨','Pump air in']]}};
+const RECIPE_CAT={food:{base:'🍽️',steps:[['🥣','Mix the stuff'],['🔥','Cook it'],['🧂','Add flavor']]},
+ pets:{base:'🥣',steps:[['🥩','Add meat'],['🥕','Add veggies'],['🥣','Mix it']]},
+ toys:{base:'🧵',steps:[['✂️','Cut the pieces'],['🪡','Put it together'],['🎀','Add the details']]},
+ fun:{base:'🔩',steps:[['🔧','Build the frame'],['🪛','Add the parts'],['🎨','Paint it']]},
+ home:{base:'🪵',steps:[['🪚','Cut the wood'],['🔨','Build it'],['🛋️','Add soft parts']]},
+ tech:{base:'🔌',steps:[['💾','Add the chip'],['🖥️','Add the screen'],['🔋','Add the battery']]},
+ cars:{base:'🔩',steps:[['🛞','Add the wheels'],['⚙️','Put in the engine'],['🪟','Add the windows']]},
+ gems:{base:'🪙',steps:[['🔧','Make the setting'],['💎','Pick the stone'],['✨','Set the stone in']]}};
+function recipeFor(p){return (p&&(RECIPES[p.id]||RECIPE_CAT[p.cat]))||RECIPE_CAT.food}
+let PSEL=null;
 function tabLine(){
   if(LINESEL>=S.shops.length)LINESEL=0;
   const sh=S.shops[LINESEL],kt=MYTYPES.find(t=>t.id===sh.type),fk=FINK[sh.type],bl=sh.belt|0,fl=sh.fin|0;
   const us=unlocked().filter(p=>kt.cats.includes(p.cat)),pv=planPreview();
-  const faces=(list)=>list.length?list.map((x,i)=>`<span class="pp"><span class="wk ${x.id&&WSEL.includes(x.id)?'sel':''}" style="animation-delay:${(i*.17).toFixed(2)}s" ${x.id&&x.role?`data-a="who" data-id="${x.id}"`:''}>${x.em||x.e}</span><small>${esc((x.nm||x.n||'').split(' ')[0])}</small></span>`).join('')+'':'<span class="sub">nobody here yet — tap a worker, then Move</span>';
+  const pr=us.find(p=>p.id===PSEL)||us[0]||null,rc=recipeFor(pr),pe=pr?pr.e:kt.e;
   const by=r=>S.crew.filter(w=>w.role===r),bt=k=>S.bots.map(b=>ROBOTS.find(r=>r.id===b.t)).filter(r=>r.k===k).map(r=>({e:r.e,n:r.n}));
   const mk=capNow(),needW=Object.keys(pv.plan).reduce((a,id)=>a+pv.plan[id]*workOf(P(id)),0);
   const needBox=Object.keys(pv.plan).reduce((a,id)=>a+pv.plan[id]*boxPtsOf(P(id)),0);
   const need={make:needW>mk,pack:needBox>boxCap(),stock:(Object.values(pv.made).reduce((a,b)=>a+b,0)+Object.values(S.stock).reduce((a,b)=>a+b,0))>shelfCap()};
   const bad=k=>need[k]?'<span class="slow">⚠️ too slow!</span>':'<span class="fine">✅ keeping up</span>';
   const selW=S.crew.filter(w=>WSEL.includes(w.id));
+  const dur=(5-bl*.8).toFixed(1);
   const TOOL={make:'🔨',pack:'📦',deco:'🖌️',stock:'🛒'};
-  const beltItems=(raw)=>(raw?['🪵','🧱','⚙️']:(us.length?us:[{e:kt.e}]).slice(0,3).map(p=>p.e)).slice(0,3).map((e,k)=>`<span class="itm" style="animation-duration:${(5-bl*.8).toFixed(1)}s;animation-delay:-${(k*1.6).toFixed(1)}s">${e}</span>`).join('');
-  const fig=(x,i,role)=>`<span class="pp"><span class="who"><span class="wk ${x.id&&WSEL.includes(x.id)?'sel':''}" style="animation-delay:${(i*.21).toFixed(2)}s" ${x.id?`data-a="who" data-id="${x.id}"`:''}>${x.em||x.e}</span><span class="tool t-${role}" style="animation-delay:${(i*.21).toFixed(2)}s">${x.em?TOOL[role]:'⚡'}</span></span><small>${esc((x.nm||x.n||'').split(' ')[0])}</small></span>`;
-  const scene=(list,role)=>{const L=[],R=[];list.forEach((x,i)=>(i%2?R:L).push(fig(x,i,role)));
-    const slot=`<button class="slot" data-a="moveto" data-v="${role}">＋</button>`;for(let k=0;k<2;k++)((L.length<=R.length)?L:R).push(slot);
-    return `<div class="sc"><div class="col">${L.join('')}</div><div class="bl b${bl}">${beltItems(role==='make')}</div><div class="col r">${R.join('')}</div></div>`};
-  const st=(cls,e,t,sub,list,extra,role)=>`<div class="stn ${cls}"><div class="stn-h"><b>${e} ${t}</b>${extra||''}</div><div class="sub">${sub}</div>${scene(list,role)}<div class="opt" style="margin-top:6px"><span class="sub" style="align-self:center">${list.length} here</span><button class="small" style="flex:0 0 64px" data-a="adj" data-v="${role}" data-d="-1" ${by(role).length&&role!=='make'||by(role).length>1?'':'disabled'}>➖</button><button class="small" style="flex:0 0 64px" data-a="adj" data-v="${role}" data-d="1" ${S.crew.length-by(role).length>0?'':'disabled'}>➕</button>${selW.filter(w=>w.role!==role).length?`<button class="small gold" data-a="moveto" data-v="${role}">➡️ Move ${selW.length>1?selW.length+' people':esc(selW[0].nm)} here</button>`:''}</div></div>`;
+  const mv=(layers,k)=>`<span class="mv" style="animation-duration:${dur}s;animation-delay:-${(k*dur/2).toFixed(1)}s"><span class="stk">${layers.map(e=>`<span>${e}</span>`).join('')}</span></span>`;
+  const belt=(layers,drop)=>`<div class="bl b${bl}">${mv(layers,0)}${mv(layers,1)}${drop?`<span class="drop" style="animation-duration:${(+dur/2).toFixed(1)}s">${drop}</span>`:''}</div>`;
+  const fig=(x,i,role,tool)=>`<span class="pp"><span class="who"><span class="wk ${x.id&&WSEL.includes(x.id)?'sel':''}" style="animation-delay:${(i*.21).toFixed(2)}s" ${x.id?`data-a="who" data-id="${x.id}"`:''}>${x.em||x.e}</span><span class="tool t-${role}" style="animation-delay:${(i*.21).toFixed(2)}s">${x.em?(tool||TOOL[role]):'⚡'}</span></span><small>${esc((x.nm||x.n||'').split(' ')[0])}</small></span>`;
+  const slot=role=>`<button class="slot" data-a="moveto" data-v="${role}">＋</button>`;
+  const scene=(list,role,center,tool)=>{const L=[],R=[];list.forEach((x,i)=>(i%2?R:L).push(fig(x,i,role,tool)));((L.length<=R.length)?L:R).push(slot(role));
+    return `<div class="sc"><div class="col">${L.join('')}</div>${center}<div class="col r">${R.join('')}</div></div>`};
+  const ctrl=(role,list)=>`<div class="opt" style="margin-top:6px"><span class="sub" style="align-self:center">${list.length} here</span><button class="small" style="flex:0 0 64px" data-a="adj" data-v="${role}" data-d="-1" ${by(role).length&&role!=='make'||by(role).length>1?'':'disabled'}>➖</button><button class="small" style="flex:0 0 64px" data-a="adj" data-v="${role}" data-d="1" ${S.crew.length-by(role).length>0?'':'disabled'}>➕</button>${selW.filter(w=>w.role!==role).length?`<button class="small gold" data-a="moveto" data-v="${role}">➡️ Move ${selW.length>1?selW.length+' people':esc(selW[0].nm)} here</button>`:''}</div>`;
+  const seg=(cls,head,sub,body,style)=>`<div class="stn ${cls}" style="${style||''}"><div class="stn-h">${head}</div><div class="sub">${sub}</div>${body}</div>`;
+  const K=rc.steps.length,makers=by('make').concat(bt('make'));
+  let segs=seg('s0','<b>🏭 The belt starts</b>','Empty '+rc.base+' rolls in','<div class="sc"><div class="col sub">'+(pr?'Making: <b>'+esc(pr.n)+'</b>':'')+'</div>'+belt([rc.base])+'<div class="col r"></div></div>');
+  rc.steps.forEach((st,k)=>{
+    const sub=makers.filter((_,i)=>i%K===k),layers=[rc.base].concat(rc.steps.slice(0,k+1).map(x=>x[0]));
+    segs+=seg('s1',`<b>${st[0]} Step ${k+1}: ${st[1]}</b>${k===0?bad('make'):''}`,k===0?`🔨 Making · ${mk} work points a day`:'',scene(sub,'make',belt(layers,st[0]),st[0])+(k===K-1?ctrl('make',makers):''));
+  });
+  segs+=seg('s2',`<b>${fk.e} ${fk.t} machine</b><span class="fine">${fl?'+'+Math.round(FINLV[fl].b*100)+'% shoppers':''}</span>`,fl?fk.lv[fl-1]+' · power '+fm(FINLV[fl].up)+'/day':'No machine yet. Build one below!',
+    `<div class="sc"><div class="col"><span style="font-size:34px">${fl?fk.e:'🚫'}</span></div><div class="bl b${bl}">${mv([pe],0)}${mv([pe],1)}${fl?`<div class="arch" style="background:${fk.c}">${[1,2,3,4].map(()=>`<i style="background:${fk.c}"></i>`).join('')}</div>`:''}</div><div class="col r sub">${fl?fk.say:''}</div></div>`,fl?`border-color:${fk.c};background:${fk.bg}`:'');
+  segs+=seg('s3','<b>✨ Finishing</b><span class="fine">+'+Math.round(decoBonus()*100)+'% shoppers</span>',FINJOB[sh.type].sub,scene(by('deco'),'deco',belt([pe,'✨']),'🖌️')+ctrl('deco',by('deco')));
+  segs+=seg('s4','<b>📦 Boxing</b>'+bad('pack'),`${boxCap()} box points a day`,scene(by('pack').concat(bt('pack')),'pack',belt(['📦',pe]))+ctrl('pack',by('pack').concat(bt('pack'))));
+  const shelves=[0,1,2,3,4,5].map(k=>`<span class="bx" style="animation-delay:${(k*.5).toFixed(1)}s">📦</span>`).join('');
+  segs+=seg('s5','<b>🏬 Storage room</b>'+bad('stock'),`${shelfCap()} things a day can go on the shelves`,scene(by('stock'),'stock',`<div class="rack">${shelves}</div>`)+ctrl('stock',by('stock')));
+  segs+=seg('s6',`<b>🚚 Delivery</b>`,`The truck drives the boxes to ${esc(sh.name)}`,`<div class="road"><span class="truck">🚚</span><span class="shopx">${kt.e}</span></div><div class="sub" style="margin-top:4px">${us.length?us.map(p=>p.e).join(' '):'Nothing to sell here yet'}</div>`);
   const nb=BELT[bl+1],nf=FINLV[fl+1];
-  const items=(us.length?us:[{e:kt.e}]).slice(0,5).map((p,i)=>`<span class="itm" style="animation-duration:${(7-bl*1.2).toFixed(1)}s;animation-delay:-${(i*1.3).toFixed(1)}s">${p.e}</span>`).join('');
-  const drips=[1,2,3,4,5].map(()=>`<i style="background:${fk.c}"></i>`).join('');
-  return `<div class="card"><h3>🏭 Your production lines</h3><div class="hint">Every store has its <b>own conveyor belt</b> and its <b>own machine</b> for the stuff it sells. Your crew works on all of them.</div>
-   <div class="hint" style="margin-top:6px">${selW.length?`👉 <b>${selW.length>1?selW.length+' workers':esc(selW[0].nm)}</b> picked. Tap a station's <b>➡️ Move</b> button! (Tap more workers to pick a whole group.)`:'👆 Tap workers to pick them (as many as you want), then tap <b>➡️ Move here</b>. Or use ➖ and ➕ on a station to move one at a time.'}</div>
+  return `<div class="card"><h3>🏭 Your production lines</h3><div class="hint">Every store has its <b>own conveyor belt</b> and its <b>own machine</b>. Watch your thing get built step by step!</div>
    <div class="hint" style="margin-top:6px">👷 All <b>${S.crew.length}</b> workers are on the line: ${Object.keys(TRADES).map(t=>TRADES[t].e+' '+by(t).length).join(' · ')}${S.bots.length?' · 🤖 '+S.bots.length+' robot'+(S.bots.length===1?'':'s'):''}</div>
+   <div class="hint" style="margin-top:6px">${selW.length?`👉 <b>${selW.length>1?selW.length+' workers':esc(selW[0].nm)}</b> picked. Tap any <b>＋</b> spot or <b>➡️ Move</b> button! (Tap more workers to pick a group.)`:'👆 Tap workers to pick them, then tap a <b>＋</b> spot to put them to work there.'}</div>
    <div style="margin-top:6px"><button class="small gold" data-a="autocrew">⚖️ Auto-assign my crew</button></div>
-   <div class="opt" style="margin-top:6px">${S.shops.map((x,i)=>`<button class="small ${i===LINESEL?'on':''}" data-a="line" data-i="${i}">${MYTYPES.find(t=>t.id===x.type).e} ${esc(x.name)}</button>`).join('')}</div></div>
-  <div class="line"><div class="stns">
-   ${st('s1','🔨','Making',`${mk} work points a day`,by('make').concat(bt('make')),bad('make'),'make')}
-   <div class="stn s2" style="${fl?`border-color:${fk.c};background:${fk.bg}`:''}"><div class="stn-h"><b>${fk.e} ${fk.t} machine</b><span class="fine">${fl?'+'+Math.round(FINLV[fl].b*100)+'% shoppers':''}</span></div><div class="sub">${fl?fk.lv[fl-1]+' · power '+fm(FINLV[fl].up)+'/day':'No machine yet. Build one below!'}</div>
-    <div class="sc"><div class="col"><span style="font-size:34px">${fl?fk.e:'🚫'}</span></div><div class="bl b${bl}">${beltItems(false)}${fl?`<div class="arch" style="background:${fk.c}">${[1,2,3,4].map(()=>`<i style="background:${fk.c}"></i>`).join('')}</div>`:''}</div><div class="col r sub">${fl?fk.say:''}</div></div></div>
-   ${st('s3','✨','Finishing',FINJOB[sh.type].sub,by('deco'),'<span class="fine">+'+Math.round(decoBonus()*100)+'% shoppers</span>','deco')}
-   ${st('s4','📦','Boxing',`${boxCap()} box points a day`,by('pack').concat(bt('pack')),bad('pack'),'pack')}
-   ${st('s5','🚚','Stocking',`${shelfCap()} things a day on shelves`,by('stock'),bad('stock'),'stock')}
-   <div class="stn s6"><div class="stn-h"><b>${kt.e} ${esc(sh.name)}</b></div><div class="sub">${us.length?us.map(p=>p.e).join(' '):'Nothing to sell here yet'}</div></div>
-  </div></div>
+   <div class="opt" style="margin-top:6px">${S.shops.map((x,i)=>`<button class="small ${i===LINESEL?'on':''}" data-a="line" data-i="${i}">${MYTYPES.find(t=>t.id===x.type).e} ${esc(x.name)}</button>`).join('')}</div>
+   ${us.length>1?`<div class="hint" style="margin-top:6px">Show how we make:</div><div class="opt">${us.map(p=>`<button class="small ${pr&&p.id===pr.id?'on':''}" data-a="lprod" data-id="${p.id}">${p.e}</button>`).join('')}</div>`:''}</div>
+  <div class="line"><div class="stns">${segs}</div></div>
   <div class="card"><h3>⚙️ Upgrade ${esc(sh.name)}'s line</h3>
    <div class="row sp"><span>🏭 <b>${BELT[bl].n}</b><br><span class="sub">${bl?'Everything here takes '+Math.round((1-1/BELT[bl].m)*100)+'% less work':'Normal speed'}</span></span>${nb?`<button class="small gold" data-a="upl" data-v="belt" data-i="${LINESEL}" ${S.cash<nb.cost?'disabled':''}>⏫ ${nb.n} ${fm(nb.cost)}</button>`:'<span class="fine">MAX 🎉</span>'}</div>
    <div class="row sp" style="margin-top:10px"><span>${fk.e} <b>${fl?fk.lv[fl-1]:fk.t+' machine'}</b><br><span class="sub">${fl?fk.say+' +'+Math.round(FINLV[fl].b*100)+'% shoppers':fk.say}</span></span>${nf?`<button class="small gold" data-a="upl" data-v="fin" data-i="${LINESEL}" ${S.cash<nf.cost?'disabled':''}>⏫ ${fl?fk.lv[fl]:'Build it'} ${fm(nf.cost)}</button>`:'<span class="fine">MAX 🎉</span>'}</div>
@@ -806,12 +846,12 @@ function tabLine(){
 }
 function tabCrew(){
   const free=seats()-usedSeats(),mk=capNow();
-  let h=`<div class="card"><h3>👷 Your crew: ${usedSeats()}/${seats()} spots</h3><div class="hint">Your ${esc(level().n.toLowerCase())} has room for <b>${seats()}</b> workers. Workers get paid <b>every day</b>.
+  let h=`<div class="card"><h3>👷 Your crew: ${usedSeats()}/${seats()} spots</h3><div class="hint">Your ${esc(level().n.toLowerCase())} has room for <b>${seats()}</b> workers. Workers get paid <b>every day</b>. Pick each worker's job with the buttons. <b>🗑️ Fire</b> makes them leave for good!
    <br>🔨 Making: <b>${mk}</b> work points a day<br>📦 Boxing: <b>${boxCap()}</b> box points a day (big stuff like chairs, tables and beds needs boxing!)<br>🚚 Stocking: <b>${shelfCap()}</b> things a day can reach your shelves (<b>60</b> per store + your stockers)<br>🎁 Nice boxes <b>+${Math.round(packBonus()*100)}%</b> · ✨ Finishing <b>+${Math.round(decoBonus()*100)}%</b> · machines (see 🏭 Line) make some things even better</div></div>`;
   for(const w of S.crew){
     h+=`<div class="card sub"><div class="row sp"><span style="font-size:1.6em">${w.em}</span><div style="flex:1;margin-left:8px"><b>${esc(w.nm)}</b> <span class="sub">· ${fm(w.wage)}/day</span><br>${Object.keys(TRADES).map(t=>`<span class="sub" style="white-space:nowrap">${TRADES[t].e}${stars(w[TRADES[t].k])}</span>`).join(' ')}</div></div>
      <div class="hint">Works at: <b>${TRADES[w.role].e} ${TRADES[w.role].n}</b>${w.role==='make'?` (${pts(w)} points)`:''}</div>
-     <div class="opt">${Object.keys(TRADES).map(t=>`<button class="small ${w.role===t?'on':''}" data-a="role" data-id="${w.id}" data-v="${t}">${TRADES[t].e} ${TRADES[t].n}</button>`).join('')}<button class="small" data-a="fire" data-id="${w.id}">👋 Let go</button></div></div>`}
+     <div class="opt">${Object.keys(TRADES).map(t=>`<button class="small ${w.role===t?'on':''}" data-a="role" data-id="${w.id}" data-v="${t}">${TRADES[t].e} ${TRADES[t].n}</button>`).join('')}<button class="small" data-a="fire" data-id="${w.id}">🗑️ Fire</button></div></div>`}
   h+=`<h3>🧑‍💼 People who want a job</h3><div class="hint">${free>0?`You have <b>${free}</b> free spot${free===1?'':'s'}. Hiring costs <b>4 days</b> of pay up front.`:'<span class="warn">⚠️ No free spots! Buy more land in 🛠️ Upgrades, or let someone go.</span>'}</div>`;
   for(const w of S.apps){
     const fee=w.wage*4;
@@ -943,6 +983,7 @@ function act(a,el){
       if(v==='belt'){const n=BELT[(sh.belt|0)+1];if(n&&S.cash>=n.cost){S.cash=r2(S.cash-n.cost);sh.belt=(sh.belt|0)+1;save();sCash();toast('🏭 '+n.n+' for '+sh.name+'! Stuff takes '+Math.round((1-1/n.m)*100)+'% less work');render()}}
       else{const n=FINLV[(sh.fin|0)+1],k=FINK[sh.type];if(n&&S.cash>=n.cost){S.cash=r2(S.cash-n.cost);sh.fin=(sh.fin|0)+1;save();sCash();toast(k.e+' '+k.lv[sh.fin-1]+' is running!');render()}}break}
     case 'line':{LINESEL=+el.dataset.i;render();break}
+    case 'lprod':{PSEL=id;const y=scrollY;render();scrollTo(0,y);break}
     case 'autocrew':{autoCrew();const y=scrollY;render();scrollTo(0,y);break}
     case 'who':{const w=S.crew.find(x=>x.id===id);if(w){WSEL=WSEL.includes(id)?WSEL.filter(x=>x!==id):WSEL.concat(id);const y=scrollY;render();scrollTo(0,y)}break}
     case 'moveto':{const ws=S.crew.filter(w=>WSEL.includes(w.id));if(!ws.length){toast('👆 Tap a worker first, then tap a ＋ spot!');break}if(ws.length&&TRADES[v]){ws.forEach(w=>w.role=v);toast((ws.length>1?ws.length+' workers':ws[0].em+' '+ws[0].nm)+' now work'+(ws.length>1?'':'s')+' at '+TRADES[v].e+' '+TRADES[v].n+'!');WSEL=[];save();const y=scrollY;render();scrollTo(0,y)}break}
@@ -953,7 +994,9 @@ function act(a,el){
       save();{const y=scrollY;render();scrollTo(0,y)}break}
     case 'buybot':{const r=ROBOTS.find(x=>x.id===v);if(r&&usedSeats()<seats()&&S.cash>=r.cost){S.cash=r2(S.cash-r.cost);S.bots.push({id:'b'+wid(),t:r.id});save();sCash();toast('🤖 '+r.n+' is working!');render()}break}
     case 'sellbot':{const b=S.bots.find(x=>x.id===id);if(b){const r=ROBOTS.find(x=>x.id===b.t);S.cash=r2(S.cash+Math.round(r.cost/2));S.bots=S.bots.filter(x=>x.id!==id);save();sCash();render()}break}
-    case 'fire':{if(S.crew.length>1){S.crew=S.crew.filter(x=>x.id!==id);save();render()}else toast('You need at least one worker!');break}
+    case 'fire':{const w=S.crew.find(x=>x.id===id);if(!w)break;if(S.crew.length<=1){toast('You need at least one worker!');break}
+      modal(`<div style="text-align:center"><div style="font-size:3.5em">${w.em}</div><h3>Fire ${esc(w.nm)}?</h3><div class="hint"><b>${esc(w.nm)} will leave your company for good!</b><br>If you just want them to work somewhere else, use the job buttons (🔨 📦 ✨ 🚚) or the 🏭 Line tab instead.</div></div>`,
+        [{t:'No, keep '+esc(w.nm),c:'gold'},{t:'🗑️ Yes, fire',c:'gray',f:()=>{S.crew=S.crew.filter(x=>x.id!==id);if(WSEL.includes(id))WSEL=WSEL.filter(x=>x!==id);save();render();toast(w.nm+' left the company')}}]);break}
     case 'talk':{const t=$('#tk-'+id);if(t)t.style.display='block';break}
     case 'hire':{const w=S.apps.find(x=>x.id===id);if(!w||usedSeats()>=seats())break;const fee=w.wage*4;if(S.cash<fee)break;S.cash=r2(S.cash-fee);S.apps=S.apps.filter(x=>x.id!==id);S.crew.push(w);fillApps();save();sCash();toast('🎉 '+w.nm+' joined your crew!');render();break}
     case 'moreapps':{if(S.cash>=15){S.cash=r2(S.cash-15);S.apps=[];fillApps();save();sCash();render()}break}
