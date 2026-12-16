@@ -651,7 +651,7 @@ function tabMake(){
      <div class="pr"><button class="small" data-a="pm" data-id="${id}" data-d="-1">−</button><div class="val" id="pv-${id}">${fp(price)}</div><button class="small" data-a="pm" data-id="${id}" data-d="1">+</button><div class="face" id="pf-${id}">${f[0]}</div><div class="sub" id="pt-${id}" style="flex:1">${f[1]}</div></div>
      <input type="range" id="pr-${id}" data-k="price" data-id="${id}" min="${r2(Math.max(step,mpE(id)*.5))}" max="${r2(mpE(id)*2.2)}" step="${step}" value="${price}">
      <div class="row sp" style="margin-top:2px"><b>Make today: <span id="mk-${id}" style="color:var(--gold);font-family:'Lilita One';font-size:1.3em">${S.plan[id]||0}</span></b><span class="row"><button class="small gray" data-a="mk0" data-id="${id}">0</button><button class="small green" data-a="mkauto" data-id="${id}">🤖 Auto</button></span></div>
-     <input type="range" id="mkr-${id}" data-k="make" data-id="${id}" min="0" max="${Math.max(10,Math.ceil(Math.max(capNow(),30)/workOf(p)))}" step="1" value="${S.plan[id]||0}">
+     <input type="range" id="mkr-${id}" data-k="make" data-id="${id}" min="0" max="${(()=>{const capMax=Math.max(10,Math.ceil(Math.max(capNow(),30)/workOf(p))),dem=Math.ceil(wantExp(id,S.pr[id],S.fore)*3/10)*10;return Math.max(S.plan[id]||0,Math.min(capMax,Math.max(30,dem)))})()}" step="1" value="${S.plan[id]||0}">
      <div class="hint warn" id="lm-${id}"></div>
      <div class="hint" id="es-${id}">👥 Today: ${estText(id)}${ls?` · Yesterday: sold ${ls.sold} of ${ls.want} wanted`:''}</div>
      ${(S.stock[id]||0)>0?`<div style="margin-top:6px"><button class="small red" data-a="sell" data-id="${id}">💸 Sell all stock (55% price)</button></div>`:''}
