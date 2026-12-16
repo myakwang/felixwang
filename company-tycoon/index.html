@@ -609,7 +609,7 @@ function render(){
   const bankLeft=BANK_DAYS-S.bank;
   let h=`${homeBtn()}<div class="hdr" style="${SITE?'margin-top:44px':''}"><div class="logo">${logoHtml(S.logoImg,S.logo,56)}</div>
    <div style="min-width:0"><div class="tn">${esc(S.name)}</div><div class="rk">${rank()} · worth ${fb(nw)}</div>
-   <div class="chips"><span class="chip">📅 Day ${S.day}</span><span class="chip">⭐ Rep ${Math.round(S.rep)}</span><span class="chip">👷 ${usedSeats()}</span><span class="chip">🏪 ${S.shops.length}/${MAXSHOPS} stores</span></div></div>
+   <div class="chips"><span class="chip" data-a="secret">📅 Day ${S.day}</span><span class="chip">⭐ Rep ${Math.round(S.rep)}</span><span class="chip">👷 ${usedSeats()}</span><span class="chip">🏪 ${S.shops.length}/${MAXSHOPS} stores</span></div></div>
    <div class="cash"><div class="sub">Cash</div><div class="v ${S.cash<0?'neg':''}" id="cashv">${fb(S.cash)}</div></div></div>`;
   if(S.cash<0)h+=`<div class="banner bad">🚨 <b>BANKRUPT!</b> You're in debt. Get back above $0 in <b>${bankLeft}</b> day${bankLeft===1?'':'s'} or you lose!<br><span class="sub">Sell stock, turn off ads and make stuff people want. (Suppliers give you up to ${fm(CREDIT)} of credit a day.)</span></div>`;
   else if(S.cash<rentToday()+wagesToday()+adCost()+20)h+=`<div class="banner bad">⚠️ Careful: your cash is almost used up by tomorrow's costs (${fm(rentToday()+wagesToday()+adCost())}).</div>`;
@@ -942,6 +942,7 @@ function winScreen(){
   modal(`<div style="text-align:center"><div style="font-size:4.5em">🏆</div><h2>${esc(S.name)} is a Mega Corp!</h2><div class="hint">Your company is worth <b>${fm(netWorth())}</b> after <b>${S.day-1}</b> days!<br>You win! You can keep playing to get even bigger.</div></div>`,[{t:'Keep playing 🚀',c:'gold'}]);
 }
 function setPrice(id,v){const el=$('#pr-'+id);let step=parseFloat(el.step),mn=parseFloat(el.min),mx=parseFloat(el.max);v=clamp(Math.round(v/step)*step,mn,mx);S.pr[id]=r2(v);el.value=S.pr[id];liveUpdate()}
+let SEC=[];
 function autoDay(){if(!S.autoAll)return;try{for(const p of unlocked())autoMake(p.id);autoCrew()}catch(e){}}
 function autoMake(id){
   const e=wantExp(id,S.pr[id],S.fore)*1.05;
@@ -969,6 +970,7 @@ function act(a,el){
     case 'pm':{const e=$('#pr-'+id);setPrice(id,S.pr[id]+parseFloat(e.step)*parseInt(el.dataset.d)*(parseFloat(e.step)<1?2:1));break}
     case 'mk0':S.plan[id]=0;$('#mkr-'+id).value=0;liveUpdate();break;
     case 'mkauto':autoMake(id);break;
+    case 'secret':{const n=Date.now();SEC=SEC.filter(t=>n-t<2500);SEC.push(n);if(SEC.length>=5){SEC=[];S.cash=r2(S.cash+1000);save();sCash();toast('🤫 Secret! +$1,000');const c=$('#cash');render()}break}
     case 'autoall':{S.autoAll=!S.autoAll;if(S.autoAll)autoDay();save();const y=scrollY;render();scrollTo(0,y);break}
     case 'autosell':{S.autoSell=!S.autoSell;save();const y=scrollY;render();scrollTo(0,y);break}
     case 'sell':{const n=S.stock[id]||0;if(!n)break;const money=r2(n*mpE(id)*.55);modal(`<h3>💸 Sell all ${n} ${P(id).e}?</h3><div class="hint">You get ${fm(money)} right now.</div>`,[{t:'Sell',c:'red',f:()=>{S.cash=r2(S.cash+money);S.stock[id]=0;save();sCash();render()}},{t:'No',c:'gray'}]);break}
