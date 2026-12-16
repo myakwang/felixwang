@@ -96,7 +96,25 @@ th{opacity:.7;font-size:.82em}
 .line .items{position:absolute;left:6px;top:0;bottom:0;width:34px;overflow:hidden;border-radius:10px;pointer-events:none}
 .itm{position:absolute;left:5px;top:-30px;font-size:24px;animation:itmdown linear infinite}
 @keyframes itmdown{from{top:-30px}to{top:100%}}
-.stns{margin-left:50px;display:flex;flex-direction:column;gap:8px}
+.stns{display:flex;flex-direction:column;gap:10px}
+.sc{display:grid;grid-template-columns:1fr 54px 1fr;gap:6px;margin-top:6px;min-height:110px}
+.col{display:flex;flex-direction:column;justify-content:space-around;align-items:flex-start;gap:8px}.col.r{align-items:flex-end;text-align:right}
+.bl{position:relative;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 3px #222;background:repeating-linear-gradient(180deg,#3b3b3b 0 14px,#555 14px 20px);animation:beltgo 1.2s linear infinite}
+.bl.b1{animation-duration:.9s}.bl.b2{animation-duration:.65s}.bl.b3{animation-duration:.45s}
+.bl .itm{left:14px;font-size:22px}
+.arch{position:absolute;top:34%;left:0;right:0;height:12px;box-shadow:0 3px 0 #0006}
+.arch i{position:absolute;top:10px;width:6px;height:12px;border-radius:0 0 6px 6px;animation:drip2 .8s linear infinite}
+.arch i:nth-child(1){left:8%}.arch i:nth-child(2){left:32%;animation-delay:-.25s}.arch i:nth-child(3){left:58%;animation-delay:-.5s}.arch i:nth-child(4){left:80%;animation-delay:-.1s}
+@keyframes drip2{from{transform:translateY(0);opacity:1}to{transform:translateY(34px);opacity:.3}}
+.who{display:flex;align-items:center;gap:0}.col.r .who{flex-direction:row-reverse}
+.tool{font-size:22px;display:inline-block;transform-origin:50% 90%}
+.t-make{animation:hit .55s ease-in-out infinite alternate}.col .t-make{transform-origin:10% 90%}.col.r .t-make{transform-origin:90% 90%}
+@keyframes hit{from{transform:rotate(-35deg)}to{transform:rotate(25deg)}}
+.t-pack{animation:lift .9s ease-in-out infinite alternate}@keyframes lift{from{transform:translateY(4px) scale(.9)}to{transform:translateY(-6px) scale(1.1)}}
+.t-deco{animation:paint .6s ease-in-out infinite alternate}@keyframes paint{from{transform:translateX(-5px) rotate(-15deg)}to{transform:translateX(5px) rotate(15deg)}}
+.t-stock{animation:push 1s ease-in-out infinite alternate}@keyframes push{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
+.col.r .t-stock{animation-direction:alternate-reverse}
+.slot{width:46px;height:46px;border-radius:50%;border:3px dashed #7dffb088;background:transparent;color:#7dffb0;font-size:22px;font-weight:900;padding:0}
 .stn{background:#0f4a39;border:3px solid #2a8f6a;border-radius:14px;padding:8px 10px}
 .stn.on{border-color:#7b4a1e;background:#2b1a0e}
 .stn-h{display:flex;justify-content:space-between;gap:6px}
@@ -757,7 +775,13 @@ function tabLine(){
   const need={make:needW>mk,pack:needBox>boxCap(),stock:(Object.values(pv.made).reduce((a,b)=>a+b,0)+Object.values(S.stock).reduce((a,b)=>a+b,0))>shelfCap()};
   const bad=k=>need[k]?'<span class="slow">⚠️ too slow!</span>':'<span class="fine">✅ keeping up</span>';
   const selW=S.crew.filter(w=>WSEL.includes(w.id));
-  const st=(cls,e,t,sub,body,extra,role)=>`<div class="stn ${cls}"><div class="stn-h"><b>${e} ${t}</b>${extra||''}</div><div class="sub">${sub}</div><div class="faces">${body}</div><div class="opt" style="margin-top:6px"><span class="sub" style="align-self:center">${by(role).length+(role==='make'?bt('make').length:role==='pack'?bt('pack').length:0)} here</span><button class="small" style="flex:0 0 64px" data-a="adj" data-v="${role}" data-d="-1" ${by(role).length&&role!=='make'||by(role).length>1?'':'disabled'}>➖</button><button class="small" style="flex:0 0 64px" data-a="adj" data-v="${role}" data-d="1" ${S.crew.length-by(role).length>0?'':'disabled'}>➕</button>${selW.filter(w=>w.role!==role).length?`<button class="small gold" data-a="moveto" data-v="${role}">➡️ Move ${selW.length>1?selW.length+' people':esc(selW[0].nm)} here</button>`:''}</div></div>`;
+  const TOOL={make:'🔨',pack:'📦',deco:'🖌️',stock:'🛒'};
+  const beltItems=(raw)=>(raw?['🪵','🧱','⚙️']:(us.length?us:[{e:kt.e}]).slice(0,3).map(p=>p.e)).slice(0,3).map((e,k)=>`<span class="itm" style="animation-duration:${(5-bl*.8).toFixed(1)}s;animation-delay:-${(k*1.6).toFixed(1)}s">${e}</span>`).join('');
+  const fig=(x,i,role)=>`<span class="pp"><span class="who"><span class="wk ${x.id&&WSEL.includes(x.id)?'sel':''}" style="animation-delay:${(i*.21).toFixed(2)}s" ${x.id?`data-a="who" data-id="${x.id}"`:''}>${x.em||x.e}</span><span class="tool t-${role}" style="animation-delay:${(i*.21).toFixed(2)}s">${x.em?TOOL[role]:'⚡'}</span></span><small>${esc((x.nm||x.n||'').split(' ')[0])}</small></span>`;
+  const scene=(list,role)=>{const L=[],R=[];list.forEach((x,i)=>(i%2?R:L).push(fig(x,i,role)));
+    const slot=`<button class="slot" data-a="moveto" data-v="${role}">＋</button>`;for(let k=0;k<2;k++)((L.length<=R.length)?L:R).push(slot);
+    return `<div class="sc"><div class="col">${L.join('')}</div><div class="bl b${bl}">${beltItems(role==='make')}</div><div class="col r">${R.join('')}</div></div>`};
+  const st=(cls,e,t,sub,list,extra,role)=>`<div class="stn ${cls}"><div class="stn-h"><b>${e} ${t}</b>${extra||''}</div><div class="sub">${sub}</div>${scene(list,role)}<div class="opt" style="margin-top:6px"><span class="sub" style="align-self:center">${list.length} here</span><button class="small" style="flex:0 0 64px" data-a="adj" data-v="${role}" data-d="-1" ${by(role).length&&role!=='make'||by(role).length>1?'':'disabled'}>➖</button><button class="small" style="flex:0 0 64px" data-a="adj" data-v="${role}" data-d="1" ${S.crew.length-by(role).length>0?'':'disabled'}>➕</button>${selW.filter(w=>w.role!==role).length?`<button class="small gold" data-a="moveto" data-v="${role}">➡️ Move ${selW.length>1?selW.length+' people':esc(selW[0].nm)} here</button>`:''}</div></div>`;
   const nb=BELT[bl+1],nf=FINLV[fl+1];
   const items=(us.length?us:[{e:kt.e}]).slice(0,5).map((p,i)=>`<span class="itm" style="animation-duration:${(7-bl*1.2).toFixed(1)}s;animation-delay:-${(i*1.3).toFixed(1)}s">${p.e}</span>`).join('');
   const drips=[1,2,3,4,5].map(()=>`<i style="background:${fk.c}"></i>`).join('');
@@ -766,12 +790,13 @@ function tabLine(){
    <div class="hint" style="margin-top:6px">👷 All <b>${S.crew.length}</b> workers are on the line: ${Object.keys(TRADES).map(t=>TRADES[t].e+' '+by(t).length).join(' · ')}${S.bots.length?' · 🤖 '+S.bots.length+' robot'+(S.bots.length===1?'':'s'):''}</div>
    <div style="margin-top:6px"><button class="small gold" data-a="autocrew">⚖️ Auto-assign my crew</button></div>
    <div class="opt" style="margin-top:6px">${S.shops.map((x,i)=>`<button class="small ${i===LINESEL?'on':''}" data-a="line" data-i="${i}">${MYTYPES.find(t=>t.id===x.type).e} ${esc(x.name)}</button>`).join('')}</div></div>
-  <div class="line"><div class="belt b${bl}"></div><div class="items">${items}</div><div class="stns">
-   ${st('s1','🔨','Making',`${mk} work points a day`,faces(by('make').concat(bt('make'))),bad('make'),'make')}
-   <div class="stn s2" style="${fl?`border-color:${fk.c};background:${fk.bg}`:''}"><div class="stn-h"><b>${fk.e} ${fk.t}</b><span class="fine">${fl?'+'+Math.round(FINLV[fl].b*100)+'% shoppers':''}</span></div><div class="sub">${fl?fk.lv[fl-1]+' · power '+fm(FINLV[fl].up)+'/day':'No machine yet'}</div>${fl?`<div class="choc" style="background:${fk.bg}">${drips}</div>`:''}</div>
-   ${st('s3','✨','Finishing',FINJOB[sh.type].sub,faces(by('deco')),'<span class="fine">+'+Math.round(decoBonus()*100)+'% shoppers</span>','deco')}
-   ${st('s4','📦','Boxing',`${boxCap()} box points a day`,faces(by('pack').concat(bt('pack'))),bad('pack'),'pack')}
-   ${st('s5','🚚','Stocking',`${shelfCap()} things a day on shelves`,faces(by('stock')),bad('stock'),'stock')}
+  <div class="line"><div class="stns">
+   ${st('s1','🔨','Making',`${mk} work points a day`,by('make').concat(bt('make')),bad('make'),'make')}
+   <div class="stn s2" style="${fl?`border-color:${fk.c};background:${fk.bg}`:''}"><div class="stn-h"><b>${fk.e} ${fk.t} machine</b><span class="fine">${fl?'+'+Math.round(FINLV[fl].b*100)+'% shoppers':''}</span></div><div class="sub">${fl?fk.lv[fl-1]+' · power '+fm(FINLV[fl].up)+'/day':'No machine yet. Build one below!'}</div>
+    <div class="sc"><div class="col"><span style="font-size:34px">${fl?fk.e:'🚫'}</span></div><div class="bl b${bl}">${beltItems(false)}${fl?`<div class="arch" style="background:${fk.c}">${[1,2,3,4].map(()=>`<i style="background:${fk.c}"></i>`).join('')}</div>`:''}</div><div class="col r sub">${fl?fk.say:''}</div></div></div>
+   ${st('s3','✨','Finishing',FINJOB[sh.type].sub,by('deco'),'<span class="fine">+'+Math.round(decoBonus()*100)+'% shoppers</span>','deco')}
+   ${st('s4','📦','Boxing',`${boxCap()} box points a day`,by('pack').concat(bt('pack')),bad('pack'),'pack')}
+   ${st('s5','🚚','Stocking',`${shelfCap()} things a day on shelves`,by('stock'),bad('stock'),'stock')}
    <div class="stn s6"><div class="stn-h"><b>${kt.e} ${esc(sh.name)}</b></div><div class="sub">${us.length?us.map(p=>p.e).join(' '):'Nothing to sell here yet'}</div></div>
   </div></div>
   <div class="card"><h3>⚙️ Upgrade ${esc(sh.name)}'s line</h3>
@@ -920,7 +945,7 @@ function act(a,el){
     case 'line':{LINESEL=+el.dataset.i;render();break}
     case 'autocrew':{autoCrew();const y=scrollY;render();scrollTo(0,y);break}
     case 'who':{const w=S.crew.find(x=>x.id===id);if(w){WSEL=WSEL.includes(id)?WSEL.filter(x=>x!==id):WSEL.concat(id);const y=scrollY;render();scrollTo(0,y)}break}
-    case 'moveto':{const ws=S.crew.filter(w=>WSEL.includes(w.id));if(ws.length&&TRADES[v]){ws.forEach(w=>w.role=v);toast((ws.length>1?ws.length+' workers':ws[0].em+' '+ws[0].nm)+' now work'+(ws.length>1?'':'s')+' at '+TRADES[v].e+' '+TRADES[v].n+'!');WSEL=[];save();const y=scrollY;render();scrollTo(0,y)}break}
+    case 'moveto':{const ws=S.crew.filter(w=>WSEL.includes(w.id));if(!ws.length){toast('👆 Tap a worker first, then tap a ＋ spot!');break}if(ws.length&&TRADES[v]){ws.forEach(w=>w.role=v);toast((ws.length>1?ws.length+' workers':ws[0].em+' '+ws[0].nm)+' now work'+(ws.length>1?'':'s')+' at '+TRADES[v].e+' '+TRADES[v].n+'!');WSEL=[];save();const y=scrollY;render();scrollTo(0,y)}break}
     case 'adj':{const d=+el.dataset.d,key=TRADES[v].k;
       if(d>0){/* bring one here: from the station with the most people */const from=Object.keys(TRADES).filter(r=>r!==v).sort((a,b)=>S.crew.filter(w=>w.role===b).length-S.crew.filter(w=>w.role===a).length)[0];
         const c=S.crew.filter(w=>w.role===from).sort((a,b)=>b[key]-a[key])[0];if(c)c.role=v}
