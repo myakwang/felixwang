@@ -407,7 +407,7 @@ function fixSave(v){
   if(!(v.day>=1))v.day=1;if(!(v.fac>=1&&v.fac<=FACT.length))v.fac=1;if(!ADS[v.ad])v.ad=0;
   if(!Array.isArray(v.crew)){const keep=S;S=v;v.wid=0;v.crew=[];const n=Math.max(1,FACT[v.fac-1].seats-1),nm=['Mia','Leo','Sam','Ava','Zoe','Max','Ivy','Ben'];
     for(let i=0;i<n;i++){const w=newWorker('make',3);w.mk=3;w.wage=wageFor(w);w.nm=i<nm.length?nm[i]:w.nm;v.crew.push(w)}S=keep}
-  if(!Array.isArray(v.bots))v.bots=[];v.bots=v.bots.filter(b=>b&&b.t).map(b=>{if(b.t==='m2')b.t='m1';if(b.t==='b2')b.t='b1';return b}).filter(b=>ROBOTS.some(r=>r.id===b.t));if(!Array.isArray(v.apps))v.apps=[];if(!(v.wid>=0))v.wid=v.crew.length;
+  if(!Array.isArray(v.bots))v.bots=[];{const seen={};v.bots=(v.bots||[]).filter(b=>{if(!b||seen[b.t==='m2'?'m1':b.t==='b2'?'b1':b.t])return false;seen[b.t==='m2'?'m1':b.t==='b2'?'b1':b.t]=1;return true})}v.bots=v.bots.filter(b=>b&&b.t).map(b=>{if(b.t==='m2')b.t='m1';if(b.t==='b2')b.t='b1';return b}).filter(b=>ROBOTS.some(r=>r.id===b.t));if(!Array.isArray(v.apps))v.apps=[];if(!(v.wid>=0))v.wid=v.crew.length;
   v.crew=v.crew.filter(w=>w&&TRADES[w.role]&&w.mk>=1);v.crew.forEach(w=>{w.dc=w.dc||1;w.st=w.st||1;w.pk=w.pk||1});v.apps.forEach(w=>{w.dc=w.dc||1});
   {const keep=S;S=v;fillApps();S=keep}
   return v;
@@ -862,9 +862,9 @@ function tabCrew(){
      <div class="hint" style="margin:6px 0">💬 “${esc(w.line)} I'm best at <b>${TRADES[w.role].e} ${TRADES[w.role].n.toLowerCase()}</b>!”</div>
      <div class="hint" id="tk-${w.id}" style="display:none">💬 “${esc(w.talk)}”</div>
      <div class="opt"><button class="small" data-a="talk" data-id="${w.id}">💬 Talk</button><button class="small gold" data-a="hire" data-id="${w.id}" ${free<=0||S.cash<fee?'disabled':''}>✅ Hire ${fm(fee)}</button></div></div>`}
-  h+=`<h3>🤖 Robots</h3><div class="hint">Robots don't get paid and they work <b>way faster than people</b> (each one does <b>2 billion</b> points of work a day!), but they cost a lot and use power every day. There is a robot for <b>every job</b>: making, boxing, finishing and stocking!</div>`;
+  h+=`<h3>🤖 Robots</h3><div class="hint">Robots don't get paid and they work <b>way faster than people</b> (each one does <b>2 billion</b> points of work a day!), but they cost a lot and use power every day. Buy just <b>4 robots</b> (one for each job: making, boxing, finishing and stocking) and your <b>whole line</b> is robots. One of each is all you need!</div>`;
   for(const b of S.bots){const r=ROBOTS.find(x=>x.id===b.t);h+=`<div class="card sub row sp"><span>${r.e} <b>${r.n}</b> <span class="sub">· ${RJOB[r.k]} · power ${fm(r.up)}/day</span></span><button class="small" data-a="sellbot" data-id="${b.id}">♻️ Sell ${fm(Math.round(r.cost/2))}</button></div>`}
-  for(const r of ROBOTS)h+=`<div class="card"><div class="row sp"><span>${r.e} <b>${r.n}</b><br><span class="sub">${RJOB[r.k]} · power ${fm(r.up)}/day</span></span><button class="small gold" data-a="buybot" data-v="${r.id}" ${free<=0||S.cash<r.cost?'disabled':''}>Buy ${fm(r.cost)}</button></div></div>`;
+  for(const r of ROBOTS)h+=`<div class="card"><div class="row sp"><span>${r.e} <b>${r.n}</b><br><span class="sub">${RJOB[r.k]} · power ${fm(r.up)}/day</span></span><button class="small gold" data-a="buybot" data-v="${r.id}" ${S.bots.some(b=>b.t===r.id)||S.cash<r.cost?'disabled':''}>${S.bots.some(b=>b.t===r.id)?'✅ You have it':'Buy '+fm(r.cost)}</button></div></div>`;
   h+=`<div style="margin-top:8px"><button data-a="moreapps" ${S.cash<15?'disabled':''}>🔄 Look for new people ${fm(15)}</button></div>`;
   return h;
 }
@@ -995,7 +995,7 @@ function act(a,el){
         const c=S.crew.filter(w=>w.role===from).sort((a,b)=>b[key]-a[key])[0];if(c)c.role=v}
       else{const c=S.crew.filter(w=>w.role===v).sort((a,b)=>a[key]-b[key])[0];if(c)c.role=v==='make'?'stock':'make'}
       save();{const y=scrollY;render();scrollTo(0,y)}break}
-    case 'buybot':{const r=ROBOTS.find(x=>x.id===v);if(r&&usedSeats()<seats()&&S.cash>=r.cost){S.cash=r2(S.cash-r.cost);S.bots.push({id:'b'+wid(),t:r.id});save();sCash();toast('🤖 '+r.n+' is working!');render()}break}
+    case 'buybot':{const r=ROBOTS.find(x=>x.id===v);if(r&&!S.bots.some(b=>b.t===r.id)&&S.cash>=r.cost){S.cash=r2(S.cash-r.cost);S.bots.push({id:'b'+wid(),t:r.id});save();sCash();toast('🤖 '+r.n+' is working!');render()}break}
     case 'sellbot':{const b=S.bots.find(x=>x.id===id);if(b){const r=ROBOTS.find(x=>x.id===b.t);S.cash=r2(S.cash+Math.round(r.cost/2));S.bots=S.bots.filter(x=>x.id!==id);save();sCash();render()}break}
     case 'fire':{const w=S.crew.find(x=>x.id===id);if(!w)break;if(S.crew.length<=1){toast('You need at least one worker!');break}
       modal(`<div style="text-align:center"><div style="font-size:3.5em">${w.em}</div><h3>Fire ${esc(w.nm)}?</h3><div class="hint"><b>${esc(w.nm)} will leave your company for good!</b><br>If you just want them to work somewhere else, use the job buttons (🔨 📦 ✨ 🚚) or the 🏭 Line tab instead.</div></div>`,
