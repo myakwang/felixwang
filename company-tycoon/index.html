@@ -821,7 +821,7 @@ function tabLine(){
   const K=rc.steps.length,makers=by('make').concat(bt('make'));
   let segs=seg('s0','<b>🏭 The belt starts</b>','Empty '+rc.base+' rolls in','<div class="sc"><div class="col sub">'+(pr?'Making: <b>'+esc(pr.n)+'</b>':'')+'</div>'+belt([rc.base])+'<div class="col r"></div></div>');
   rc.steps.forEach((st,k)=>{
-    const sub=makers.filter((_,i)=>i%K===k),layers=[rc.base].concat(rc.steps.slice(0,k+1).map(x=>x[0]));
+    const sub=makers,layers=[rc.base].concat(rc.steps.slice(0,k+1).map(x=>x[0]));
     segs+=seg('s1',`<b>${st[0]} Step ${k+1}: ${st[1]}</b>${k===0?bad('make'):''}`,k===0?`🔨 Making · ${mk} work points a day`:'',scene(sub,'make',belt(layers,st[0]),st[0])+(k===K-1?ctrl('make',makers):''));
   });
   segs+=seg('s2',`<b>${fk.e} ${fk.t} machine</b><span class="fine">${fl?'+'+Math.round(FINLV[fl].b*100)+'% shoppers':''}</span>`,fl?fk.lv[fl-1]+' · power '+fm(FINLV[fl].up)+'/day':'No machine yet. Build one below!',
