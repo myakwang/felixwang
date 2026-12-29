@@ -157,6 +157,43 @@ th{opacity:.7;font-size:.82em}
 #clock{font-family:"Lilita One";font-size:1.5em;color:var(--gold);text-align:center;line-height:1}
 .dbar{height:8px;background:#00000066;border-radius:99px;overflow:hidden;margin-top:4px}
 .dbar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#59b7e8,#ffc83d)}
+#office{position:fixed;inset:0;z-index:70;background:#000c;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:10px}
+#office .room{position:relative;width:100%;max-width:520px;background:linear-gradient(#e7d3a8 0 62%,#8a5a35 62%);border:4px solid #3b2410;border-radius:18px;overflow:hidden;min-height:720px}
+#office .room.shake{animation:oshake .5s}
+@keyframes oshake{0%,100%{transform:none}15%{transform:translate(-7px,3px)}30%{transform:translate(7px,-3px)}45%{transform:translate(-6px,2px)}60%{transform:translate(6px,-2px)}80%{transform:translate(-3px,1px)}}
+#office .win{position:absolute;left:14px;top:14px;width:70px;height:60px;background:#9fe0ff;border:4px solid #3b2410;border-radius:6px;font-size:30px;text-align:center;line-height:52px}
+#office .clk{position:absolute;left:110px;top:16px;background:#fff;border:3px solid #3b2410;border-radius:50%;width:54px;height:54px;font-size:11px;font-weight:800;color:#3b2410;display:flex;align-items:center;justify-content:center;text-align:center}
+#office .door{position:absolute;right:10px;top:10px;width:84px;height:140px;background:#7b4a22;border:4px solid #3b2410;border-radius:8px 8px 0 0;transform-origin:right center;transition:transform .5s;font-size:12px;color:#ffd78a;text-align:center;padding-top:50px}
+#office .door.open{transform:perspective(500px) rotateY(-70deg)}
+#office .door.knock{animation:oknock .25s 6}
+@keyframes oknock{0%,100%{transform:none}50%{transform:translateX(-4px)}}
+#office .door.slam{animation:oslam .35s}
+@keyframes oslam{0%{transform:perspective(500px) rotateY(-70deg)}60%{transform:perspective(500px) rotateY(0)}75%{transform:perspective(500px) rotateY(-8deg)}100%{transform:none}}
+#office .big{position:absolute;left:0;right:0;top:170px;text-align:center;font-family:var(--disp,inherit);font-size:2.4em;font-weight:900;color:#c0392b;text-shadow:2px 2px 0 #fff;pointer-events:none}
+#office .big.pop{animation:opop .9s forwards}
+@keyframes opop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.2);opacity:1}100%{transform:scale(1);opacity:0}}
+#office .desk{position:absolute;left:0;right:0;top:330px;height:70px;background:#5b3418;border-top:6px solid #3b2410;text-align:center;font-size:30px;line-height:50px;letter-spacing:12px}
+#office .bottle{display:inline-block}
+#office .bottle.fall{animation:ofall .8s forwards}
+@keyframes ofall{to{transform:translateY(210px) rotate(200deg);opacity:0}}
+#office .boss{position:absolute;left:12px;top:250px;font-size:56px;text-align:center}
+#office .boss .nm{font-size:11px;font-weight:800;color:#3b2410}
+#office .vs{position:absolute;left:84px;right:8px;top:165px;display:flex;gap:6px;justify-content:space-around;align-items:flex-end}
+#office .vz{position:relative;flex:1;max-width:120px;text-align:center;animation:oenter .7s both}
+@keyframes oenter{from{transform:translateX(170px);opacity:0}to{transform:none;opacity:1}}
+#office .vz .face{font-size:46px;display:block}
+#office .vz .st{font-size:22px;display:block;margin-top:-6px}
+#office .vz .bub{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#fff;color:#222;border:3px solid #3b2410;border-radius:12px;padding:3px 7px;font-size:12px;font-weight:800;white-space:nowrap;margin-bottom:2px;z-index:3}
+#office .vz .mad{font-size:12px;color:#c0392b;font-weight:800;height:14px}
+#office .vz.angry{animation:oangry .25s 6}
+@keyframes oangry{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px) rotate(-4deg)}75%{transform:translateX(5px) rotate(4deg)}}
+#office .vz.out{animation:oout .8s forwards}
+@keyframes oout{to{transform:translateX(220px);opacity:0}}
+#office .vz.win{animation:owin .6s infinite alternate}
+@keyframes owin{to{transform:translateY(-8px)}}
+#office .ctl{position:absolute;left:0;right:0;top:410px;padding:8px;display:flex;flex-direction:column;gap:6px}
+#office .ctl button{font-size:1em}
+#office .say{position:absolute;left:84px;right:100px;top:78px;text-align:center;font-size:13px;font-weight:800;color:#3b2410;min-height:30px}
 </style>
 </head>
 <body>
@@ -463,15 +500,93 @@ function pushOffers(){
   const wt=prods.map(p=>{const ls=S.lastSold[p.id];return 1+Math.min(20,(ls&&ls.sold)||0)/4});
   let r=Math.random()*wt.reduce((x,y)=>x+y,0),p=prods[0];for(let i=0;i<prods.length;i++){r-=wt[i];if(r<=0){p=prods[i];break}}
   const sts=STORES.filter(st=>ok(st)&&st.cats.includes(p.cat)).sort(()=>Math.random()-.5).slice(0,1+Math.floor(Math.random()*3));
-  const call=S.day+'-'+Math.floor(Math.random()*1e6);
+  const call=S.day+'-'+Math.floor(Math.random()*1e6),vday=S.day+1+Math.floor(Math.random()*2);
   for(const st of sts){
     const q=Math.max(2,Math.round(p.base*st.sc));
     const w=r2(Math.max(uc(p.id)*1.35,mpE(p.id)*.78));
     const days=6+(st.rep>=45?1:0);
     const target=Math.max(10,Math.floor(q*w*days/1.3/10)*10);
     const bonus=Math.max(20,Math.round(q*w*days*(.08+Math.random()*.3)/10)*10);
-    S.offers.push({sid:st.id,pid:p.id,q,w,days,target,bonus,call,exp:S.day+4});
+    S.offers.push({sid:st.id,pid:p.id,q,w,days,target,bonus,call,vday,exp:vday+3});
   }
+}
+
+
+/* ===== office visit: stores come knocking ===== */
+const FACES=['🧔','👩‍💼','🧑‍🦰','👨‍💼','🧓','👱‍♀️','👩‍🦳','🧑‍🎤'];
+function dueVisit(){return S.offers.filter(o=>(o.vday||0)<=S.day)}
+function openOffice(){
+  const due=dueVisit();if(!due.length||document.getElementById('office'))return;
+  const call=due[0].call;
+  const vs=due.filter(o=>o.call===call).map((o,i)=>({o,st:STORES.find(x=>x.id===o.sid),bid:o.bonus||0,start:o.bonus||0,anger:0,gone:false,face:FACES[(i*3+Math.floor(Math.random()*3))%FACES.length]}));
+  const p=P(vs[0].o.pid);
+  const el=document.createElement('div');el.id='office';
+  el.innerHTML=`<div class="room"><div class="win">☀️</div><div class="clk">🕘<br>9:00</div>
+   <div class="door knock" id="od">🚪</div><div class="say" id="osay">Knock knock knock…</div><div class="big" id="obig"></div>
+   <div class="vs" id="ovs"></div>
+   <div class="boss">🧑‍💼<div class="nm">${esc(S.name).slice(0,14)}</div></div>
+   <div class="desk" id="odesk"><span class="bottle">🍾</span><span class="bottle">🍾</span><span class="bottle">🥤</span>💻</div>
+   <div class="ctl" id="octl"></div></div>`;
+  document.body.appendChild(el);
+  const $o=id=>document.getElementById(id),say=t=>{$o('osay').textContent=t};
+  const big=t=>{const b=$o('obig');b.textContent=t;b.className='big';void b.offsetWidth;b.className='big pop'};
+  let closed=false,busy=true;const T=[];const later=(f,ms)=>T.push(setTimeout(()=>{if(!closed)f()},ms));
+  const close=()=>{closed=true;T.forEach(clearTimeout);el.remove();save();render()};
+  const alive=()=>vs.filter(v=>!v.gone);
+  function drawV(){$o('ovs').innerHTML=vs.map((v,i)=>v.gone&&!v.keep?'':`<div class="vz ${v.cls||''}" id="vz${i}" style="${v.cls?'':'animation:none'}"><div class="bub" id="vb${i}">${v.say||('💰 '+fm(v.bid))}</div><span class="face">${v.face}</span><span class="st">${v.st.e}</span><div class="sub" style="color:#3b2410;font-size:11px;font-weight:800">${v.st.n}</div><div class="mad">${'💢'.repeat(v.anger)}</div></div>`).join('')}
+  function ctl(){
+    const a=alive();if(!a.length){$o('octl').innerHTML=`<button class="gray" data-o="end">Close the door</button>`;return}
+    $o('octl').innerHTML=a.map(v=>`<button class="green" data-o="deal" data-i="${vs.indexOf(v)}">🤝 Deal with ${v.st.e} ${esc(v.st.n)} — ${fm(v.bid)}</button>`).join('')+
+     `<button class="gold" data-o="more">${a.length>1?'💬 "Who pays MORE?"':'🙏 "A little more, please?"'}</button><button class="gray small" data-o="away">👋 No thanks, everybody go home</button>`}
+  function endCall(){S.offers=S.offers.filter(x=>x.call!==call);}
+  function slam(v,msg){
+    const i=vs.indexOf(v);v.gone=true;v.keep=true;v.cls='angry';v.say='💢 '+msg;drawV();say(v.st.n+' is SO mad!');
+    sBad();
+    later(()=>{document.querySelectorAll('#odesk .bottle').forEach((b,k)=>{b.style.animationDelay=(k*.12)+'s';b.classList.add('fall')});big('CRASH! 🍾💥')},600);
+    later(()=>{const x=$o('vz'+i);if(x){x.className='vz out'}},1300);
+    later(()=>{const d=$o('od');d.className='door slam';$o('office')&&0;el.querySelector('.room').classList.add('shake');big('BOOM! 🚪');},1700);
+    later(()=>{el.querySelector('.room').classList.remove('shake');v.keep=false;drawV();
+      document.querySelectorAll('#odesk .bottle').forEach(b=>{b.classList.remove('fall');b.style.animationDelay=''});
+      if(!alive().length){say('Everybody left… 😢');endCall();busy=false;ctl()}else{say('Phew! Is anyone else still here?');busy=false;ctl()}},2700);
+  }
+  function leaveAll(msg,except){vs.forEach((v,i)=>{if(v===except||v.gone)return;v.gone=true;v.say=msg;v.cls='out';})}
+  /* enter one by one */
+  later(()=>{$o('od').className='door open';say('Come in!')},1700);
+  vs.forEach((v,i)=>{v.delay=0;later(()=>{
+      const box=$o('ovs');box.insertAdjacentHTML('beforeend',`<div class="vz" id="vz${i}"><div class="bub" id="vb${i}">${vs.length>1?'Hi! I want your '+p.e+'!':'💰 '+fm(v.bid)}</div><span class="face">${v.face}</span><span class="st">${v.st.e}</span><div class="sub" style="color:#3b2410;font-size:11px;font-weight:800">${v.st.n}</div><div class="mad"></div></div>`);
+    },2300+i*900)});
+  later(()=>{$o('od').className='door';drawV();
+    say(vs.length>1?`${vs.length} stores want your ${p.e} ${p.n}!`:`${vs[0].st.n} wants your ${p.e} ${p.n}!`);
+    if(vs.length>1)vs.forEach((v,i)=>later(()=>{const b=$o('vb'+i);if(b)b.textContent='💰 '+fm(v.bid)+'!'},300+i*500));
+    later(()=>{busy=false;ctl()},400+vs.length*500)},2600+vs.length*900);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b||busy||closed)return;sTap();const k=b.dataset.o;
+    if(k==='end'){close();return}
+    if(k==='away'){busy=true;alive().forEach(v=>{v.say='Hmph!';v.cls='out'});drawV();say('Everybody go home!');endCall();later(close,1300);return}
+    if(k==='deal'){
+      const v=vs[parseInt(b.dataset.i)];
+      if(STORES.filter(s=>S.stores[s.id].st==='trial').length>=2){say('You already have 2 new stores to test! Finish one first.');return}
+      busy=true;const o=v.o;
+      S.stores[o.sid]={st:'trial',pid:o.pid,q:o.q,w:o.w,target:o.target,got:0,left:o.days,miss:0};
+      S.cash=r2(S.cash+v.bid);sCash();
+      vs.forEach(x=>{if(x===v||x.gone)return;x.gone=true;x.say='Oh man! 😭';x.cls='out'});v.say='🤝 Deal!';v.cls='win';v.keep=true;
+      drawV();say('Deal! You got '+fm(v.bid)+'!');big('+'+fm(v.bid)+' 💰');endCall();
+      later(()=>{toast('💰 +'+fm(v.bid)+' from '+v.st.n+'!');close()},2300);return}
+    if(k==='more'){
+      busy=true;const a=alive();const rivals=a.length>1;let leftOne=null;
+      a.forEach(v=>{
+        const r=Math.random(),raiseP=rivals?.8:.62;
+        if(r<raiseP-v.anger*.12){v.bid=Math.min(v.start*4,Math.round(v.bid*(rivals?1.15+Math.random()*.4:1.1+Math.random()*.3)/10)*10);v.say=rivals?['💰 '+fm(v.bid)+'! Mine!','No! '+fm(v.bid)+'!','💥 '+fm(v.bid)+'!!'][Math.floor(Math.random()*3)]:'Okay… '+fm(v.bid)+'!'}
+        else{v.anger++;v.say=v.anger>=3?'That\'s it!!':v.anger===2?'You\'re pushing it…':'Hmm… 😠'}
+      });
+      drawV();say(rivals?'They are fighting over your stuff! 😲':'Hmm…');
+      const mad=a.filter(v=>v.anger>=3);
+      later(()=>{
+        if(mad.length){let k2=0;const go=()=>{const v=mad[k2++];if(!v)return;slam(v,'Too greedy! I\'m OUT!');later(go,3000)};
+          /* run them one after another; controls come back after the last slam */
+          const origCtl=ctl;go();return}
+        a.forEach(v=>v.say=null);drawV();busy=false;ctl()},1400);
+      return}
+  });
 }
 
 function endDay(){
@@ -601,7 +716,7 @@ function startGame(){
    ⏱️ <b>Each day lasts 30 seconds.</b> You can't skip it! When the clock runs out your stuff is made and the shoppers come.<br>
    🏪 Open up to <b>${MAXSHOPS} stores</b>. Each kind sells different stuff (toys, TVs & tech, furniture, cars, pets, food, jewelry & antiques…).<br>
    ✨ <b>Invent</b> anything you like. Just type its name!<br>
-   📞 Big stores will <b>phone you</b> and pay money to sell your stuff. Pick the best call!<br>
+   📞 Big stores will <b>phone you</b> and visit your office. Pick the one that pays the most!<br>
    ⚠️ If your money is below $0 for <b>${BANK_DAYS} days in a row</b>, you go bankrupt and lose.<br>
    🏆 Grow your company to be worth <b>${fm(WIN_AT)}</b> to win!</div>`,[{t:'Let\'s go! 💪',c:'gold'}]);
 }
@@ -619,7 +734,7 @@ function render(){
   if(S.fore)h+=`<div class="banner info">${S.fore.e} <b>Today: ${S.fore.t}</b> — ${S.fore.d}</div>`;
   if(!STORE_OK)h+=`<div class="banner bad">⚠️ This browser can't save your game (private mode?). Don't close or refresh the page!</div>`;
   if(S.paused)h+=`<div class="banner info">⏸️ <b>Paused.</b> The clock is stopped. Tap ▶ at the bottom to keep going.</div>`;
-  const nOff=S.offers.length;
+  const nOff=dueVisit().length;
   h+=`<div class="tabs">${[['make','🏭 Make'],['shop','🛒 New stuff'],['mystores','🏪 My stores'],['stores','📞 Calls'+(nOff?' 🔔':'')],['crew','👷 Crew'],['line','🏭 Line'],['boost','🛠️ Upgrades'],['rep','📊 Report']].map(t=>`<button data-a="tab" data-v="${t[0]}" class="${TAB===t[0]?'on':''}">${t[1]}${t[0]==='stores'&&nOff?`<span class="dot">${nOff}</span>`:''}</button>`).join('')}</div>`;
   h+=`<div id="tabbody">${({make:tabMake,shop:tabShop,mystores:tabMyStores,stores:tabStores,crew:tabCrew,line:tabLine,boost:tabBoost,rep:tabReport})[TAB]()}</div>`;
   h+=`<div style="text-align:center;margin:16px 0"><button class="small gray" data-a="mute">${MUTE?'🔇 Sound off':'🔊 Sound on'}</button> <button class="small gray" data-a="menu">☰ Menu</button></div>`;
@@ -742,13 +857,9 @@ function tabMyStores(){
 function tabStores(){
   let h=`<div class="hint" style="margin:6px 2px">Sometimes a big store <b>phones you</b> because they like your stuff. They pay you money to put your things in their shop. If a few stores call, pick the best one!</div>`;
   if(S.offers.length){
-    h+=`<h3>📞 Ring ring! ${S.offers.length>1?S.offers.length+' stores are calling about your '+P(S.offers[0].pid).e+' '+esc(P(S.offers[0].pid).n)+'!':'A store is calling!'}</h3>`;
-    if(S.offers.length>1)h+=`<div class="hint">You can only say yes to <b>one</b> of them. The others hang up!</div>`;
-    S.offers.forEach((o,i)=>{const st=STORES.find(s=>s.id===o.sid),p=P(o.pid);
-      h+=`<div class="card"><div class="pt row"><span style="font-size:2em">${st.e}</span><div><b class="disp" style="font-size:1.2em">${st.n}</b><div class="sub">wants your ${p.e} ${esc(p.n)} in their shop</div></div></div>
-       <div class="hint" style="margin-top:6px">"We'll give you <b>${fm(o.bonus||0)}</b> right now if you put your things in our shop!"<br>They order <b>${o.q}</b> a day and pay <b>${fp(o.w)}</b> each. Sell them <b>${fm(o.target)}</b> worth in <b>${o.days} days</b> and they keep you. (call ends day ${o.exp})</div>
-       <div class="row" style="margin-top:8px"><button class="green" data-a="accept" data-i="${i}">✅ Say yes</button></div></div>`});
-    h+=`<div class="row" style="margin-top:8px"><button class="gray small" data-a="decline" data-i="0">📵 Hang up on everyone</button></div>`;
+    const dueN=dueVisit();
+    if(dueN.length)h+=`<div class="card" style="text-align:center"><div style="font-size:3em">🚪</div><h3>Knock knock! Someone is at your office door!</h3><div class="hint">${dueN.length>1?dueN.length+' stores are':'A store is'} waiting to talk about your ${P(dueN[0].pid).e} ${esc(P(dueN[0].pid).n)}.</div><button class="green" data-a="door">🚪 Open the door</button></div>`;
+    else{const nx=S.offers[0];h+=`<div class="card" style="text-align:center"><div style="font-size:3em">📞</div><h3>${S.offers.length>1?S.offers.length+' stores are':'A store is'} coming to your office!</h3><div class="hint">They will knock on your door at 9 o'clock on <b>day ${nx.vday}</b>. They want your ${P(nx.pid).e} ${esc(P(nx.pid).n)}. Keep making it!</div></div>`}
   }
   const act=STORES.filter(s=>['trial','listed'].includes(S.stores[s.id].st));
   if(act.length){
@@ -933,9 +1044,9 @@ function afterDay(res){
   if(R.profit>=0)sCash();else sBad();
   render();
   const tip=R.prod.filter(r=>r.want>r.sold*1.3&&r.want>=8).map(r=>P(r.id)).filter(Boolean);
-  const html=reportHtml(R)+(S.offers.length?`<div class="hint ok">📞 The phone is ringing! ${S.offers.length===1?'A store wants':S.offers.length+' stores want'} to sell your stuff!</div>`:'');
+  const html=reportHtml(R)+(S.offers.length?(dueVisit().length?`<div class="hint ok">🚪 Knock knock! ${dueVisit().length>1?dueVisit().length+' stores are':'A store is'} at your door!</div>`:`<div class="hint ok">📞 The phone rang! ${S.offers.length>1?S.offers.length+' stores are':'A store is'} coming to your office on <b>day ${S.offers[0].vday}</b> at 9 o\'clock.</div>`):'');
   modal(html.replace('<div class="card">','<div>').replace(/<\/div>$/,'</div>'),[{t:S.over?'Oh no…':'Next day ▶',c:'gold',f:()=>{
-    if(S.over)gameOver();else if(res.justWon)winScreen()}}].concat(S.offers.length&&!S.over?[{t:'📞 Answer the phone!',c:'green',f:()=>{TAB='stores';render()}}]:[]));
+    if(S.over)gameOver();else if(res.justWon)winScreen()}}].concat(S.offers.length&&!S.over?dueVisit().length?[{t:'🚪 Answer the door!',c:'green',f:()=>{TAB='stores';render();openOffice()}}]:[]:[]));
 }
 function gameOver(){
   sBad();
@@ -976,6 +1087,7 @@ function act(a,el){
     case 'mk0':S.plan[id]=0;$('#mkr-'+id).value=0;liveUpdate();break;
     case 'mkauto':autoMake(id);break;
     case 'secret':{const n=Date.now();SEC=SEC.filter(t=>n-t<5000);SEC.push(n);if(SEC.length>=5){SEC=[];S.cash=r2(S.cash+1000);save();sCash();toast('🤫 Secret! +$1,000');const c=$('#cash');render()}break}
+    case 'door':openOffice();break;
     case 'autoall':{S.autoAll=!S.autoAll;if(S.autoAll)autoDay();save();const y=scrollY;render();scrollTo(0,y);break}
     case 'autosell':{S.autoSell=!S.autoSell;save();const y=scrollY;render();scrollTo(0,y);break}
     case 'sell':{const n=S.stock[id]||0;if(!n)break;const money=r2(n*mpE(id)*.55);modal(`<h3>💸 Sell all ${n} ${P(id).e}?</h3><div class="hint">You get ${fm(money)} right now.</div>`,[{t:'Sell',c:'red',f:()=>{S.cash=r2(S.cash+money);S.stock[id]=0;save();sCash();render()}},{t:'No',c:'gray'}]);break}
