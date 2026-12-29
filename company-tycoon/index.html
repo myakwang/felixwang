@@ -773,7 +773,7 @@ function doing(w){
   const big=us.filter(x=>boxPtsOf(x)>0),bn=big.length?big[(S.day+w.pk)%big.length].n.toLowerCase():'gift boxes';
   return ({make:'building '+nm+' ('+pts(w)+' pts)',pack:'putting '+bn+' in boxes ('+(12+6*w.pk)+' pts)',deco:(p?FINJOB[kindOfProd(p)].v[(S.day+w.dc)%3]:'finishing')+' '+nm,stock:'filling the shelves ('+(30+12*w.st)+' items)'})[w.role];
 }
-function autoCrew(){
+function autoCrew(quiet){
   const n=S.crew.length;if(!n)return;
   let exp=0,boxNeed=0;for(const p of unlocked()){const e=wantExp(p.id,S.pr[p.id]||p.mp,S.fore)*1.05;exp+=e;boxNeed+=e*boxPtsOf(p)}
   const mk0=S.crew.filter(w=>w.role==='make').length;
@@ -782,7 +782,7 @@ function autoCrew(){
   while(stockN+packN+decoN>n-1){if(decoN)decoN--;else if(stockN>packN)stockN--;else packN--}
   const left=S.crew.slice(),take=(role,k)=>{for(let i=0;i<k;i++){left.sort((a,b)=>b[TRADES[role].k]-a[TRADES[role].k]);const w=left.shift();if(w)w.role=role}};
   take('stock',stockN);take('pack',packN);take('deco',decoN);for(const w of left)w.role='make';
-  WSEL=[];save();toast('⚖️ Everybody has a job! 🔨'+S.crew.filter(w=>w.role==='make').length+' 📦'+packN+' ✨'+decoN+' 🚚'+stockN);
+  WSEL=[];save();if(!quiet)toast('⚖️ Everybody has a job! 🔨'+S.crew.filter(w=>w.role==='make').length+' 📦'+packN+' ✨'+decoN+' 🚚'+stockN);
 }
 /* what happens on the line, step by step, for each thing you sell */
 const RECIPES={burger:{base:'🍽️',steps:[['🥩','Put the patty'],['🧀','Add the cheese'],['🍅','Add the tomato'],['🥬','Add the lettuce'],['🍞','Put the bun on top']]},
@@ -948,7 +948,7 @@ function winScreen(){
 }
 function setPrice(id,v){const el=$('#pr-'+id);let step=parseFloat(el.step),mn=parseFloat(el.min),mx=parseFloat(el.max);v=clamp(Math.round(v/step)*step,mn,mx);S.pr[id]=r2(v);el.value=S.pr[id];liveUpdate()}
 let SEC=[];
-function autoDay(){if(!S.autoAll)return;try{for(const p of unlocked())autoMake(p.id);autoCrew()}catch(e){}}
+function autoDay(){if(!S.autoAll)return;try{for(const p of unlocked())autoMake(p.id);autoCrew(true)}catch(e){}}
 function autoMake(id){
   const e=wantExp(id,S.pr[id],S.fore)*1.05;
   const trial=STORES.reduce((n,s)=>{const ss=S.stores[s.id];return n+((ss.st==='trial'||ss.st==='listed')&&ss.pid===id?ss.q:0)},0);
