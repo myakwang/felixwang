@@ -1090,14 +1090,20 @@ function refreshInv(){
   g('inote').innerHTML=t.d+'. Costs '+fp(t.cost)+' to make, sells for about '+fp(t.mp)+', ~'+t.base+' customers a day.'+(INV.cat==='food'?' Food spoils a bit each night.':'')+(shopMult(INV.cat)>0?'':'<br><span class="warn">⚠️ You need a '+need.map(x=>x.e+' '+x.n).join(' or ')+' to sell this to shoppers.</span>');
   const b=g('ibtn');b.textContent='Invent it for '+fm(t.unlock);b.disabled=S.cash<t.unlock;
 }
+function dupKinds(){const c={};S.shops.forEach(sh=>c[sh.type]=(c[sh.type]||0)+1);return Object.keys(c).filter(k=>c[k]>1).map(k=>({t:MYTYPES.find(x=>x.id===k),n:c[k]}))}
+function dupNag(){const d=dupKinds();if(!d.length||document.getElementById('office3')||document.getElementById('office'))return;
+  const m=$('#modal');if(m&&!m.classList.contains('hide'))return;
+  modal('<h2>😬 Oops! That is not allowed!</h2><div class="sub">'+d.map(x=>`You have <b>${x.n} ${x.t.e} ${x.t.n}s</b>. Close <b>${x.n-1}</b>.`).join('<br>')+'</div><div class="hint" style="margin-top:8px">You can only have <b>1 store of each kind</b>. Go to 🏪 My Stores and tap <b>🗑️ Close store</b> on the extra ones.</div>',[{t:'Go fix it',c:'green',f:()=>{TAB='mystores';render()}}])}
 function tabMyStores(){
-  let h=`<div class="hint" style="margin:6px 2px">Shoppers only buy what your stores sell. You can have up to <b>${MAXSHOPS}</b> stores and each kind sells different stuff. A 2nd store of the same kind brings extra shoppers!</div>`;
+  let h=`<div class="hint" style="margin:6px 2px">Shoppers only buy what your stores sell. You can have up to <b>${MAXSHOPS}</b> stores and each kind sells different stuff. Only 1 store of each kind!</div>`;
+  const dk=dupKinds();if(dk.length)h+=`<div class="card" style="border:3px solid #e84f4f"><b>⚠️ Wrong!</b> ${dk.map(x=>`You have ${x.n} ${x.t.e} ${x.t.n}s — close ${x.n-1}.`).join(' ')}</div>`;
   S.shops.forEach((sh,i)=>{const t=MYTYPES.find(x=>x.id===sh.type);
-    h+=`<div class="card"><div class="row sp"><b style="font-size:1.15em">${t.e} ${esc(sh.name)}</b><span class="chip">${i?'rent '+fm(SHOPFEE.rent[i])+'/day':'no rent'}</span></div><div class="sub">Sells: ${t.cats.map(c=>CATS[c].e+' '+CATS[c].n).join(', ')} · you make <b>${unlocked().filter(p=>t.cats.includes(p.cat)).length}</b> of <b>${defs().filter(p=>t.cats.includes(p.cat)).length}</b> things for it</div></div>`});
+    h+=`<div class="card"><div class="row sp"><b style="font-size:1.15em">${t.e} ${esc(sh.name)}</b><span class="chip">${i?'rent '+fm(SHOPFEE.rent[i])+'/day':'no rent'}</span></div>${S.shops.length>1&&S.shops.filter(z=>z.type===sh.type).length>1?`<div class="row sp" style="margin-top:6px"><span class="warn">⚠️ Extra ${t.n}!</span><button class="small red" data-a="closeshop" data-i="${i}">🗑️ Close store</button></div>`:''}<div class="sub">Sells: ${t.cats.map(c=>CATS[c].e+' '+CATS[c].n).join(', ')} · you make <b>${unlocked().filter(p=>t.cats.includes(p.cat)).length}</b> of <b>${defs().filter(p=>t.cats.includes(p.cat)).length}</b> things for it</div></div>`});
   if(S.shops.length<MAXSHOPS){
+    if(S.shops.some(z=>z.type===NS.type)){const f=MYTYPES.find(t=>!S.shops.some(z=>z.type===t.id));if(f)NS.type=f.id}
     const fee=SHOPFEE.open[S.shops.length],rent=SHOPFEE.rent[S.shops.length];
     h+=`<div class="card"><h3>🏗️ Open store #${S.shops.length+1}</h3>
-     <div class="sub">What does it sell?</div><div class="opt">${MYTYPES.map(t=>`<button data-a="nst" data-v="${t.id}" class="${NS.type===t.id?'on':''}">${t.e} ${t.n}</button>`).join('')}</div>
+     <div class="sub">What does it sell?</div><div class="opt">${MYTYPES.map(t=>`<button data-a="nst" data-v="${t.id}" class="${NS.type===t.id?'on':''}" ${S.shops.some(z=>z.type===t.id)?'disabled':''}>${t.e} ${t.n}${S.shops.some(z=>z.type===t.id)?' ✅':''}</button>`).join('')}</div>
      <div class="sub">Store name</div><input type="text" id="shopname" maxlength="16" placeholder="${esc(MYTYPES.find(t=>t.id===NS.type).n)}" value="${esc(NS.name)}" autocomplete="off">
      <div class="hint" style="margin-top:6px">Costs <b>${fm(fee)}</b> to build, then <b>${fm(rent)}</b> rent every day.</div>
      <div style="margin-top:8px"><button class="gold" data-a="openshop" ${S.cash<fee?'disabled':''}>Open it for ${fm(fee)}</button></div></div>`;
@@ -1384,7 +1390,9 @@ function act(a,el){
     case 'pause':S.paused=!S.paused;save();render();break;
     case 'endorse':S.endorse=parseInt(v);save();render();break;
     case 'nst':NS.name=$('#shopname').value;NS.type=v;render();break;
-    case 'openshop':{const i=S.shops.length;if(i>=MAXSHOPS)break;const fee=SHOPFEE.open[i];if(S.cash<fee)break;
+    case 'closeshop':{const i=+el.dataset.i,sh=S.shops[i];if(!sh||S.shops.length<=1)break;
+      modal('<h2>🗑️ Close '+esc(sh.name)+'?</h2><div class="sub">This extra store goes away for good.</div>',[{t:'Yes, close it',c:'red',f:()=>{S.shops.splice(i,1);if(LINESEL>=S.shops.length)LINESEL=0;save();render();dupNag()}},{t:'Keep it',c:'gray'}]);break}
+    case 'openshop':{const i=S.shops.length;if(i>=MAXSHOPS)break;if(S.shops.some(z=>z.type===NS.type)){toast('You already have that kind of store!');break}const fee=SHOPFEE.open[i];if(S.cash<fee)break;
       const nm=cleanName($('#shopname').value,16)||MYTYPES.find(t=>t.id===NS.type).n;
       S.cash=r2(S.cash-fee);S.shops.push({name:nm,type:NS.type,belt:0,fin:0});NS.name='';autoDay();save();sCash();render();break}
   }
@@ -1462,7 +1470,7 @@ addEventListener('pagehide',()=>{if(S&&!S.over)save()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S&&!S.over)save()});
 /* start: go straight back into your saved company (paused) so a refresh never looks like a wipe */
 (function boot(){const sv=load();
-  if(sv&&!sv.over){S=sv;S.paused=true;TAB='make';render();toast('💾 Welcome back! Your company was saved. Tap ▶ to keep going.')}
+  if(sv&&!sv.over){S=sv;S.paused=true;TAB='make';render();toast('💾 Welcome back! Your company was saved. Tap ▶ to keep going.');setTimeout(dupNag,300)}
   else titleScreen();
 })();
 </script>
